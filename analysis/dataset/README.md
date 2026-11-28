@@ -17,6 +17,7 @@
 
 | フォルダ | データ | 提供元 | 取得日 | 利用規約（ライセンス） | 作ったスクリプト |
 |---|---|---|---|---|---|
+| `processed/chiba/r7_cohort_retention.csv` | 千葉県 県立高校（4地区・44校）の学年別生徒数（令和7年度）と、令和6・7年度入試からの推定入学者数、1年 → 2年で残る割合 | [千葉県教育委員会 地域協議会の基礎資料](https://www.pref.chiba.lg.jp/kyouiku/seisaku/miryoku/koukou/3rd-plan-chiiki-kyougikai/index.html) | 2026-11-28 | 県のサイトは無断の複製・転用を禁止。数値（事実）と推計値だけを表にし、出典を書く | [`src/fetch/chiba_cohort_retention.py`](../src/fetch/chiba_cohort_retention.py) |
 | `processed/chiba/r8_shigan_ratio.csv` | 千葉県 県立高校の学科別の募集人員・志願者確定数・倍率（令和8年度 一般入学者選抜） | [千葉県教育委員会](https://www.pref.chiba.lg.jp/kyouiku/shidou/nyuushi/koukou/r8/r8kakuteiitiran.html) | 2026-11-28 | 県のサイトは無断の複製・転用を禁止。数値（事実）だけを表にし、出典を書く | [`src/fetch/chiba_shigan_ratio.py`](../src/fetch/chiba_shigan_ratio.py) |
 
 ## ルール
