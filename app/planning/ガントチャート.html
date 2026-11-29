@@ -86,11 +86,12 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
 <body>
 <main>
 <h1>UDC2026 ガントチャート（ぴったり高校ナビ）</h1>
-<p class="meta">2026-11-29 版（方針をぴったり高校ナビに決定。要件定義を 12/6（日）16:00 の会議で確定。DB・API は作らず、静的サイト＋事前に作った JSON にした）。日程は <code>app/planning/ガントチャート.html</code> の <code>TASKS</code> を直すと引き直せる。白抜きの◇は「案」（まだ決まっていない日付）。</p>
+<p class="meta">2026-11-29 版（方針をぴったり高校ナビに決定。現在の依頼事項を反映。要件定義を 12/6（日）16:00 の会議で確定。DB・API は作らず、静的サイト＋事前に作った JSON）。日程は <code>app/planning/ガントチャート.html</code> の <code>TASKS</code> を直すと引き直せる。白抜きの◇は「案」（まだ決まっていない日付）。</p>
 
 <ul class="keys">
   <li><b>12/6（日）16:00</b>要件定義を確定する会議</li>
   <li><b>12/12（土）〜</b>集中開発（データは 12/12 までに4地区分）</li>
+  <li><b>12/13（日）</b>根拠の判定（分析 A・B）</li>
   <li><b>12/24</b>コードフリーズ（案）</li>
   <li><b>12/27（日）23:59</b>作品本応募・作品提出の締切</li>
 </ul>
@@ -137,8 +138,8 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
   <div class="note">
     <h2>③ データの組み込み・公開（11/29〜12/24）</h2>
     <ul>
-      <li><b>サーバー・DB・API は作らない</b>。Cloudflare Workers Static Assets で静的サイトを配信し、データは JSON にしてサイトに置く</li>
-      <li>12/7〜 Cloudflare のアカウント・自動デプロイ・土台、<b>12/12〜 集中開発</b>、12/21〜 結合・テスト・公開</li>
+      <li><b>サーバー・DB・API は作らない</b>。静的サイトを Cloudflare（Workers Static Assets）か AWS（S3＋CloudFront）で配信し、データは JSON にしてサイトに置く。デプロイは kentakodama99</li>
+      <li>12/7〜 デプロイ（Cloudflare か AWS）・土台、<b>12/12〜 集中開発</b>、12/21〜 結合・テスト・公開</li>
       <li>12/24 にコードフリーズ（案）。そのあとは直すのはバグだけ</li>
     </ul>
   </div>
@@ -154,7 +155,8 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
     <h2>注意・未確定</h2>
     <ul>
       <li class="ng">kentakodama99 は 11/29〜12/5 ごろ動けない</li>
-      <li class="ng">学校の位置・駅のデータの担当がまだ決まっていない（12/6 に決める）</li>
+      <li>根拠の判定（12/13）：分析 A・B で「情報不足 → ミスマッチ」が支えられなければ、打ち出しを「公開された校則に書いていないルールがある（事実）→ 入学前に確かめられるように」という透明性に切り替える。作るものは変えない</li>
+      <li>デプロイ先は Cloudflare か AWS（12/6 に決める。たたき台は Cloudflare）</li>
       <li>◇（白抜き）の日付は案</li>
       <li>最終審査会は 2027/2/20（土）（一次審査を通ったら）</li>
     </ul>
@@ -194,11 +196,16 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
     { type: "bar",   p: 1, name: "要件定義・システム構成のたたき台", who: "akazuki0117-netizen", s: "2026-11-29", e: "2026-11-29", done: true },
     { type: "bar",   p: 1, name: "要件定義（決めることを詰める）", who: "全員", s: "2026-11-30", e: "2026-12-06" },
     { type: "ms",    p: 1, name: "要件の確定（12/6 16:00 会議）", d: "2026-12-06" },
-    { type: "bar",   p: 1, name: "校則の表（10項目・4地区）", who: "tmzwx4a-hub", s: "2026-11-30", e: "2026-12-12" },
-    { type: "bar",   p: 1, name: "学校データ（学べること・進路・スクール・ポリシー）", who: "Maci-as", s: "2026-11-30", e: "2026-12-12" },
-    { type: "bar",   p: 1, name: "学校の位置・駅のデータ", who: "（担当は 12/6 に決める）", s: "2026-12-07", e: "2026-12-12" },
+    { type: "bar",   p: 1, name: "校則の表（10項目・4地区。分析Aの44校を先に）", who: "tmzwx4a-hub", s: "2026-11-30", e: "2026-12-12" },
+    { type: "ms",    p: 1, name: "校則の表の途中（千葉地区20校）", d: "2026-12-06" },
+    { type: "bar",   p: 1, name: "学校データ（学べること・進路・スクール・ポリシー・偏差値は可能なら）", who: "Maci-as", s: "2026-11-30", e: "2026-12-12" },
+    { type: "bar",   p: 1, name: "特徴量の分析（D12：学校ごとに差が出る項目）", who: "Maci-as", s: "2026-12-01", e: "2026-12-12" },
+    { type: "bar",   p: 1, name: "学校の位置・駅のデータ（国土数値情報）", who: "kentakodama99", s: "2026-12-07", e: "2026-12-12" },
     { type: "bar",   p: 1, name: "データの確認（2人目が見比べる）", who: "全員", s: "2026-12-10", e: "2026-12-14", soft: true },
-    { type: "bar",   p: 1, name: "データ分析（課題の根拠づくり）", who: "akazuki0117-netizen・Maci-as", s: "2026-12-01", e: "2026-12-20", soft: true },
+    { type: "bar",   p: 1, name: "分析B：校則の公開の前後（千葉とほかの県の比較）", who: "akazuki0117-netizen", s: "2026-11-30", e: "2026-12-05" },
+    { type: "bar",   p: 1, name: "分析の設計のレビュー（交絡・検定）", who: "kentakodama99", s: "2026-12-06", e: "2026-12-06" },
+    { type: "bar",   p: 1, name: "分析A：校則の透明さ × 1年での減り方（学力層で調整）", who: "akazuki0117-netizen・kentakodama99", s: "2026-12-12", e: "2026-12-13" },
+    { type: "ms",    p: 1, name: "根拠の判定（打ち出し方を決める）", d: "2026-12-13" },
 
     { type: "phase", p: 2, name: "② デザイン・フロントエンド" },
     { type: "bar",   p: 2, name: "動くモック（仮のデータ）", who: "akazuki0117-netizen", s: "2026-11-29", e: "2026-11-29", done: true },
@@ -209,8 +216,8 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
     { type: "bar",   p: 2, name: "フロントエンドの実装（診断・地図・カード・保存）", who: "k-masahiro116・yk2b0yuka-blip", s: "2026-12-12", e: "2026-12-20" },
 
     { type: "phase", p: 3, name: "③ データの組み込み・公開" },
-    { type: "bar",   p: 3, name: "システム構成を決める（Cloudflare）", who: "tmzwx4a-hub・akazuki0117-netizen", s: "2026-11-29", e: "2026-12-06" },
-    { type: "bar",   p: 3, name: "Cloudflare のアカウント・自動デプロイ", who: "tmzwx4a-hub・kentakodama99", s: "2026-12-07", e: "2026-12-11" },
+    { type: "bar",   p: 3, name: "システム構成を決める（Cloudflare か AWS か）", who: "akazuki0117-netizen・kentakodama99", s: "2026-11-29", e: "2026-12-06" },
+    { type: "bar",   p: 3, name: "デプロイ（Cloudflare か AWS）・自動公開・プレビュー", who: "kentakodama99", s: "2026-12-07", e: "2026-12-11" },
     { type: "bar",   p: 3, name: "土台（画面遷移・データの読み込み・地図）", who: "k-masahiro116・kentakodama99", s: "2026-12-07", e: "2026-12-11" },
     { type: "ms",    p: 3, name: "集中開発の開始", d: "2026-12-12" },
     { type: "bar",   p: 3, name: "データの組み込み（JSON。API なし）", who: "tmzwx4a-hub・akazuki0117-netizen", s: "2026-12-12", e: "2026-12-18" },
@@ -219,7 +226,7 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
 
     { type: "phase", p: 4, name: "④ 本応募" },
     { type: "ms",    p: 4, name: "本応募フォームの項目が分かった", d: "2026-11-21" },
-    { type: "bar",   p: 4, name: "評価のエビデンス集め（試してもらう・数字）", who: "akazuki0117-netizen・Maci-as", s: "2026-12-12", e: "2026-12-24", soft: true },
+    { type: "bar",   p: 4, name: "評価のエビデンス集め（試してもらう・データの数字）", who: "akazuki0117-netizen・Maci-as", s: "2026-12-14", e: "2026-12-24", soft: true },
     { type: "bar",   p: 4, name: "説明資料の骨格（分析のスライドを土台に）", who: "akazuki0117-netizen", s: "2026-12-01", e: "2026-12-13", soft: true },
     { type: "bar",   p: 4, name: "説明資料の仕上げ（審査の中心）", who: "akazuki0117-netizen", s: "2026-12-14", e: "2026-12-24" },
     { type: "bar",   p: 4, name: "デモ動画（3分以内）", who: "k-masahiro116・yk2b0yuka-blip", s: "2026-12-21", e: "2026-12-25" },
