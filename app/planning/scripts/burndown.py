@@ -51,7 +51,7 @@ ax.plot(days, actual, color=ACC, lw=2.5, marker="o", ms=5, zorder=3,
 ax.annotate(f"残り {actual[-1]}件（今日 {today.month}/{today.day}）", (today, actual[-1]), xytext=(10, 8),
             textcoords="offset points", color=INK, fontsize=11, fontweight="bold")
 ideal_today = total * (1 - (today - start).days / (end - start).days)
-ax.annotate(f"理想なら残り {ideal_today:.0f}件", (today, ideal_today), xytext=(10, 6),
+ax.annotate(f"理想なら残り {ideal_today:.0f}件", (today, ideal_today), xytext=(10, -18),
             textcoords="offset points", color=MUTED, fontsize=10)
 ax.text(date(2026, 12, 1), total * 0.07, "理想の線（12/27 の本応募で 0）", color=MUTED, fontsize=10)
 
@@ -70,7 +70,7 @@ for s in ("top", "right"):
 for s in ("left", "bottom"):
     ax.spines[s].set_color(GRID)
 ax.tick_params(colors=MUTED, labelsize=9)
-ax.set_title(f"ぴったり高校ナビ バーンダウン（バックログ {total}件、件数ベース）", loc="left",
+ax.set_title(f"UDC2026 バーンダウン（バックログ {total}件、件数ベース）", loc="left",
              color=INK, fontsize=14, fontweight="bold", pad=24)
 fig.text(0.01, 0.01, f"出典：app/planning/プロダクトバックログ.md の完了日。項目の大きさは区別していない。完了日が空の完了 {len(undated)}件は描いた日に終えたものとして数えた。Won't の {len(wont)}件は数えない", color=MUTED, fontsize=8)
 fig.tight_layout(rect=(0, 0.04, 1, 1))

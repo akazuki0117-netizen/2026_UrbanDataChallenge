@@ -16,6 +16,7 @@
 
 | スクリプト | やること | 入力 | 出力 | 担当 |
 |---|---|---|---|---|
+| [`fetch/chiba_kousoku_template.py`](fetch/chiba_kousoku_template.py) | 県の校則一覧から学校ごとの掲載先 URL を取り、校則データの空の作業表を作る（項目は docs/校則データ項目定義書.md） | 県の校則一覧のページ、`dataset/chiba-high-schools-data/02_rules_keys.csv` | `dataset/processed/chiba/kousoku_items.csv` | akazuki0117-netizen |
 | [`fetch/chiba_dropout_trend.py`](fetch/chiba_dropout_trend.py) | 分析 B：校則の公開の前後で、千葉の中退率を全国と比べる | 県の調査の PDF（年度別）、長野県の資料 | `dataset/processed/chiba/dropout_trend.csv` | akazuki0117-netizen |
 | [`fetch/chiba_cohort_retention.py`](fetch/chiba_cohort_retention.py) | 県の地域協議会の資料から、学校別の学年別生徒数と入試の数字を取り、1年 → 2年で残る割合を推計する | 県の PDF（4地区） | `dataset/processed/chiba/r7_cohort_retention.csv` | akazuki0117-netizen |
 | [`fetch/chiba_shigan_ratio.py`](fetch/chiba_shigan_ratio.py) | 千葉県の県立高校の学科別の志願倍率の PDF を表にする | 県の PDF（URL） | `dataset/processed/chiba/r8_shigan_ratio.csv` | akazuki0117-netizen |
