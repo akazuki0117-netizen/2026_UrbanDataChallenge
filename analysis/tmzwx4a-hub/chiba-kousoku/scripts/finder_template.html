@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高校さがし 千葉</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page:#f8f7f3; --surface:#ffffff; --ink:#17171a; --ink2:#5d5d66; --line:#e7e5df; --soft:#f1efe9;
+  --accent:#257de0; --accent-soft:#e8f1fc; --warm:#f47230; --warm-soft:#fdeee5; --green:#00b894; --green-soft:#e2f6f1; --violet:#6a4ce2;
+  --ok:#0a8a3a; --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.07);
+}
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) {
+  color-scheme: dark; --page:#0e0e11; --surface:#18181c; --ink:#f1f1f3; --ink2:#a3a3ad; --line:#2b2b31; --soft:#222227;
+  --accent:#338ced; --accent-soft:#15243b; --warm:#e76624; --warm-soft:#2f1d13; --green:#00a888; --green-soft:#10302a; --violet:#9887ef;
+  --ok:#53c556; --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4); } }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0e0e11; --surface:#18181c; --ink:#f1f1f3; --ink2:#a3a3ad; --line:#2b2b31; --soft:#222227;
+  --accent:#338ced; --accent-soft:#15243b; --warm:#e76624; --warm-soft:#2f1d13; --green:#00a888; --green-soft:#10302a; --violet:#9887ef;
+  --ok:#53c556; --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4); }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.7 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+button { font: inherit; color: inherit; }
+
+.top { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--page) 84%, transparent); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 10px; }
+.brand { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.logo { width: 28px; height: 28px; border-radius: 9px; background: conic-gradient(from 200deg, var(--accent), var(--green), var(--warm), var(--accent)); animation: spin 14s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tray { display: flex; gap: 8px; align-items: center; }
+.tray button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all .2s; }
+.tray button.primary { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--warm); color: #fff; font-size: 11px; margin-left: 4px; transform: scale(0); transition: transform .3s cubic-bezier(.2,.8,.2,1.5); }
+.badge.show { transform: scale(1); }
+
+/* ヒーロー */
+.hero { position: relative; overflow: hidden; padding: 70px 0 54px; }
+.hero h1 { font-size: clamp(32px, 5.4vw, 56px); line-height: 1.12; margin: 0; letter-spacing: -.01em; position: relative; z-index: 2; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { color: var(--ink2); font-size: 17px; max-width: 600px; margin: 18px 0 28px; position: relative; z-index: 2; }
+.hero .go { border: 0; background: var(--accent); color: #fff; font-weight: 700; padding: 14px 26px; border-radius: 14px; cursor: pointer; font-size: 16px; box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .15s; position: relative; z-index: 2; }
+.hero .go:hover { transform: translateY(-2px); }
+.floating { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.floating span { position: absolute; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; color: var(--ink2); box-shadow: var(--shadow); animation: drift var(--d) ease-in-out infinite alternate; opacity: .9; white-space: nowrap; }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(var(--x), var(--y)); } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 40px; position: relative; z-index: 2; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+.fact b { font-size: 30px; font-variant-numeric: tabular-nums; } .fact span { display: block; color: var(--ink2); font-size: 13px; }
+
+/* ウィザード */
+.wizard { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); margin: 10px 0 30px; overflow: hidden; }
+.progress { height: 6px; background: var(--soft); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+.progress div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 999px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.steplabel { font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: .06em; }
+.step h2 { font-size: 24px; margin: 2px 0 4px; }
+.step p.hint { color: var(--ink2); margin: 0 0 16px; font-size: 14px; }
+.step { animation: slidein .45s cubic-bezier(.2,.8,.2,1); }
+.step.back { animation-name: slideback; }
+@keyframes slidein { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes slideback { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; transition: all .2s; display: inline-flex; gap: 6px; align-items: center; }
+.chip small { color: var(--ink2); font-size: 11px; }
+.chip:hover { border-color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; animation: pulse .35s; }
+.chip.on small { color: #e8f1fc; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.opt { text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: 16px; padding: 16px; cursor: pointer; transition: all .2s; }
+.opt b { display: block; font-size: 16px; } .opt span { color: var(--ink2); font-size: 13px; }
+.opt .ic { font-size: 26px; display: block; margin-bottom: 4px; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+.navbtns { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 10px; flex-wrap: wrap; }
+.navbtns .live { color: var(--ink2); font-size: 13px; }
+.navbtns .live b { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
+.btn { border: 0; border-radius: 12px; padding: 11px 20px; font-weight: 700; cursor: pointer; transition: transform .15s; }
+.btn:hover { transform: translateY(-1px); }
+.btn.next { background: var(--ink); color: var(--page); } .btn.prev { background: var(--soft); }
+.sidenote { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--warm-soft); color: var(--ink); font-size: 12.5px; }
+
+/* 結果 */
+.results-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 6px 0 14px; }
+.results-head h2 { margin: 0; font-size: 26px; }
+.results-head h2 b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.sel-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sel-summary span { font-size: 12px; background: var(--soft); border-radius: 999px; padding: 2px 10px; color: var(--ink2); }
+.toggle { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.toggle button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--ink2); }
+.toggle button.on { background: var(--ink); color: var(--page); }
+.group { margin: 22px 0 8px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.group i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.group small { color: var(--ink2); font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; animation: rise .5s cubic-bezier(.2,.8,.2,1) both; transition: transform .2s, box-shadow .2s; }
+.card:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(0,0,0,.10); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.card .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 { margin: 0; font-size: 19px; }
+.card .area { font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.card .summary { font-size: 14px; margin: 0; }
+.card .prog { font-size: 12px; color: var(--ink2); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--soft); color: var(--ink2); }
+.tag.l { background: var(--accent-soft); color: var(--accent); }
+.tag.s { background: var(--green-soft); color: var(--green); }
+.tag.hit { outline: 2px solid currentColor; font-weight: 700; }
+.tag.hit::before { content: "✓ "; }
+.flags { display: flex; gap: 5px; flex-wrap: wrap; }
+.flag { font-size: 11px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink2); }
+.mini { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--soft); }
+.mini div { height: 100%; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.minilegend { font-size: 11px; color: var(--ink2); display: flex; gap: 10px; flex-wrap: wrap; }
+.minilegend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 3px; }
+.card .foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2); }
+.card .actions { display: flex; gap: 6px; }
+.card .actions button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; transition: all .2s; }
+.card .actions button.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
+#map { height: 600px; border-radius: 18px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.leaflet-popup-content { font: 13px/1.5 system-ui, sans-serif; }
+.empty { padding: 34px; text-align: center; color: var(--ink2); border: 1.5px dashed var(--line); border-radius: 18px; }
+
+/* 詳しく（右から出るパネル） */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 40; }
+.scrim.show { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(560px, 100%); background: var(--surface); z-index: 41; transform: translateX(105%); transition: transform .42s cubic-bezier(.2,.8,.2,1); overflow-y: auto; box-shadow: -10px 0 40px rgba(0,0,0,.2); }
+.drawer.show { transform: none; }
+.drawer .in { padding: 26px; }
+.drawer .close { position: sticky; top: 0; float: right; border: 0; background: var(--soft); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+.drawer h2 { font-size: 26px; margin: 0 0 2px; }
+.drawer h4 { margin: 22px 0 8px; font-size: 14px; color: var(--ink2); letter-spacing: .04em; }
+.drawer ul { margin: 0; padding-left: 20px; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 14px; }
+.kv span:nth-child(odd) { color: var(--ink2); }
+details.rules { margin-top: 22px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+details.rules summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details.rules .note { font-size: 12px; color: var(--ink2); }
+
+/* 比べる */
+.cmp { display: grid; gap: 12px; }
+.cmpcol { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); animation: rise .45s both; }
+.cmprow { padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.cmprow .k { font-size: 11.5px; color: var(--ink2); letter-spacing: .04em; margin-bottom: 4px; }
+.cmprow .same { opacity: .55; }
+
+.view { display: none; padding: 26px 0 80px; } .view.on { display: block; animation: fade .4s; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+footer { color: var(--ink2); font-size: 12px; padding: 26px 0 60px; border-top: 1px solid var(--line); }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 30px); background: var(--ink); color: var(--page); padding: 10px 16px; border-radius: 12px; font-size: 13px; opacity: 0; transition: all .35s; z-index: 50; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 640px) { .kv { grid-template-columns: 96px 1fr; } .tray .lbl { display: none; } #map { height: 460px; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="brand" id="home"><span class="logo"></span>高校さがし 千葉</div>
+  <div class="tray">
+    <button id="toFind"><span class="lbl">条件を</span>変える</button>
+    <button id="toCompare" class="primary">比べる<span class="badge" id="cbadge">0</span></button>
+  </div>
+</div></div>
+
+<main class="wrap">
+  <section class="view on" id="v-start">
+    <div class="hero">
+      <div class="floating" id="floating"></div>
+      <h1>何を学びたい？どんな毎日がいい？<br><em>そこから、高校を探そう。</em></h1>
+      <p>千葉県立高校（全日制）の学科・学べること・校風・卒業後の進路・通いやすさをまとめました。4つの質問に答えると、合いそうな学校が見つかります。</p>
+      <button class="go" id="start">はじめる →</button>
+      <div class="facts" id="facts"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-wizard">
+    <div class="wizard"><div class="progress"><div id="bar"></div></div><div id="step"></div></div>
+  </section>
+
+  <section class="view" id="v-results">
+    <div class="results-head">
+      <div><h2><b id="rcount">0</b> 校が見つかった</h2><div class="sel-summary" id="selsum"></div></div>
+      <div class="toggle"><button data-m="list" class="on">リスト</button><button data-m="map">地図</button></div>
+    </div>
+    <div id="rlist"></div>
+    <div id="rmap" style="display:none"><div id="map"></div></div>
+  </section>
+
+  <section class="view" id="v-compare">
+    <div class="results-head"><div><h2>比べる</h2><div class="sel-summary"><span>最大3校。結果のカードの「＋比べる」で追加</span></div></div></div>
+    <div id="cmp"></div>
+  </section>
+
+  <footer>出典：千葉県教育委員会「ちばの高校で学ぼう！千葉県立高校ガイドブック」（令和6年7月版）・「千葉県県立高等学校における『３つの方針』一覧」（令和4年12月版）・「一般入学者選抜等の志願者確定数」（令和5〜8年度）・校則（生徒指導規程）一覧と各校の文書、各校サイトの進路状況、国土地理院 住所検索・地理院タイル、国土数値情報（駅・バス停）。学び・校風のタグと紹介文、進路の数字、校則のメモは、公開資料を AI（Claude）が読んで作った暫定のもので、学校が確認したものではありません。志望校を決めるときは、各校の説明会・公式サイトで確かめてください。並び順は合う条件の多さでまとめたグループごとの学校番号順で、学校の評価や順位ではありません。</footer>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"><div class="in" id="dbody"></div></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const S = D.schools;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const state = { learn: new Set(), style: new Set(), after: null, dist: new Set(), life: new Set() };
+let compare = [], mode = "list", map, layer;
+
+// ---------- 画面の切り替え ----------
+function show(id) { document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); scrollTo({ top: 0, behavior: "smooth" }); }
+document.getElementById("home").onclick = () => show("v-start");
+document.getElementById("toFind").onclick = () => { stepIdx = 0; renderStep(); show("v-wizard"); };
+document.getElementById("toCompare").onclick = () => { renderCompare(); show("v-compare"); };
+document.getElementById("start").onclick = () => { stepIdx = 0; renderStep(); show("v-wizard"); };
+
+// ---------- ヒーロー ----------
+const fl = document.getElementById("floating");
+const words = [...D.learn_tags.slice(0, 10), ...D.style_tags.slice(0, 8)];
+fl.innerHTML = words.map((w, i) => { const x = (i * 37 + 7) % 92, y = (i * 53 + 11) % 80;
+  return `<span style="left:${x}%;top:${y}%;--d:${6 + (i % 5)}s;--x:${(i % 2 ? -1 : 1) * (12 + i % 7 * 4)}px;--y:${(i % 3 - 1) * 16}px;opacity:${0.35 + (i % 4) * 0.12}">${esc(w)}</span>`; }).join("");
+const nCareer = S.filter(s => s.career_type && s.career_type !== "不明").length;
+const facts = [[S.length, "校の県立高校（全日制）"], [new Set(S.flatMap(s => s.learn)).size, "種類の「学べること」"], [D.districts.length, "つの学区"], [nCareer, "校の進路の数字"]];
+document.getElementById("facts").innerHTML = facts.map(([v, k]) => `<div class="fact"><b data-to="${v}">0</b><span>${k}</span></div>`).join("");
+function countTo(el, to, dur = 900) { const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+document.querySelectorAll(".fact b").forEach(b => countTo(b, +b.dataset.to, 1200));
+
+// ---------- 条件の判定 ----------
+const AFTER = [
+  { id: "univ", ic: "🎓", t: "大学に進学したい", s: "進学重視・大学進学の多い学校", test: s => s.focus || s.career_type === "大学進学中心" || s.style.includes("進学重視") || (s.univ4 ?? 0) >= 0.5 },
+  { id: "voc", ic: "🛠️", t: "専門学校で技術・資格を", s: "専門学校への進学が多い・資格取得", test: s => (s.vocational ?? 0) >= 0.25 || s.learn.includes("資格取得") },
+  { id: "job", ic: "💼", t: "就職したい", s: "就職指導・専門学科", test: s => s.style.includes("就職に強い") || (s.employment ?? 0) >= 0.25 || s.programs.some(p => !/普通科|総合学科/.test(p)) },
+  { id: "undecided", ic: "🌱", t: "まだ決めていない", s: "幅広く選べる学校も含めて探す", test: s => true },
+];
+const LIFE = [
+  { id: "uniform", t: "制服を性別を問わず選びたい", test: s => s.rules && ["free_choice", "by_request"].includes(s.rules.raw.uniform_choice) },
+  { id: "job", t: "アルバイトをしたい", test: s => s.rules && ["notification", "allowed"].includes(s.rules.raw.part_time_job) },
+  { id: "hair", t: "髪型を細かく決められたくない", test: s => s.rules && s.rules.raw.hairstyle_specific !== "banned_named" },
+  { id: "bike", t: "原付で通いたい", test: s => s.rules && ["permission", "allowed"].includes(s.rules.raw.motorbike_commute) },
+  { id: "voice", t: "校則づくりに関わりたい", test: s => s.rules && s.rules.student_voice === "student_council" },
+];
+function conds() {
+  const c = [];
+  state.learn.forEach(t => c.push({ k: "学び", t, test: s => s.learn.includes(t) }));
+  state.style.forEach(t => c.push({ k: "校風", t, test: s => s.style.includes(t) }));
+  if (state.after && state.after !== "undecided") { const a = AFTER.find(x => x.id === state.after); c.push({ k: "進路", t: a.t, test: a.test }); }
+  state.life.forEach(id => { const l = LIFE.find(x => x.id === id); c.push({ k: "学校生活", t: l.t, test: l.test }); });
+  return c;
+}
+const inArea = s => !state.dist.size || state.dist.has(s.district);
+function evaluate() {
+  const c = conds();
+  return S.filter(inArea).map(s => { const hits = c.filter(x => x.test(s)); return { s, hits, n: c.length }; });
+}
+
+// ---------- ウィザード ----------
+let stepIdx = 0, lastDir = 1;
+const STEPS = [
+  { key: "learn", label: "STEP 1 / 4", h: "高校で、何を学んでみたい？", hint: "気になるものをいくつでも。学校のガイドブックと「3つの方針」に書かれている学びから作ったタグです。" },
+  { key: "style", label: "STEP 2 / 4", h: "どんな雰囲気の学校がいい？", hint: "学校が自分で書いている特色です。いくつでも選べます。" },
+  { key: "after", label: "STEP 3 / 4", h: "卒業したあとは？", hint: "ひとつ選んでください。決めていなくても大丈夫。" },
+  { key: "dist", label: "STEP 4 / 4", h: "どのあたりから通う？", hint: "千葉県の公立高校は全県から受験できますが、通いやすさの目安に学区で絞れます。選ばなければ全県。" },
+  { key: "life", label: "おまけ", h: "学校生活で、気になることは？", hint: "任意です。各校の校則（生徒指導規程）を AI が読んだ暫定の情報で絞り込みます。" },
+];
+const tagCount = (field, t) => S.filter(inArea).filter(s => s[field].includes(t)).length;
+function renderStep() {
+  const st = STEPS[stepIdx];
+  document.getElementById("bar").style.width = ((stepIdx + 1) / STEPS.length * 100) + "%";
+  let body = "";
+  if (st.key === "learn") body = `<div class="chips">${D.learn_tags.map(t => `<button class="chip ${state.learn.has(t) ? "on" : ""}" data-t="${esc(t)}">${esc(t)}<small>${tagCount("learn", t)}</small></button>`).join("")}</div>`;
+  if (st.key === "style") body = `<div class="chips">${D.style_tags.map(t => `<button class="chip ${state.style.has(t) ? "on" : ""}" data-t="${esc(t)}">${esc(t)}<small>${tagCount("style", t)}</small></button>`).join("")}</div>`;
+  if (st.key === "after") body = `<div class="opts">${AFTER.map(a => `<button class="opt ${state.after === a.id ? "on" : ""}" data-t="${a.id}"><span class="ic">${a.ic}</span><b>${a.t}</b><span>${a.s}</span></button>`).join("")}</div>`;
+  if (st.key === "dist") body = `<div class="chips">${D.districts.map(d => `<button class="chip ${state.dist.has(d) ? "on" : ""}" data-t="${esc(d)}">${esc(d)}<small>${S.filter(s => s.district === d).length}</small></button>`).join("")}</div>`;
+  if (st.key === "life") body = `<div class="chips">${LIFE.map(l => `<button class="chip ${state.life.has(l.id) ? "on" : ""}" data-t="${l.id}">${esc(l.t)}</button>`).join("")}</div>
+    <div class="sidenote">校則は学校選びのひとつの材料にすぎません。ここで選ぶと「書いてあること」に合う学校だけが残ります。書いていない学校は外れるので、気になる学校は説明会で確かめてください。</div>`;
+  const last = stepIdx === STEPS.length - 1;
+  document.getElementById("step").innerHTML = `<div class="step ${lastDir < 0 ? "back" : ""}"><div class="steplabel">${st.label}</div><h2>${st.h}</h2><p class="hint">${st.hint}</p>${body}
+    <div class="navbtns"><button class="btn prev" id="prev" ${stepIdx === 0 ? "style='visibility:hidden'" : ""}>← 戻る</button>
+    <span class="live">いま <b id="live">0</b> 校がぴったり</span>
+    <span><button class="btn prev" id="skip">${last ? "結果を見る" : "スキップ"}</button> <button class="btn next" id="next">${last ? "結果を見る →" : "次へ →"}</button></span></div></div>`;
+  document.querySelectorAll("#step .chip, #step .opt").forEach(b => b.onclick = () => {
+    const t = b.dataset.t;
+    if (st.key === "after") { state.after = state.after === t ? null : t; document.querySelectorAll("#step .opt").forEach(o => o.classList.toggle("on", o.dataset.t === state.after)); }
+    else { const set = state[st.key]; set.has(t) ? set.delete(t) : set.add(t); b.classList.toggle("on"); }
+    updateLive();
+  });
+  document.getElementById("prev").onclick = () => { lastDir = -1; stepIdx--; renderStep(); };
+  const fwd = () => { if (last) { renderResults(); show("v-results"); } else { lastDir = 1; stepIdx++; renderStep(); } };
+  document.getElementById("next").onclick = fwd; document.getElementById("skip").onclick = fwd;
+  updateLive();
+}
+let liveVal = 0;
+function updateLive() { const r = evaluate(), n = r.filter(x => x.hits.length === x.n).length, el = document.getElementById("live"); if (!el) return;
+  const from = liveVal, t0 = performance.now(); liveVal = n; const f = t => { const k = Math.min(1, (t - t0) / 400); el.textContent = Math.round(from + (n - from) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+// ---------- 結果 ----------
+document.querySelectorAll(".toggle button").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll(".toggle button").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("rlist").style.display = mode === "list" ? "" : "none"; document.getElementById("rmap").style.display = mode === "map" ? "" : "none"; if (mode === "map") drawMap(); });
+function groupsOf(r) {
+  const n = r[0]?.n || 0;
+  if (!n) return [["条件なし（すべての学校）", "var(--accent)", r]];
+  return [["すべての条件に合う", "var(--accent)", r.filter(x => x.hits.length === n)],
+    ["多くの条件に合う", "var(--green)", r.filter(x => x.hits.length < n && x.hits.length >= Math.ceil(n * 2 / 3))],
+    ["いくつかの条件に合う", "var(--warm)", r.filter(x => x.hits.length < Math.ceil(n * 2 / 3) && x.hits.length >= 1)]];
+}
+function careerBar(s) {
+  if (s.univ4 === null && s.employment === null) return "";
+  const u = (s.univ4 ?? 0) * 100, v = (s.vocational ?? 0) * 100, e = (s.employment ?? 0) * 100;
+  return `<div class="mini"><div style="width:${u}%;background:var(--accent)"></div><div style="width:${v}%;background:var(--green)"></div><div style="width:${e}%;background:var(--warm)"></div></div>
+    <div class="minilegend"><span><i style="background:var(--accent)"></i>4年制大学 ${Math.round(u)}%</span><span><i style="background:var(--green)"></i>専門学校など ${Math.round(v)}%</span><span><i style="background:var(--warm)"></i>就職 ${Math.round(e)}%</span><span>${esc(s.career_year)}</span></div>`;
+}
+function flags(s) { return [s.focus && "進学指導重点校", s.integrated && "中高一貫", s.credit && "単位制", s.active && "地域連携アクティブスクール", s.girls && "女子のみ募集"].filter(Boolean).map(f => `<span class="flag">${f}</span>`).join(""); }
+function cardHTML(x, i) {
+  const s = x.s, hitT = new Set(x.hits.map(h => h.t)), on = compare.includes(s.no);
+  const tags = s.learn.map(t => `<span class="tag l ${hitT.has(t) ? "hit" : ""}">${esc(t)}</span>`).join("") + s.style.map(t => `<span class="tag s ${hitT.has(t) ? "hit" : ""}">${esc(t)}</span>`).join("");
+  return `<article class="card" style="animation-delay:${Math.min(i, 14) * 45}ms"><div class="head"><h3>${esc(s.name)}</h3><span class="area">${esc(s.district.replace(/（.*/, ""))}・${esc(s.municipality)}</span></div>
+    <div class="flags">${flags(s)}</div><p class="summary">${esc(s.summary)}</p><div class="prog">${esc(s.programs.join("／"))}</div><div class="tags">${tags}</div>${careerBar(s)}
+    <div class="foot"><span>${s.station ? "最寄り駅 " + esc(s.station) + (s.station_km !== null ? `（${s.station_km}km）` : "") : ""}</span>
+    <span class="actions"><button data-d="${s.no}">詳しく</button><button data-c="${s.no}" class="${on ? "on" : ""}">${on ? "比べる中" : "＋比べる"}</button></span></div></article>`;
+}
+function renderResults() {
+  const r = evaluate(), c = conds();
+  const sum = [...state.learn].map(t => "学び：" + t).concat([...state.style].map(t => "校風：" + t), state.after ? ["進路：" + AFTER.find(a => a.id === state.after).t] : [],
+    state.dist.size ? ["地域：" + [...state.dist].map(d => d.replace(/（.*/, "")).join("・")] : ["地域：全県"], [...state.life].map(id => "学校生活：" + LIFE.find(l => l.id === id).t));
+  document.getElementById("selsum").innerHTML = sum.map(x => `<span>${esc(x)}</span>`).join("");
+  const gs = groupsOf(r), shown = gs.reduce((a, g) => a + g[2].length, 0);
+  countTo(document.getElementById("rcount"), c.length ? gs[0][2].length : shown, 700);
+  document.getElementById("rlist").innerHTML = gs.map(([title, color, list]) => list.length ? `<div class="group"><i style="background:${color}"></i>${title}<small>${list.length}校</small></div>
+    <div class="grid">${list.sort((a, b) => a.s.no.localeCompare(b.s.no)).map(cardHTML).join("")}</div>` : "").join("") || `<div class="empty">合う学校が見つからなかった。条件を減らしてみてください。</div>`;
+  bindCards(document.getElementById("rlist"));
+  if (mode === "map") drawMap();
+}
+function bindCards(root) {
+  root.querySelectorAll("[data-d]").forEach(b => b.onclick = () => openDrawer(b.dataset.d));
+  root.querySelectorAll("[data-c]").forEach(b => b.onclick = () => toggleCompare(b.dataset.c));
+}
+function drawMap() {
+  if (typeof L === "undefined") { document.getElementById("map").innerHTML = '<div class="empty">地図を読み込めなかった（ネット接続を確かめてください）</div>'; return; }
+  if (!map) { map = L.map("map", { scrollWheelZoom: false }).setView([35.55, 140.25], 9);
+    L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom: 16, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>' }).addTo(map);
+    layer = L.layerGroup().addTo(map); }
+  setTimeout(() => map.invalidateSize(), 50);
+  layer.clearLayers();
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const r = evaluate(), gs = groupsOf(r), colors = [col("--accent"), col("--green"), col("--warm")];
+  gs.forEach(([title, , list], gi) => list.forEach(x => { if (x.s.lat === null) return;
+    const m = L.circleMarker([x.s.lat, x.s.lng], { radius: 8 - gi, color: col("--surface"), weight: 2, fillColor: colors[gi], fillOpacity: .95 });
+    m.bindPopup(`<b>${esc(x.s.name)}</b><br>${esc(x.s.summary)}<br><a href="#" data-d="${x.s.no}">詳しく</a>`);
+    m.on("popupopen", e => e.popup.getElement().querySelector("[data-d]").onclick = ev => { ev.preventDefault(); openDrawer(x.s.no); });
+    layer.addLayer(m); }));
+}
+
+// ---------- 詳しく ----------
+function sparkline(vals) {
+  const v = vals.map(x => x ?? null), ok = v.filter(x => x !== null); if (ok.length < 2) return "";
+  const W = 220, H = 56, mn = Math.min(...ok, 0.8), mx = Math.max(...ok, 1.4), X = i => 14 + i * (W - 28) / 3, Y = x => H - 14 - (x - mn) / (mx - mn) * (H - 24);
+  const pts = v.map((x, i) => x === null ? null : [X(i), Y(x)]).filter(Boolean);
+  return `<svg width="${W}" height="${H}" role="img" aria-label="志願倍率の推移"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map(p => p.join(",")).join(" ")}" style="stroke-dasharray:400;stroke-dashoffset:400;animation:draw 1.2s forwards"/>
+    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--accent)"/><text x="${p[0]}" y="${p[1] - 7}" font-size="10" text-anchor="middle" fill="var(--ink2)">${v[i]}</text>`).join("")}
+    ${["R5", "R6", "R7", "R8"].map((l, i) => `<text x="${X(i)}" y="${H - 1}" font-size="10" text-anchor="middle" fill="var(--ink2)">${l}</text>`).join("")}</svg><style>@keyframes draw{to{stroke-dashoffset:0}}</style>`;
+}
+function similar(s) {
+  const tags = new Set([...s.learn, ...s.style]);
+  return S.filter(o => o.no !== s.no).map(o => { const t = new Set([...o.learn, ...o.style]); const inter = [...tags].filter(x => t.has(x)).length; return [o, inter / (tags.size + t.size - inter || 1)]; })
+    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+}
+function openDrawer(no) {
+  const s = S.find(x => x.no === no), on = compare.includes(no);
+  const ev = t => s.evidence[t] ? ` title="根拠：${esc(s.evidence[t])}"` : "";
+  const r = s.rules;
+  document.getElementById("dbody").innerHTML = `<button class="close" id="dclose" aria-label="閉じる">×</button>
+    <h2>${esc(s.name)}</h2><div style="color:var(--ink2);font-size:13px">${esc(s.full)}・${esc(s.address)}</div>
+    <div class="flags" style="margin-top:8px">${flags(s)}</div>
+    <p style="font-size:15px">${esc(s.summary)}</p>
+    <h4>学科・コース</h4><div>${esc(s.programs.join("／"))}</div>
+    <h4>学べること・校風</h4><div class="tags">${s.learn.map(t => `<span class="tag l"${ev(t)}>${esc(t)}</span>`).join("")}${s.style.map(t => `<span class="tag s"${ev(t)}>${esc(t)}</span>`).join("")}</div>
+    ${s.highlights.length ? `<h4>特色</h4><ul>${s.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+    ${s.for.length ? `<h4>こんな人に</h4><ul>${s.for.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+    <h4>卒業後の進路</h4>${careerBar(s) || '<div style="color:var(--ink2);font-size:13px">学校のサイトに進路の数字が見つからなかった</div>'}
+    <h4>通いやすさ</h4><div class="kv"><span>学区</span><span>${esc(s.district)}</span><span>最寄り駅</span><span>${esc(s.station)}${s.station_km !== null ? `（約${s.station_km}km）` : ""}</span><span>近くのバス</span><span>${s.bus ?? "—"} 路線（半径1km）</span></div>
+    <h4>志願倍率の推移（一般入学者選抜）</h4>${sparkline(s.ratios) || '<div style="color:var(--ink2);font-size:13px">—</div>'}
+    <h4>似た学びや校風の学校</h4><div class="tags">${similar(s).map(o => `<a href="#" class="tag" data-sim="${o.no}">${esc(o.name)}</a>`).join("")}</div>
+    ${r ? `<details class="rules"><summary>校則のメモ（任意）</summary><p class="note">各校の校則（生徒指導規程）を AI が読んだ暫定の判定です。学校の公式の校則で確かめてください。</p>
+      <div class="kv">${Object.entries({ hair_color: "染色・脱色", hairstyle_specific: "特定の髪型", makeup: "化粧", uniform_choice: "スラックス・スカート", smartphone: "スマホ", part_time_job: "アルバイト", motorbike_commute: "原付通学", bicycle_commute: "自転車通学" })
+        .map(([k, l]) => `<span>${l}</span><span>${esc(r.items[k])}</span>`).join("")}</div><p class="note"><a href="${esc(r.url)}" target="_blank" rel="noopener">学校の校則のページ</a></p></details>` : ""}
+    <div style="margin-top:22px;display:flex;gap:8px"><button class="btn next" id="dcmp">${on ? "比べるから外す" : "＋比べるに追加"}</button></div>`;
+  document.getElementById("dclose").onclick = closeDrawer;
+  document.getElementById("dcmp").onclick = () => { toggleCompare(no); openDrawer(no); };
+  document.querySelectorAll("[data-sim]").forEach(a => a.onclick = e => { e.preventDefault(); openDrawer(a.dataset.sim); });
+  document.getElementById("drawer").classList.add("show"); document.getElementById("scrim").classList.add("show"); document.getElementById("drawer").setAttribute("aria-hidden", "false");
+  document.getElementById("drawer").scrollTop = 0;
+}
+function closeDrawer() { document.getElementById("drawer").classList.remove("show"); document.getElementById("scrim").classList.remove("show"); document.getElementById("drawer").setAttribute("aria-hidden", "true"); }
+document.getElementById("scrim").onclick = closeDrawer;
+addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+// ---------- 比べる ----------
+const toast = m => { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1500); };
+function toggleCompare(no) {
+  if (compare.includes(no)) compare = compare.filter(x => x !== no);
+  else { if (compare.length >= 3) return toast("比べられるのは3校までです"); compare.push(no); toast(S.find(s => s.no === no).name + " を比べるに追加"); }
+  const b = document.getElementById("cbadge"); b.textContent = compare.length; b.classList.toggle("show", compare.length > 0);
+  document.querySelectorAll(`[data-c="${no}"]`).forEach(x => { const on = compare.includes(no); x.classList.toggle("on", on); x.textContent = on ? "比べる中" : "＋比べる"; });
+  if (document.getElementById("v-compare").classList.contains("on")) renderCompare();
+}
+function renderCompare() {
+  const ps = compare.map(no => S.find(s => s.no === no)), box = document.getElementById("cmp");
+  if (!ps.length) { box.innerHTML = `<div class="empty">まだ学校を選んでいません。結果のカードの「＋比べる」で追加してください。</div>`; return; }
+  box.style.gridTemplateColumns = `repeat(${ps.length}, minmax(240px, 1fr))`;
+  const allTags = ps.map(s => new Set([...s.learn, ...s.style]));
+  const common = [...allTags[0]].filter(t => allTags.every(a => a.has(t)));
+  box.className = "cmp";
+  box.innerHTML = ps.map((s, i) => `<div class="cmpcol" style="animation-delay:${i * 80}ms"><div class="head" style="display:flex;justify-content:space-between"><h3 style="margin:0">${esc(s.name)}</h3><button class="tag" data-x="${s.no}" style="border:0;cursor:pointer">外す ×</button></div>
+    <div style="color:var(--ink2);font-size:12px">${esc(s.district)}</div><p style="font-size:14px">${esc(s.summary)}</p>
+    <div class="cmprow"><div class="k">学科・コース</div>${esc(s.programs.join("／"))}</div>
+    <div class="cmprow"><div class="k">学べること</div><div class="tags">${s.learn.map(t => `<span class="tag l ${common.includes(t) ? "same" : ""}">${esc(t)}</span>`).join("") || "—"}</div></div>
+    <div class="cmprow"><div class="k">校風</div><div class="tags">${s.style.map(t => `<span class="tag s ${common.includes(t) ? "same" : ""}">${esc(t)}</span>`).join("") || "—"}</div></div>
+    <div class="cmprow"><div class="k">特色</div>${s.highlights.map(h => "・" + esc(h)).join("<br>") || "—"}</div>
+    <div class="cmprow"><div class="k">卒業後の進路</div>${careerBar(s) || "—"}</div>
+    <div class="cmprow"><div class="k">通いやすさ</div>${esc(s.station)}${s.station_km !== null ? `（${s.station_km}km）` : ""}・バス ${s.bus ?? "—"} 路線</div>
+    <div class="cmprow"><div class="k">志願倍率（R8）</div>${s.ratios[3] ?? "—"}</div>
+    ${s.rules ? `<details class="rules" style="margin-top:10px"><summary style="font-size:13px">校則のメモ（任意）</summary><div class="kv" style="font-size:12.5px;margin-top:6px">${["uniform_choice", "part_time_job", "smartphone", "hairstyle_specific"].map(k => `<span>${{ uniform_choice: "スラックス・スカート", part_time_job: "アルバイト", smartphone: "スマホ", hairstyle_specific: "特定の髪型" }[k]}</span><span>${esc(s.rules.items[k])}</span>`).join("")}</div></details>` : ""}
+    </div>`).join("");
+  box.querySelectorAll("[data-x]").forEach(b => b.onclick = () => toggleCompare(b.dataset.x));
+  if (common.length) box.insertAdjacentHTML("beforebegin", "");
+}
+</script>
+</body>
+</html>

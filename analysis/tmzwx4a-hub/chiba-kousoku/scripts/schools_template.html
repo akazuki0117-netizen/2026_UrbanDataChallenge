@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学校ごとの校則</title>
+<style>
+:root {
+  color-scheme: light;
+  --page:#f6f6f4; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,.10);
+  --t0:#257de0; --t1:#f47230; --t2:#00b894; --t3:#6a4ce2;
+  --c-strict:#1757ac; --c-conditional:#338ced; --c-vague:#84b9f3; --c-lenient:#f47230; --c-not_mentioned:#ececec;
+  --hi:#191919; --tagbg:#f0f0ee;
+}
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) {
+  color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+  --t0:#338ced; --t1:#e76624; --t2:#00a888; --t3:#9887ef;
+  --c-strict:#9dc8f7; --c-conditional:#519ced; --c-vague:#1b64be; --c-lenient:#e76624; --c-not_mentioned:#2c2c2c; --hi:#efefef; --tagbg:#262626; } }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+  --t0:#338ced; --t1:#e76624; --t2:#00a888; --t3:#9887ef;
+  --c-strict:#9dc8f7; --c-conditional:#519ced; --c-vague:#1b64be; --c-lenient:#e76624; --c-not_mentioned:#2c2c2c; --hi:#efefef; --tagbg:#262626; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 72px; }
+header h1 { font-size: 26px; margin: 0; letter-spacing: .01em; }
+header p { color: var(--ink2); margin: 6px 0 0; max-width: 760px; }
+nav { margin: 14px 0 4px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+nav a { color: var(--ink2); text-decoration: none; border-bottom: 1px solid var(--axis); }
+h2 { font-size: 18px; margin: 0 0 4px; }
+.note { color: var(--ink2); font-size: 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 20px; margin: 18px 0; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0; font-size: 13px; }
+select, input { font: inherit; padding: 5px 9px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); margin: 4px 0 8px; }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.mapwrap { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+#map { width: 100%; height: 520px; display: block; }
+.side { font-size: 13px; }
+.types { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.type { border: 1px solid var(--ring); border-radius: 10px; padding: 14px; border-top: 4px solid var(--tc); }
+.type h3 { margin: 0 0 2px; font-size: 15px; }
+.type ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+.type .ex { font-size: 12px; color: var(--ink2); margin-top: 8px; }
+.heat { overflow-x: auto; }
+.heat table { border-collapse: separate; border-spacing: 2px; font-size: 11px; }
+.heat th.col { writing-mode: vertical-rl; text-orientation: mixed; font-weight: 500; color: var(--ink2); height: 118px; vertical-align: bottom; padding: 0; }
+.heat td.cell { width: 14px; height: 12px; border-radius: 2px; padding: 0; cursor: pointer; }
+.heat td.name { white-space: nowrap; padding-right: 8px; color: var(--ink2); cursor: pointer; text-align: right; }
+.heat tr:hover td.name { color: var(--ink); text-decoration: underline; }
+.heat td.tbar { width: 4px; border-radius: 2px; padding: 0; }
+.profile-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.profile-head h3 { margin: 0; font-size: 22px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+.tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--tagbg); color: var(--ink2); }
+.tag.type { color: #fff; background: var(--tc); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.stat { border: 1px solid var(--ring); border-radius: 10px; padding: 10px 12px; }
+.stat .v { font-size: 20px; font-weight: 600; } .stat .k { font-size: 12px; color: var(--ink2); }
+.cols2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+.feat { display: grid; grid-template-columns: 1fr 90px 40px; gap: 4px 10px; align-items: center; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--grid); }
+.feat .bar { height: 8px; background: var(--c-not_mentioned); border-radius: 4px; overflow: hidden; }
+.feat .bar > div { height: 100%; background: var(--ink2); border-radius: 4px; }
+.feat .pct { text-align: right; font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11.5px; padding: 2px 7px; border-radius: 6px; border-left: 4px solid var(--cc); background: var(--tagbg); }
+.sim a { color: var(--ink); cursor: pointer; text-decoration: underline; margin-right: 10px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); box-shadow: 0 6px 20px rgba(0,0,0,.18); border-radius: 8px; padding: 8px 10px; font-size: 12px; display: none; max-width: 300px; z-index: 10; }
+@media (max-width: 820px) { .mapwrap, .cols2 { grid-template-columns: 1fr; } #map { height: 420px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>学校ごとの校則</h1>
+    <p>千葉県立高校（全日制、校則の原文がそろった学校）の校則を46項目で判定し、学校どうしの似ている度合い・校則の型・学校ごとの特色にまとめた。判定は AI による暫定値。</p>
+    <nav><a href="#s-map">校則の地図</a><a href="#s-types">校則の型</a><a href="#s-heat">一覧で見る</a><a href="#s-profile">学校のプロフィール</a><a href="dashboard.html">ダッシュボード</a><a href="insights.html">インサイト</a></nav>
+  </header>
+
+  <section class="card" id="s-map">
+    <h2>校則の地図</h2>
+    <p class="note" id="mapNote"></p>
+    <div class="controls">
+      <label>色 <select id="colorBy"><option value="type">校則の型</option><option value="urban">都市部・郡部</option><option value="career">進路（公開校のみ）</option><option value="ratio">志願倍率</option><option value="appearance">身だしなみの禁止・指定の数</option></select></label>
+      <label>学区を強調 <select id="dist"><option value="">（すべて）</option></select></label>
+      <label><input type="search" id="find" placeholder="学校名で探す"></label>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="mapwrap">
+      <svg id="map" role="img" aria-label="校則の似ている度合いで学校を配置した図"></svg>
+      <div class="side" id="side"><p class="note">点にマウスを当てると学校名、押すと下のプロフィールに出る。</p></div>
+    </div>
+  </section>
+
+  <section class="card" id="s-types">
+    <h2>校則の型</h2>
+    <p class="note">46項目の判定が似ている学校を4つのグループに分けた（k-means）。各型で「ほかの型より25ポイント以上多い」規定を挙げている。</p>
+    <div class="types" id="types"></div>
+  </section>
+
+  <section class="card" id="s-heat">
+    <h2>一覧で見る</h2>
+    <p class="note">行が学校（型ごとに並べた）、列が規定。色は判定の区分。マスにマウスを当てると値、学校名を押すとプロフィールに出る。</p>
+    <div class="legend" id="heatLegend"></div>
+    <div class="heat"><table id="heat"></table></div>
+  </section>
+
+  <section class="card" id="s-profile">
+    <div class="controls"><label>学校 <select id="pick"></select></label></div>
+    <div id="profile"></div>
+  </section>
+
+  <p class="note">出典：千葉県「県立高等学校及び県立中学校における校則（生徒指導規程）一覧」と各校のサイトの文書、千葉県教委「一般入学者選抜等の志願者確定数」（令和5〜8年度）・「３つの方針」一覧、統計センター SSDSE-A-2026、各校サイトの進路状況。校則・進路の値は AI による暫定の判定で、人による確認はこれから。地図の配置は46項目の判定を主成分分析で2次元に縮めたもので、ばらつきの一部しか表していない。</p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const D = /*__DATA__*/null;
+const P = D.profiles;
+const TYPE_NAMES = ["身だしなみを書かない型", "基本の禁止が中心の型", "交通・免許の記載がない型", "細部まで決める型"];
+const TYPE_SHAPES = ["circle", "square", "triangle", "diamond"];
+const CAT_LABEL = { strict: "禁止・指定", conditional: "条件つき", vague: "基準があいまい", lenient: "認める・自由", not_mentioned: "記載なし" };
+const css = getComputedStyle(document.documentElement);
+const cv = n => css.getPropertyValue(n).trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const tip = document.getElementById("tip");
+const showTip = (e, h) => { tip.innerHTML = h; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 320) + "px"; tip.style.top = (e.clientY + 14) + "px"; };
+const hideTip = () => tip.style.display = "none";
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+let selected = null;
+
+document.getElementById("mapNote").textContent =
+  `点が学校。46項目の判定が似ている学校ほど近くに置いた（主成分分析。横軸と縦軸で全体のばらつきの ${Math.round(D.explained[0] * 100)}%・${Math.round(D.explained[1] * 100)}% を表す）。軸そのものに意味の名前は付けていない。`;
+const dists = [...new Set(P.map(p => p.district).filter(Boolean))].sort();
+document.getElementById("dist").innerHTML += dists.map(d => `<option>${esc(d)}</option>`).join("");
+
+function colorOf(p, by) {
+  if (by === "type") return cv("--t" + p.type);
+  if (by === "urban") return p.urban ? cv("--t0") : cv("--t1");
+  if (by === "career") return p.career_type === "大学進学中心" ? cv("--t0") : p.career_type === "進学・就職混合" ? cv("--t2") : p.career_type === "就職中心" ? cv("--t1") : cv("--c-not_mentioned");
+  if (by === "ratio") { if (p.ratio === null) return cv("--c-not_mentioned"); return p.ratio >= 1.2 ? cv("--c-strict") : p.ratio >= 1.0 ? cv("--c-conditional") : cv("--c-vague"); }
+  if (by === "appearance") return p.appearance >= 12 ? cv("--c-strict") : p.appearance >= 8 ? cv("--c-conditional") : cv("--c-vague");
+}
+function legendFor(by) {
+  const sw = (c, l, shape) => `<span><span class="sw" style="background:${c};${shape === "circle" ? "border-radius:50%" : ""}"></span>${l}</span>`;
+  if (by === "type") return TYPE_NAMES.map((n, i) => sw(cv("--t" + i), `型${i + 1} ${n}（${P.filter(p => p.type === i).length}）`, TYPE_SHAPES[i])).join("");
+  if (by === "urban") return sw(cv("--t0"), "都市部（人口密度3,000人/km²以上）") + sw(cv("--t1"), "郡部");
+  if (by === "career") return sw(cv("--t0"), "大学進学中心") + sw(cv("--t2"), "進学・就職混合") + sw(cv("--t1"), "就職中心") + sw(cv("--c-not_mentioned"), "未公開・不明");
+  if (by === "ratio") return sw(cv("--c-strict"), "1.2倍以上") + sw(cv("--c-conditional"), "1.0〜1.2倍") + sw(cv("--c-vague"), "1.0倍未満");
+  return sw(cv("--c-strict"), "12以上") + sw(cv("--c-conditional"), "8〜11") + sw(cv("--c-vague"), "7以下");
+}
+function mark(shape, x, y, r, attrs) {
+  if (shape === "circle") return el("circle", { cx: x, cy: y, r, ...attrs });
+  if (shape === "square") return el("rect", { x: x - r * .9, y: y - r * .9, width: r * 1.8, height: r * 1.8, rx: 2, ...attrs });
+  if (shape === "triangle") return el("polygon", { points: `${x},${y - r * 1.15} ${x - r * 1.1},${y + r * .8} ${x + r * 1.1},${y + r * .8}`, ...attrs });
+  return el("polygon", { points: `${x},${y - r * 1.2} ${x + r * 1.1},${y} ${x},${y + r * 1.2} ${x - r * 1.1},${y}`, ...attrs });
+}
+function drawMap() {
+  const svg = document.getElementById("map"); while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const W = svg.clientWidth || 760, H = svg.clientHeight || 520, m = 24;
+  const xs = P.map(p => p.x), ys = P.map(p => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const X = v => m + (v - x0) / (x1 - x0) * (W - 2 * m), Y = v => H - m - (v - y0) / (y1 - y0) * (H - 2 * m);
+  svg.append(el("rect", { x: 0, y: 0, width: W, height: H, fill: "none", stroke: cv("--grid"), rx: 8 }));
+  const by = document.getElementById("colorBy").value, dist = document.getElementById("dist").value, q = document.getElementById("find").value.trim();
+  document.getElementById("legend").innerHTML = legendFor(by);
+  const ord = [...P].sort((a, b) => (b === selected) - (a === selected));
+  ord.reverse().forEach(p => {
+    const dim = (dist && p.district !== dist) || (q && !p.name.includes(q));
+    const isSel = selected && selected.no === p.no;
+    const g = mark(TYPE_SHAPES[p.type], X(p.x), Y(p.y), isSel ? 8.5 : 6.2, { fill: colorOf(p, by), stroke: isSel ? cv("--hi") : cv("--surface"),
+      "stroke-width": isSel ? 2.5 : 1.6, opacity: dim ? 0.15 : 1, style: "cursor:pointer" });
+    g.addEventListener("mousemove", e => showTip(e, `<b>${esc(p.name)}</b>　型${p.type + 1}<br>${esc(p.district)}・倍率 ${p.ratio ?? "—"}<br>${p.features.slice(0, 3).map(f => "・" + esc(f.item) + "：" + esc(f.value)).join("<br>")}`));
+    g.addEventListener("mouseleave", hideTip);
+    g.addEventListener("click", () => select(p.no, false));
+    svg.append(g);
+    if (isSel || (q && p.name.includes(q))) { const t = el("text", { x: X(p.x) + 10, y: Y(p.y) + 4, "font-size": 12, fill: cv("--ink"), "font-weight": 600 }); t.textContent = p.name; svg.append(t); }
+  });
+  const side = document.getElementById("side");
+  if (selected) side.innerHTML = `<p><b>${esc(selected.name)}</b>（型${selected.type + 1}）</p><p class="note">似ている学校</p><p class="sim">${selected.similar.map(s => `<a data-n="${esc(s)}">${esc(s)}</a>`).join("")}</p><p class="note">特色</p>${selected.features.slice(0, 4).map(f => `<div>・${esc(f.item)}：${esc(f.value)} <span class="note">（全体の${Math.round(f.share * 100)}%）</span></div>`).join("")}`;
+  side.querySelectorAll(".sim a").forEach(a => a.addEventListener("click", () => { const p = P.find(x => x.name === a.dataset.n); if (p) select(p.no, false); }));
+}
+["colorBy", "dist"].forEach(id => document.getElementById(id).addEventListener("change", drawMap));
+document.getElementById("find").addEventListener("input", drawMap);
+addEventListener("resize", drawMap);
+
+// 型
+document.getElementById("types").innerHTML = D.types.map(t => `<div class="type" style="--tc:var(--t${t.id})">
+  <h3>型${t.id + 1}　${TYPE_NAMES[t.id]}</h3><div class="note">${t.n}校・人口密度の中央値 ${Math.round(t.density).toLocaleString()}人/km²・倍率の中央値 ${t.ratio ?? "—"}・進学指導重点校 ${t.focus}</div>
+  <ul>${t.features.slice(0, 6).map(f => `<li>${esc(f.item)}が「${CAT_LABEL[f.cat]}」：この型の${Math.round(f.in * 100)}%（ほかは${Math.round(f.out * 100)}%）</li>`).join("")}</ul>
+  <div class="ex">例：${t.examples.slice(0, 10).map(esc).join("、")}${t.n > 10 ? " ほか" : ""}</div></div>`).join("");
+
+// ヒートマップ
+const cats = ["strict", "conditional", "vague", "lenient", "not_mentioned"];
+document.getElementById("heatLegend").innerHTML = cats.map(c => `<span><span class="sw" style="background:var(--c-${c})"></span>${CAT_LABEL[c]}</span>`).join("");
+const rows = [...P].sort((a, b) => a.type - b.type || a.x - b.x);
+const H = D.heat_items;
+document.getElementById("heat").innerHTML = `<thead><tr><th></th><th></th>${H.map(h => `<th class="col">${esc(h.label)}</th>`).join("")}</tr></thead><tbody>` +
+  rows.map(p => `<tr data-no="${p.no}"><td class="name">${esc(p.name)}</td><td class="tbar" style="background:var(--t${p.type})"></td>${H.map(h => `<td class="cell" data-i="${h.item}" style="background:var(--c-${p.cells[h.item]})"></td>`).join("")}</tr>`).join("") + "</tbody>";
+document.querySelectorAll("#heat tr[data-no]").forEach(tr => {
+  const p = P.find(x => x.no === tr.dataset.no);
+  tr.querySelector(".name").addEventListener("click", () => select(p.no, true));
+  tr.querySelectorAll(".cell").forEach(td => {
+    td.addEventListener("mousemove", e => showTip(e, `<b>${esc(p.name)}</b><br>${esc(H.find(h => h.item === td.dataset.i).label)}：${esc(p.values[td.dataset.i])}`));
+    td.addEventListener("mouseleave", hideTip);
+    td.addEventListener("click", () => select(p.no, true));
+  });
+});
+
+// プロフィール
+const pick = document.getElementById("pick");
+pick.innerHTML = [...P].sort((a, b) => a.no.localeCompare(b.no)).map(p => `<option value="${p.no}">${esc(p.no)} ${esc(p.name)}</option>`).join("");
+pick.addEventListener("change", () => select(pick.value, false));
+const median = a => { const b = a.filter(x => x !== null).sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
+const MED_APP = median(P.map(p => p.appearance)), MED_MEN = median(P.map(p => p.mentioned));
+const pct = v => v === null || v === undefined ? "—" : Math.round(v * 100) + "%";
+function renderProfile(p) {
+  const tags = [`<span class="tag type" style="--tc:var(--t${p.type})">型${p.type + 1} ${TYPE_NAMES[p.type]}</span>`, p.district, p.municipality, p.urban ? "都市部" : "郡部",
+    p.focus ? "進学指導重点校" : "", p.integrated ? "中高一貫" : "", p.career_type !== "未公開" ? "進路：" + p.career_type : "", p.dept]
+    .filter(Boolean).map(t => t.startsWith("<span") ? t : `<span class="tag">${esc(t)}</span>`).join("");
+  const stats = [[p.ratio ?? "—", "志願倍率（R8）"], [p.ratio_change === null ? "—" : (p.ratio_change > 0 ? "+" : "") + p.ratio_change.toFixed(2), "倍率の変化（R5→R8）"],
+    [pct(p.univ4), "4年制大学への進学率"], [pct(p.employment), "就職率"], [`${p.appearance}<span class="note"> / 中央値${MED_APP}</span>`, "身だしなみの禁止・指定の数"],
+    [`${p.mentioned}<span class="note"> / 中央値${MED_MEN}</span>`, "記載のある規定の数（46項目中）"]]
+    .map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+  const feats = p.features.length ? p.features.map(f => `<div class="feat"><span>${esc(f.item)}：<b>${esc(f.value)}</b></span><div class="bar"><div style="width:${f.share * 100}%"></div></div><span class="pct">${Math.round(f.share * 100)}%</span></div>`).join("")
+    : `<p class="note">全体で25%以下の値はなかった（多数派に近い校則）。</p>`;
+  const chips = Object.keys(p.cells).map(k => `<span class="chip" style="--cc:var(--c-${p.cells[k]})" title="${esc(CAT_LABEL[p.cells[k]])}">${esc(D.item_labels[k] || k)}：${esc(p.values[k])}</span>`).join("");
+  const dl = D.doc_label;
+  document.getElementById("profile").innerHTML = `<div class="profile-head"><h3>${esc(p.name)}</h3><span class="note">学校番号 ${esc(p.no)}${p.version ? "・校則の版 " + esc(p.version) : ""}</span></div>
+    <div class="tags">${tags}</div><div class="stats">${stats}</div>
+    <div class="cols2"><div><h2>この学校の特色</h2><p class="note">この学校と同じ判定の学校が、全体（${P.length}校）の25%以下しかない規定。右の数字は全体での割合。</p>${feats}</div>
+    <div><h2>似ている学校</h2><p class="sim">${p.similar.map(s => `<a data-n="${esc(s)}">${esc(s)}</a>`).join("")}</p>
+    <h2 style="margin-top:14px">見直しと説明</h2><div class="note">見直しの手続き：${esc((dl.has_revision_procedure || {})[p.revision] || p.revision)}<br>見直しへの生徒の関わり：${esc((dl.student_voice_in_revision || {})[p.student_voice] || p.student_voice)}<br>規定の理由の説明：${esc((dl.has_rationale || {})[p.rationale] || p.rationale)}</div></div></div>
+    <h2 style="margin-top:18px">すべての規定</h2><div class="chips">${chips}</div>`;
+  document.querySelectorAll("#profile .sim a").forEach(a => a.addEventListener("click", () => { const q = P.find(x => x.name === a.dataset.n); if (q) select(q.no, false); }));
+}
+function select(no, scroll) {
+  selected = P.find(p => p.no === no); pick.value = no; renderProfile(selected); drawMap();
+  if (scroll) document.getElementById("s-profile").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+select(P.find(p => p.name === "千葉") ? P.find(p => p.name === "千葉").no : P[0].no, false);
+</script>
+</body>
+</html>

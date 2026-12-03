@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校則のインサイト</title>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --grid:#e7e7e7; --ring:rgba(11,11,11,.1);
+  --a:#257de0; --b:#f47230; --nm:#e3e3e3; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --ring:rgba(255,255,255,.1); --a:#338ced; --b:#e76624; --nm:#383838; } }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --ring:rgba(255,255,255,.1); --a:#338ced; --b:#e76624; --nm:#383838; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 8px; }
+.sub, .note { color: var(--ink2); } .note { font-size: 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 18px; margin: 16px 0; }
+.ins { padding: 10px 0; border-top: 1px solid var(--grid); } .ins:first-of-type { border-top: 0; }
+.ins p { margin: 0 0 6px; }
+.bars { display: grid; grid-template-columns: 200px 1fr 44px; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--ink2); }
+.track { height: 12px; background: var(--nm); border-radius: 4px; overflow: hidden; }
+.fill { height: 100%; border-radius: 4px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--ring); color: var(--ink2); margin-left: 6px; }
+nav a { color: var(--ink2); margin-right: 12px; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; } th, td { padding: 4px 6px; border-bottom: 1px solid var(--grid); text-align: left; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+@media (max-width: 640px) { .bars { grid-template-columns: 120px 1fr 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>校則のインサイト</h1>
+  <p class="sub" id="sub"></p>
+  <nav id="nav"></nav>
+  <div id="sections"></div>
+  <section class="card" id="district">
+    <h2>学区で違いが大きい規定</h2>
+    <p class="note">9つの学区（4校以上ある学区）のあいだで、割合のいちばん高い学区といちばん低い学区の差が大きい順。</p>
+    <div class="scroll"><table id="dt"></table></div>
+  </section>
+  <section class="card">
+    <h2>読み方と注意</h2>
+    <p class="note">学校を指標で2つに分け、校則の各規定の値が両方にどれくらいあるかを比べた。割合の差が15ポイント以上で、Fisher の正確検定で p &lt; 0.05 のものを、軸ごとに差の大きい順に最大8つ出している（同じ項目の言い換えは1つにまとめた）。「都市部・郡部に分けても残る」は、都市部の学校どうし・郡部の学校どうしで比べても同じ向きの差があること。比べた組み合わせが多いので、偶然の差も混じる。相関で、原因ではない。校則・進路の値は AI による暫定の判定。全部の比較は processed/insights.csv。</p>
+  </section>
+</main>
+<script>
+const D = /*__DATA__*/null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+document.getElementById("sub").textContent = `原文がそろった全日制 ${D.n} 校で、${D.n_compare.toLocaleString()} 通りの比較から差の大きいものを自動で選んだ。`;
+document.getElementById("nav").innerHTML = D.splits.map((s, i) => `<a href="#s${i}">${esc(s.name)}</a>`).join("") + `<a href="#district">学区</a>`;
+document.getElementById("sections").innerHTML = D.splits.map((s, i) => {
+  const list = D.by_split[s.name] || [];
+  const body = list.length ? list.map(x => `<div class="ins"><p>${esc(x.text)}${x.controlled === "残る" ? '<span class="tag">地域をそろえても残る</span>' : ""}</p>
+    <div class="bars">
+      <span>${esc(x.group_a)}（${x.n_a}校）</span><div class="track"><div class="fill" style="width:${x.share_a * 100}%;background:var(--a)"></div></div><span class="num">${Math.round(x.share_a * 100)}%</span>
+      <span>${esc(x.group_b)}（${x.n_b}校）</span><div class="track"><div class="fill" style="width:${x.share_b * 100}%;background:var(--b)"></div></div><span class="num">${Math.round(x.share_b * 100)}%</span>
+    </div><div class="note">p = ${x.p}</div></div>`).join("") : `<p class="note">基準（差15ポイント以上・p &lt; 0.05）を満たす違いはなかった。</p>`;
+  return `<section class="card" id="s${i}"><h2>${esc(s.name)}：${esc(s.a)} と ${esc(s.b)}</h2>${body}</section>`;
+}).join("");
+const ds = D.districts.filter(d => D.counts[d] >= 4);
+document.getElementById("dt").innerHTML = `<thead><tr><th>規定</th><th>差</th>${ds.map(d => `<th>${esc(d.replace(/（.*/, ""))}<br><span class="note">${esc((d.match(/（(.*)）/) || [,""])[1])} ${D.counts[d]}校</span></th>`).join("")}</tr></thead><tbody>` +
+  D.district.map(x => `<tr><td>${esc(x.item_label)}：${esc(x.value_label)}</td><td class="n">${x.spread_pt}pt</td>${ds.map(d => {
+    const v = x.shares[d]; return `<td class="n" style="${d === x.high ? "font-weight:600" : ""}">${v === undefined ? "—" : Math.round(v * 100) + "%"}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+</script>
+</body>
+</html>
