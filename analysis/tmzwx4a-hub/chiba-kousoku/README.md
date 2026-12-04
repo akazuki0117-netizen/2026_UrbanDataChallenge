@@ -20,7 +20,7 @@
 | 場所 | 中身 | git |
 |---|---|---|
 | `scripts/` | 取得・突き合わせ・判定の確認・集計・ページ作成のスクリプト（番号順に実行） | 入れる |
-| `processed/public/` | **公開用の表**：校則の判定（`rules_values.csv`）、進路の数字（`career_values.csv`）、学校の学び・校風のタグ（`school_tags.csv`）。値と根拠の場所（ファイル・ページ・URL）だけで、原文の抜粋は入れない（`scripts/26_make_public.py` で作る） | 入れる |
+| `processed/public/` | **公開用の表**：校則の判定（`rules_values.csv`）、進路の数字（`career_values.csv`）、学校の学び・校風のタグ（`school_tags.csv`）。値と根拠の場所（ファイル・ページ・URL）だけで、原文の抜粋は入れない（`scripts/26_make_public.py` で作る）。**チームの「校則データ項目定義書」（18項目）の形の AI 下書き**：`kousoku_items_ai_draft.csv`（作業表と同じ列・136行、人の確認前。`scripts/27_team_format.py`、変換の決まりと読み合わせのメモは [`reports/team_format_mapping.md`](reports/team_format_mapping.md)） | 入れる |
 | `processed/`（そのほか） | 学校番号・学校コード・URL・取得結果・集計・変数の表 | 入れる |
 | `processed/coded/`・`career/`・`profile/`・`pilot/ai/`・`pilot/sonnet/`・`rules_long.csv`、`codebook_guide.md` | AI の判定・抽出の結果（**原文の抜粋つき**） | **入れない**（`.gitignore`） |
 | `raw/` | 取得したページ・PDF・本文・API の返り値そのまま | **入れない**（`.gitignore`） |
