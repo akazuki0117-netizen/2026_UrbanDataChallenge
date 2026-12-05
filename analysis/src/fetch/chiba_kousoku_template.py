@@ -2,7 +2,7 @@
 
 県教委の「校則（生徒指導規程）一覧」のページから、学校ごとの掲載先 URL を取り、
 Maci-as の学校の一覧（02_rules_keys.csv）とつないで、項目の列が空の作業表を書き出す。
-項目の意味と値の決まりは analysis/成果物/校則データ項目定義書.md。
+項目の意味と値の決まりは analysis/成果物/校則データ項目定義書.md、列の並びと値は analysis/成果物/data/kousoku_items_schema.csv。
 
 学校コード（school_code）は、文部科学省の学校コード一覧（令和7年5月1日時点・確定版、東日本）から
 学校名で引く。利用条件は文部科学省ウェブサイト利用規約（公共データ利用規約 第1.0版に準拠、CC BY 4.0 と互換）。
@@ -10,6 +10,7 @@ Maci-as の学校の一覧（02_rules_keys.csv）とつないで、項目の列�
 実行（リポジトリの直下で）：python analysis/src/fetch/chiba_kousoku_template.py
   すでに作業表があるときは上書きしない（--force を付けたときだけ上書き）
   --codes-only：今の作業表の school_code だけを入れ直す（ほかの列の値は変えない）
+  どちらも、学校の一覧 analysis/成果物/data/kousoku_schools.csv（主キーと学校の列）も書く
 要るもの：Python 3 だけ（標準ライブラリ）
 
 校則の本文は取らない・保存しない。取るのは一覧のページの学校名と掲載先 URL だけ。
@@ -24,30 +25,20 @@ import urllib.request
 from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(0, os.path.join(ROOT, "analysis", "src", "common"))
+import kousoku_common as kc  # noqa: E402  列・値・パスは共通のものを使う
+
 LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html"
 # 文部科学省 学校コード（https://www.mext.go.jp/b_menu/toukei/mext_01087.html）令和7年5月1日時点・確定版・東日本
 MEXT_CSV = "https://www.mext.go.jp/content/20251226-mxt_chousa01-000011635_2.csv"
 KEYS = os.path.join(ROOT, "analysis", "dataset", "chiba-high-schools-data", "02_rules_keys.csv")
-OUT = os.path.join(ROOT, "analysis", "dataset", "processed", "chiba", "kousoku_items.csv")
+OUT = kc.WORK
+COLS, ITEMS, SCHEMA_ROWS = kc.COLS, kc.ITEMS, kc.SCHEMA_ROWS
 
-# 定義書の「3. 項目」と同じ順。値は空にしておき、作業する人が埋める
-ITEMS = [
-    # 文書・見直しの手続き
-    "reason_stated", "revision_procedure", "student_voice", "guardian_voice", "penalty_stated",
-    # 頭髪
-    "jige_shomei", "hair_dye", "black_dye", "hairstyle",
-    # 服装・身だしなみ
-    "underwear_color", "socks_shoes", "cold_wear", "uniform_choice", "makeup", "accessories",
-    # 生活
-    "smartphone", "part_time_job", "motorbike", "club_required",
-    # 学校外の行動・政治的活動・男女の区別
-    "off_campus", "political_activity", "gender_split",
-]
-COLS = (["school_no", "course", "school_code", "school_name", "short_name", "list_url",
-         "doc_url", "doc_title", "doc_format", "doc_revised", "checked_on",
-         "link_direct", "revised_after_notice"]
-        + ITEMS
-        + ["evidence", "worker", "method", "reviewer", "reviewed_on", "review_result", "note"])
+
+def write_schools(rows):
+    """学校の一覧（主キーと学校の列）を書く。検証・担当ごとのファイルのまとめで、学校の列が壊れていないかを見るのに使う。"""
+    kc.write_csv(kc.SCHOOLS, kc.SCHOOL_COLS, rows)
 
 
 def fetch_links():
@@ -93,7 +84,8 @@ def codes_only():
         for r in rows:
             r["school_code"] = code_of(codes, r["school_name"])
             w.writerow({c: r.get(c, "") for c in COLS})
-    print(f"{len(rows)}行に学校コードを入れた：{OUT}")
+    write_schools(rows)
+    print(f"{len(rows)}行に学校コードを入れた：{OUT}、{kc.SCHOOLS}")
 
 
 def main():
@@ -116,7 +108,8 @@ def main():
             w.writerow({"school_no": k["校則一覧番号"], "course": k["課程"],
                         "school_code": code_of(codes, k["学校名"]), "school_name": k["学校名"],
                         "short_name": name, "list_url": href})
-    print(f"{len(keys)}行を書いた：{OUT}（一覧のページの取得日 {date.today()}）")
+    write_schools(kc.read_csv(OUT)[1])
+    print(f"{len(keys)}行を書いた：{OUT}、{kc.SCHOOLS}（一覧のページの取得日 {date.today()}）")
 
 
 if __name__ == "__main__":

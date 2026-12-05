@@ -10,8 +10,15 @@
 
 | 置くもの | ファイル | 状態 |
 |---|---|---|
-| データの定義書 | [`校則データ項目定義書.md`](校則データ項目定義書.md) | たたき台（12/2）。読み合わせで確定する |
-| 実データ（整備済み） | `data/kousoku_items.csv` | **12/10 に人の確認が終わったら置く** |
+| データの定義書 | [`校則データ項目定義書.md`](校則データ項目定義書.md) | たたき台（12/2、12/6 にレビューを受けて直した）。読み合わせで確定する |
+| データの説明（版・値の読み方・つなぎ方） | [`data/README.md`](data/README.md) | 12/6 |
+| 列と値の一覧（機械で読める定義） | [`data/kousoku_items_schema.csv`](data/kousoku_items_schema.csv) | 作業表のスクリプト・検証スクリプトが読む |
+| 項目と外の基準の対応 | [`data/criteria_mapping.csv`](data/criteria_mapping.csv) | 確認済みの基準だけをアプリで使う。要確認が5つ |
+| 出典と利用規約 | [`出典と利用規約.md`](出典と利用規約.md) | 出典ごとの条件・公開しないもの・未決のこと |
+| 3人の試行 | [`trial/`](trial/README.md) | 12/7〜12/8。同じ3校を互いに見ずに判定して一致を見る |
+| 学校の一覧（主キー） | [`data/kousoku_schools.csv`](data/kousoku_schools.csv) | 136行。学校番号・課程・学校コード・学校名・掲載先。作業中に変えない（検証とまとめで、学校の列が壊れていないかを見る） |
+| 担当ごとの作業ファイル | `work/kousoku_items_<担当>.csv` | 12/8 に分ける（`chiba_kousoku_work.py split`）。自分のファイルだけ直す |
+| 実データ（整備済み） | `data/kousoku_items.csv`・`data/kousoku.json` | **12/10 に検証スクリプトが READY になったら v1.0 として置く** |
 | 実データ（暫定：AI 下書き） | [`data/kousoku_items_draft.csv`](data/kousoku_items_draft.csv) | tmzwx4a-hub の AI 下書き（128行に値、人の確認前）の写し。元は `tmzwx4a-hub/chiba-kousoku/processed/public/` |
 | 頭髪の語の確認 | [`data/hair_keyword_check.csv`](data/hair_keyword_check.csv) | 各校の校則の PDF で、地毛証明・黒染め・あいまいな言葉が出るページ（本文なし）。当たったページは人が読んで直した |
 | 分析レポート | [`report/校則データの分析レポート.md`](report/校則データの分析レポート.md) | ブラック校則の定義（生徒指導提要・県教委の通知）、透明性・手続きの数字、地毛証明のファクトチェック、県議会の流れ |
