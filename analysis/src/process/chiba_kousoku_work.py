@@ -59,6 +59,12 @@ def merge():
     if not files:
         sys.exit(f"作業ファイルが無い：{kc.WORK_DIR}（先に split）")
     ref = {kc.key(r): r for r in kc.read_csv(kc.SCHOOLS)[1]}
+    base = {kc.key(r): r for r in kc.read_csv(kc.WORK)[1]}
+
+    def changed_cols(r):
+        b = base.get(kc.key(r), {})
+        return {c for c in kc.COLS if c != "revised_after_notice" and r.get(c, "") != b.get(c, "")}
+
     errors, seen, incoming = [], {}, {}
     for p in files:
         (header, rows), warn = read_any(p)
@@ -78,7 +84,11 @@ def merge():
             if bad:
                 errors.append(f"{name}：{k} の学校の列が書き換わっている {bad}")
             if k in seen:
-                errors.append(f"{name}：{k} が {seen[k]} にもある（同じ行を2人で直さない）")
+                a, b = changed_cols(incoming[k]), changed_cols(r)
+                both = sorted(a & b)
+                how = (f"同じセルを2人が変えた {both}" if both else
+                       f"同じ行の別のセルを変えた（{seen[k]}：{sorted(a) or 'なし'}、{name}：{sorted(b) or 'なし'}）")
+                errors.append(f"{name}：{k} が {seen[k]} にもある。{how}（同じ行を2人で直さない。担当の方に寄せる）")
             seen[k] = name
             r["revised_after_notice"] = kc.after_notice(r["doc_revised"].strip())
             incoming[k] = r
