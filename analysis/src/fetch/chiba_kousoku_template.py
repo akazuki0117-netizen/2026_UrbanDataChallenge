@@ -2,7 +2,7 @@
 
 県教委の「校則（生徒指導規程）一覧」のページから、学校ごとの掲載先 URL を取り、
 Maci-as の学校の一覧（02_rules_keys.csv）とつないで、項目の列が空の作業表を書き出す。
-項目の意味と値の決まりは docs/校則データ項目定義書.md。
+項目の意味と値の決まりは analysis/成果物/校則データ項目定義書.md。
 
 実行（リポジトリの直下で）：python analysis/src/fetch/chiba_kousoku_template.py
   すでに作業表があるときは上書きしない（--force を付けたときだけ上書き）
@@ -26,16 +26,19 @@ OUT = os.path.join(ROOT, "analysis", "dataset", "processed", "chiba", "kousoku_i
 # 定義書の「3. 項目」と同じ順。値は空にしておき、作業する人が埋める
 ITEMS = [
     # 文書・見直しの手続き
-    "reason_stated", "revision_procedure", "student_voice", "penalty_stated",
+    "reason_stated", "revision_procedure", "student_voice", "guardian_voice", "penalty_stated",
     # 頭髪
     "jige_shomei", "hair_dye", "black_dye", "hairstyle",
     # 服装・身だしなみ
     "underwear_color", "socks_shoes", "cold_wear", "uniform_choice", "makeup", "accessories",
     # 生活
     "smartphone", "part_time_job", "motorbike", "club_required",
+    # 学校外の行動・政治的活動・男女の区別
+    "off_campus", "political_activity", "gender_split",
 ]
 COLS = (["school_no", "course", "school_name", "short_name", "list_url",
-         "doc_url", "doc_title", "doc_format", "doc_revised", "checked_on"]
+         "doc_url", "doc_title", "doc_format", "doc_revised", "checked_on",
+         "link_direct", "revised_after_notice"]
         + ITEMS
         + ["evidence", "worker", "method", "reviewer", "reviewed_on", "review_result", "note"])
 
