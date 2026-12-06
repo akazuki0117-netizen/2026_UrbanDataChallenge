@@ -42,6 +42,10 @@
   var resetBtn = document.getElementById("reset");
   var panel = document.querySelector(".panel");
   var panelToggle = document.getElementById("panel-toggle");
+  var linkBtn = document.getElementById("link-nodes");
+  var linkNote = document.getElementById("link-note");
+  var linkMode = false;
+  var linkSourceId = "";
 
   var doc = null;
   var source = "base";
@@ -216,6 +220,11 @@
   }
 
   function renderGraph() {
+    if (screen.layout === "flow") {
+      flattenFlowLanes();
+      inheritFlowSides();
+      pruneFlowLinks();
+    }
     var boxes = new Map();
 
     function prepare(node, color, depth, inShared) {
@@ -537,23 +546,23 @@
         drawLinks(children[i]);
       }
     }
-    function drawCurve(x1, y1, x2, y2, color, vertical) {
+    function drawCurve(x1, y1, x2, y2, color, vertical, className) {
       var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       var bend = vertical ? Math.max(18, Math.abs(y2 - y1) / 2) : Math.max(28, Math.abs(x2 - x1) / 2);
       var d = vertical
         ? "M " + x1 + " " + y1 + " C " + x1 + " " + (y1 + bend) + ", " + x2 + " " + (y2 - bend) + ", " + x2 + " " + y2
         : "M " + x1 + " " + y1 + " C " + (x2 < x1 ? x1 - bend : x1 + bend) + " " + y1 + ", " + (x2 < x1 ? x2 + bend : x2 - bend) + " " + y2 + ", " + x2 + " " + y2;
-      path.setAttribute("class", "link");
+      path.setAttribute("class", className ? "link " + className : "link");
       path.setAttribute("d", d);
       path.setAttribute("stroke", color);
       path.setAttribute("opacity", "0.7");
       links.appendChild(path);
     }
 
-    function connectBoxes(from, to, color) {
+    function connectBoxes(from, to, color, className) {
       var stacked = to.y >= from.y + from.h - 1 && to.x < from.x + from.w && to.x + to.w > from.x;
       if (stacked) {
-        drawCurve(from.x + from.w / 2, from.y + from.h, to.x + to.w / 2, to.y, color, true);
+        drawCurve(from.x + from.w / 2, from.y + from.h, to.x + to.w / 2, to.y, color, true, className);
         return;
       }
       var toLeft = to.x + to.w <= from.x;
@@ -561,7 +570,16 @@
       var y1 = from.y + from.h / 2;
       var x2 = toLeft ? to.x + to.w : to.x;
       var y2 = to.y + to.h / 2;
-      drawCurve(x1, y1, x2, y2, color, false);
+      drawCurve(x1, y1, x2, y2, color, false, className);
+    }
+
+    function drawFlowExtraLinks() {
+      (doc.links || []).forEach(function (link) {
+        var from = boxes.get(link.from);
+        var to = boxes.get(link.to);
+        if (!from || !to) return;
+        connectBoxes(from, to, from.color, "is-extra");
+      });
     }
 
     function drawBubbleLinks() {
@@ -585,7 +603,10 @@
     }
 
     if (screen.layout === "bubble") drawBubbleLinks();
-    else if (screen.layout === "flow") visibleChildren(doc.root).forEach(function (node) { drawLinks(node); });
+    else if (screen.layout === "flow") {
+      visibleChildren(doc.root).forEach(function (node) { drawLinks(node); });
+      drawFlowExtraLinks();
+    }
     else drawLinks(doc.root);
 
     nodesEl.textContent = "";
@@ -678,14 +699,16 @@
     var parent = findParent(node.id);
     deleteBtn.disabled = node.id === doc.root.id;
     var bubbleTopic = screen.layout === "bubble" && parent && parent.id === doc.root.id && (node.side === "left" || node.side === "right");
-    var flowCase = screen.layout === "flow" && parent && parent.id === doc.root.id;
-    var flowLane = screen.layout === "flow" && parent && findParent(parent.id) && findParent(parent.id).id === doc.root.id;
-    var flowLanes = flowCase ? flowCaseLanes(node) : { hasLeft: false, hasRight: false };
-    addChildBtn.disabled = flowCase && flowLanes.hasLeft && flowLanes.hasRight;
-    addSiblingBtn.disabled = node.id === doc.root.id || bubbleTopic || flowLane;
+    addChildBtn.disabled = false;
+    addSiblingBtn.disabled = node.id === doc.root.id || bubbleTopic;
     var childCount = (node.children || []).length;
     foldBtn.disabled = childCount === 0;
     foldBtn.textContent = node.collapsed ? "枝を開く" : "枝を閉じる";
+    if (linkBtn) {
+      linkBtn.disabled = screen.layout !== "flow" || node.id === doc.root.id;
+      linkBtn.textContent = linkMode ? "つなぐのをやめる" : "つなぐ";
+      if (linkNote) linkNote.textContent = flowLinkNote(node);
+    }
     markSelected();
     updateStatus();
   }
@@ -717,6 +740,165 @@
     return "shared";
   }
 
+  function flowRole(node) {
+    if (!node || screen.layout !== "flow") return "";
+    if (node.id === doc.root.id) return "root";
+    var side = inheritedFlowSide(node);
+    if (side === "left") return "cause";
+    if (side === "right") return "effect";
+    var parent = findParent(node.id);
+    if (parent && parent.id === doc.root.id) return "case";
+    return "";
+  }
+
+  function inheritedFlowSide(node) {
+    var current = node;
+    while (current && current.id !== doc.root.id) {
+      if (current.side === "left" || current.side === "right") return current.side;
+      current = findParent(current.id);
+    }
+    return "";
+  }
+
+  function inheritFlowSides() {
+    function walk(node, side) {
+      var next = side;
+      if (node.side === "left" || node.side === "right") next = node.side;
+      else if (next === "left" || next === "right") node.side = next;
+      (node.children || []).forEach(function (child) { walk(child, next); });
+    }
+    (doc.root.children || []).forEach(function (caseNode) { walk(caseNode, ""); });
+  }
+
+  function flattenFlowLanes() {
+    (doc.root.children || []).forEach(function (caseNode) {
+      if (caseNode.side === "left" || caseNode.side === "right") return;
+      var next = [];
+      var changed = false;
+      (caseNode.children || []).forEach(function (child) {
+        var lane = (child.label === "原因" && child.side === "left") || (child.label === "結果" && child.side === "right");
+        if (!lane) {
+          next.push(child);
+          return;
+        }
+        changed = true;
+        (child.children || []).forEach(function (leaf) {
+          if (leaf.side !== "left" && leaf.side !== "right") leaf.side = child.side;
+          next.push(leaf);
+        });
+      });
+      if (changed) caseNode.children = next;
+    });
+  }
+
+  function sameFlowLink(link, aId, bId) {
+    return (link.from === aId && link.to === bId) || (link.from === bId && link.to === aId);
+  }
+
+  function flowTreeEdge(a, b) {
+    if (!a || !b) return false;
+    var parentA = findParent(a.id);
+    var parentB = findParent(b.id);
+    return (parentA && parentA.id === b.id) || (parentB && parentB.id === a.id);
+  }
+
+  function pruneFlowLinks() {
+    if (!doc.links) return;
+    var seen = {};
+    doc.links = doc.links.filter(function (link) {
+      if (!link || !link.from || !link.to || link.from === link.to) return false;
+      var from = find(link.from);
+      var to = find(link.to);
+      if (!from || !to) return false;
+      if (from.id === doc.root.id || to.id === doc.root.id) return false;
+      if (flowTreeEdge(from, to)) return false;
+      var key = link.from < link.to ? link.from + ">" + link.to : link.to + ">" + link.from;
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+  }
+
+  function linkedNodeNames(node) {
+    var names = [];
+    (doc.links || []).forEach(function (link) {
+      var otherId = link.from === node.id ? link.to : (link.to === node.id ? link.from : "");
+      if (!otherId) return;
+      var other = find(otherId);
+      if (other) names.push(other.label || "（無題）");
+    });
+    return names;
+  }
+
+  function flowLinkNote(node) {
+    if (!node || node.id === doc.root.id) return "";
+    if (linkMode && linkSourceId === node.id) return "つなぎ先のノードをクリック。すでにつながっている相手をもう一度選ぶと外れます。";
+    var role = flowRole(node);
+    var base = "";
+    if (role === "cause") base = "左側の原因です。原因どうしをつなぐと、左でまとまります。";
+    else if (role === "effect") base = "右側の結果です。結果どうしをつなぐと、右でまとまります。";
+    else if (role === "case") base = "中央の校則です。原因、結果、ほかの校則ともつなぎます。";
+    var names = linkedNodeNames(node);
+    if (!names.length) return base;
+    return base + "つながっている: " + names.join("、");
+  }
+
+  function toggleFlowLink(a, b) {
+    doc.links = doc.links || [];
+    var index = -1;
+    for (var i = 0; i < doc.links.length; i++) {
+      if (sameFlowLink(doc.links[i], a.id, b.id)) index = i;
+    }
+    if (index >= 0) {
+      doc.links.splice(index, 1);
+      return false;
+    }
+    doc.links.push({ from: a.id, to: b.id });
+    return true;
+  }
+
+  function dropFlowLinks(node) {
+    if (!doc.links || !node) return;
+    var ids = {};
+    function mark(current) {
+      ids[current.id] = true;
+      (current.children || []).forEach(mark);
+    }
+    mark(node);
+    doc.links = doc.links.filter(function (link) {
+      return !ids[link.from] && !ids[link.to];
+    });
+  }
+
+  function rehomeFlowLeaves(caseNode) {
+    if (!doc.links || !doc.links.length || flowRole(caseNode) !== "case") return;
+    var moves = [];
+    (caseNode.children || []).forEach(function (leaf) {
+      if (leaf.side !== "left" && leaf.side !== "right") return;
+      var targetId = "";
+      doc.links.forEach(function (link) {
+        if (targetId) return;
+        var otherId = link.from === leaf.id ? link.to : (link.to === leaf.id ? link.from : "");
+        if (!otherId || otherId === caseNode.id) return;
+        var other = find(otherId);
+        if (other && flowRole(other) === "case") targetId = other.id;
+      });
+      if (targetId) moves.push({ leaf: leaf, targetId: targetId });
+    });
+    moves.forEach(function (move) {
+      var target = find(move.targetId);
+      if (!target || flowRole(target) !== "case") return;
+      var oldParent = findParent(move.leaf.id);
+      if (!oldParent) return;
+      oldParent.children = oldParent.children.filter(function (child) { return child.id !== move.leaf.id; });
+      target.children = target.children || [];
+      target.children.push(move.leaf);
+      doc.links = doc.links.filter(function (link) {
+        return !sameFlowLink(link, move.leaf.id, move.targetId);
+      });
+    });
+  }
+
   function flowCaseLanes(caseNode) {
     var hasLeft = false;
     var hasRight = false;
@@ -727,9 +909,9 @@
     return { hasLeft: hasLeft, hasRight: hasRight };
   }
 
-  function newFlowLane(side) {
+  function newFlowItem(side) {
     var node = newNode();
-    node.label = side === "right" ? "結果" : "原因";
+    node.label = side === "right" ? "新しい結果" : "新しい原因";
     node.note = "";
     node.side = side === "right" ? "right" : "left";
     return node;
@@ -740,7 +922,7 @@
     caseNode.label = "新しい校則";
     caseNode.note = "";
     caseNode.side = "case";
-    caseNode.children = [newFlowLane("left"), newFlowLane("right")];
+    caseNode.children = [];
     return caseNode;
   }
 
@@ -790,19 +972,24 @@
       finishNewNode(caseNode);
       return;
     }
-    if (screen.layout === "flow") {
-      var caseParent = findParent(parent.id);
-      if (caseParent && caseParent.id === doc.root.id) {
-        var lanes = flowCaseLanes(parent);
-        if (lanes.hasLeft && lanes.hasRight) return;
-        pushUndo();
-        parent.children = parent.children || [];
-        setCollapsed(parent, false);
-        var lane = newFlowLane(lanes.hasLeft ? "right" : "left");
-        parent.children.push(lane);
-        finishNewNode(lane);
-        return;
-      }
+    if (screen.layout === "flow" && flowRole(parent) === "case") {
+      pushUndo();
+      parent.children = parent.children || [];
+      setCollapsed(parent, false);
+      var lanes = flowCaseLanes(parent);
+      var item = newFlowItem(!lanes.hasLeft ? "left" : (!lanes.hasRight ? "right" : "left"));
+      parent.children.push(item);
+      finishNewNode(item);
+      return;
+    }
+    if (screen.layout === "flow" && (flowRole(parent) === "cause" || flowRole(parent) === "effect")) {
+      pushUndo();
+      parent.children = parent.children || [];
+      setCollapsed(parent, false);
+      var branched = newFlowItem(inheritedFlowSide(parent) === "right" ? "right" : "left");
+      parent.children.push(branched);
+      finishNewNode(branched);
+      return;
     }
     var bubbleSide = null;
     if (screen.layout === "bubble" && parent.id === doc.root.id) bubbleSide = bubbleChildKind(parent);
@@ -819,20 +1006,31 @@
   function addSibling() {
     var parent = findParent(selectedId);
     if (!parent) return;
-    if (screen.layout === "flow" && parent.id === doc.root.id) {
-      pushUndo();
-      var another = newFlowCase();
-      var at = -1;
-      for (var c = 0; c < parent.children.length; c++) {
-        if (parent.children[c].id === selectedId) at = c;
-      }
-      parent.children.splice(at + 1, 0, another);
-      finishNewNode(another);
-      return;
-    }
     if (screen.layout === "flow") {
-      var laneParent = findParent(parent.id);
-      if (laneParent && laneParent.id === doc.root.id) return;
+      var currentFlow = find(selectedId);
+      var flowItemRole = flowRole(currentFlow);
+      if (flowItemRole === "cause" || flowItemRole === "effect") {
+        pushUndo();
+        var beside = newFlowItem(inheritedFlowSide(currentFlow) === "right" ? "right" : "left");
+        var atItem = -1;
+        for (var c = 0; c < parent.children.length; c++) {
+          if (parent.children[c].id === selectedId) atItem = c;
+        }
+        parent.children.splice(atItem + 1, 0, beside);
+        finishNewNode(beside);
+        return;
+      }
+      if (flowItemRole === "case") {
+        pushUndo();
+        var another = newFlowCase();
+        var atCase = -1;
+        for (var k = 0; k < parent.children.length; k++) {
+          if (parent.children[k].id === selectedId) atCase = k;
+        }
+        parent.children.splice(atCase + 1, 0, another);
+        finishNewNode(another);
+        return;
+      }
     }
     if (screen.layout === "bubble" && parent.id === doc.root.id) {
       var current = find(selectedId);
@@ -863,6 +1061,13 @@
     var parent = findParent(selectedId);
     if (!parent) return;
     pushUndo();
+    linkMode = false;
+    if (screen.layout === "flow") {
+      var removing = find(selectedId);
+      var removingRole = flowRole(removing);
+      if (removingRole === "case") rehomeFlowLeaves(removing);
+      dropFlowLinks(removing);
+    }
     parent.children = parent.children.filter(function (child) {
       return child.id !== selectedId;
     });
@@ -893,6 +1098,37 @@
       toggleCollapsed(button.dataset.id);
       return;
     }
+    if (linkMode) {
+      if (button.dataset.id === linkSourceId) {
+        linkMode = false;
+        syncPanel();
+        return;
+      }
+      var source = find(linkSourceId);
+      var target = find(button.dataset.id);
+      if (!source || !target || target.id === doc.root.id) {
+        syncPanel();
+        statusEl.textContent = "題名以外のノードをクリックしてください。";
+        return;
+      }
+      if (flowTreeEdge(source, target)) {
+        linkMode = false;
+        selectedId = source.id;
+        syncPanel();
+        statusEl.textContent = "この二つは、もとからつながっています。";
+        return;
+      }
+      pushUndo();
+      var added = toggleFlowLink(source, target);
+      linkMode = false;
+      selectedId = source.id;
+      editUndoArmed = true;
+      saveDraft();
+      renderGraph();
+      syncPanel();
+      statusEl.textContent = added ? "つなぎました。" : "接続を外しました。";
+      return;
+    }
     selectedId = button.dataset.id;
     editUndoArmed = true;
     syncPanel();
@@ -905,6 +1141,21 @@
 
   addChildBtn.addEventListener("click", addChild);
   addSiblingBtn.addEventListener("click", addSibling);
+  if (linkBtn) {
+    linkBtn.addEventListener("click", function () {
+      if (linkMode) {
+        linkMode = false;
+        syncPanel();
+        return;
+      }
+      var node = find(selectedId);
+      if (!node || node.id === doc.root.id) return;
+      linkMode = true;
+      linkSourceId = node.id;
+      syncPanel();
+      statusEl.textContent = "つなぎ先のノードをクリック";
+    });
+  }
   deleteBtn.addEventListener("click", deleteSelected);
   foldBtn.addEventListener("click", function () { toggleCollapsed(selectedId); });
   undoBtn.addEventListener("click", undo);
@@ -1023,6 +1274,12 @@
       event.preventDefault();
       if (event.shiftKey) redo();
       else undo();
+      return;
+    }
+    if (event.key === "Escape" && linkMode && !typing) {
+      event.preventDefault();
+      linkMode = false;
+      syncPanel();
       return;
     }
     if (typing) return;

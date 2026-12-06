@@ -125,6 +125,11 @@ h1 {
   stroke-linecap: round;
 }
 
+.link.is-extra {
+  stroke-dasharray: 6 5;
+  stroke-width: 2.5;
+}
+
 #nodes { position: absolute; inset: 0; }
 
 .node {
@@ -274,6 +279,13 @@ textarea { resize: vertical; }
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+.link-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .btn {
