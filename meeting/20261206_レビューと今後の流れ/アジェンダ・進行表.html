@@ -137,7 +137,7 @@ button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
       <p class="decide">決めること：なし（共有）</p>
       <ul>
         <li><b>原点（3分）</b>：県は全県立高校の校則を公開している（2023年6月の教育長答弁）。2024年2月に点検・見直しを通知。でも<b>学校ごとの PDF で、比べられない・使えない</b>。これを同じ項目・同じ値のデータにする</li>
-        <li><b>整備の状況（7分）</b>：121校・136課程、24項目。tmzwx4a-hub のたたき台を集約し、定義書・作業表・JSON まで置いた。12/6 に全項目を公開文書と照らし、<b>根拠ページ 1,190 → 1,679、空のセル 494 → 153、要確認 115セル</b>。検証 ERROR 0。残りは人の確認（12/10 に v1.0）</li>
+        <li><b>整備の状況（7分）</b>：成果物とパスは下の「分析班の成果物とパス」。121校・136課程、24項目。tmzwx4a-hub のたたき台を集約し、定義書・作業表・JSON まで置いた。12/6 に全項目を公開文書と照らし、<b>根拠ページ 1,190 → 1,679、空のセル 494 → 153、要確認 115セル</b>。検証 ERROR 0。残りは人の確認（12/10 に v1.0）</li>
         <li><b>分かってきたこと（7分）</b>：下の「下書きの数」。全日制で文書を全部読めた 111校。<b>12/10 の確認で変わる暫定の数</b></li>
         <li><b>指摘のうちデータにも通じるところ（2分）</b>：良し悪しはチームで決めず、外の基準と並べる（K6）。「書いていない」「制限なし」「確かめられない」を分ける（K3）。県の数字・答弁は会議録の原文で確かめた（K3・K4）</li>
       </ul>
@@ -233,6 +233,32 @@ button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
   </div>
 </div>
 
+<h2>分析班の成果物とパス</h2>
+<div class="card">
+  <p class="muted">リポジトリの直下からのパス。校則の本文・PDF は置かない（値・学校番号・根拠のページだけ）。</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>成果物</th><th>パス</th><th>状態</th></tr></thead>
+    <tbody>
+          <tr><td>データの定義書（24項目・値の意味・判定の例・人の確認の進め方）</td><td><code>analysis/成果物/校則データ項目定義書.md</code></td><td class="muted">たたき台（12/6 に4回目の見直し）</td></tr>
+          <tr><td>作業表（136課程×24項目。AI の下書き・根拠ページ・要確認の印）</td><td><code>analysis/dataset/processed/chiba/kousoku_items.csv</code></td><td class="muted">12/6。人の確認はここから分けたファイルで</td></tr>
+          <tr><td>担当ごとの作業ファイル</td><td><code>analysis/成果物/work/kousoku_items_&lt;担当&gt;.csv</code></td><td class="muted">12/8 に分ける</td></tr>
+          <tr><td>3人の試行</td><td><code>analysis/成果物/trial/</code></td><td class="muted">12/7〜8</td></tr>
+          <tr><td>学校の一覧（主キー：学校番号・課程・学校コード）</td><td><code>analysis/成果物/data/kousoku_schools.csv</code></td><td class="muted">136行</td></tr>
+          <tr><td>列と値の一覧（機械で読める定義）</td><td><code>analysis/成果物/data/kousoku_items_schema.csv</code></td><td class="muted"></td></tr>
+          <tr><td>項目と外の基準の対応表</td><td><code>analysis/成果物/data/criteria_mapping.csv</code></td><td class="muted">要確認が5行</td></tr>
+          <tr><td>データの説明（版・値の読み方）</td><td><code>analysis/成果物/data/README.md</code></td><td class="muted"></td></tr>
+          <tr><td>出典と利用規約</td><td><code>analysis/成果物/出典と利用規約.md</code></td><td class="muted">データの利用条件は未決</td></tr>
+          <tr><td>整備済みのデータ v1.0</td><td><code>analysis/成果物/data/kousoku_items.csv・kousoku.json</code></td><td class="muted">12/10 に置く</td></tr>
+          <tr><td>分析レポート（定義・透明性と手続きの数字・県議会の流れ）</td><td><code>analysis/成果物/report/校則データの分析レポート.md</code></td><td class="muted">数字は古い下書きのもの。12/10 の確定値で直す</td></tr>
+          <tr><td>全項目のファクトチェック</td><td><code>analysis/kazy/ファクトチェック_全項目.md</code></td><td class="muted">12/6</td></tr>
+          <tr><td>地毛証明のファクトチェック</td><td><code>analysis/kazy/ファクトチェック_地毛証明.md</code></td><td class="muted">12/6</td></tr>
+          <tr><td>千葉県の教育の地域課題と校則（定員割れ・中退・国の動き）</td><td><code>analysis/kazy/千葉県_教育の地域課題と校則.md</code></td><td class="muted"></td></tr>
+          <tr><td>tmzwx4a-hub のたたき台（構造化・試作ページ）</td><td><code>analysis/tmzwx4a-hub/chiba-kousoku/</code></td><td class="muted"></td></tr>
+          <tr><td>学校の基本データ（121校・21表）</td><td><code>analysis/dataset/chiba-high-schools-data/</code></td><td class="muted">Maci-as</td></tr>
+          <tr><td>作業のスクリプト（分ける・まとめる・検証・JSON にする）</td><td><code>analysis/src/process/</code></td><td class="muted">chiba_kousoku_work.py・chiba_kousoku_validate.py・chiba_kousoku_to_json.py など</td></tr>
+    </tbody></table></div>
+</div>
+
 <h2>判定シート</h2>
 <div class="card sheet">
   <p class="muted">入力するとこのブラウザに自動で保存されます。「議事録用にコピー」で Markdown の表になります。<span class="saved" id="saved"></span></p>
@@ -318,14 +344,7 @@ button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
     ["F4 データの利用条件（ライセンス）", "12/10 までに決める（出典の利用規約と合わせる）"],
     ["F5 次回", "12/13（アイデア出し）。時間はこの場で"]
   ];
-  const HW = [
-    ["tmzwx4a-hub", "校則データの人の確認：全日制 001〜068（要確認 49セル、AI 下書きの無かった 010・055・030・068 を含む）。12/7〜8 に試し", "12/10"],
-    ["Maci-as", "校則データの人の確認：全日制 069〜121・定時制・通信制（要確認 66セル、069・087・100 を含む）。12/7〜8 に試し", "12/10"],
-    ["akazuki0117-netizen", "担当の分け直し（12/8）、事務局への問い合わせ（12/8）、確認の集約と v1.0・利用条件（12/10）、お題の数字を 12/10 の確定値に置き換える（12/10）", "12/10"],
-    ["k-masahiro116・yk2b0yuka-blip", "お題を選んでアイデアを1〜3案（docs/アイデアのお題.md の書き方で）。デザインのルール", "12/13"],
-    ["kentakodama99", "お題を選んでアイデアを1〜3案（同じ書き方で）。今日の回答で残った指摘の確認", "12/13"],
-    ["全員", "お題を選んで 12/13 にアイデアを持ち寄る（idea/<ユーザー名>/ に1案＝1フォルダ。必須1〜10を自分で確かめておく）", "12/13"]
-  ];
+  const HW = [["分析班（akazuki0117-netizen・tmzwx4a-hub・Maci-as）", "12/7〜8：3人の試行。同じ3校を互いに見ずに判定して、一致を見る（analysis/成果物/trial/）\n12/8：担当ごとの作業ファイルに分ける（akazuki0117-netizen。analysis/成果物/work/kousoku_items_<担当>.csv）\n12/9〜10：人の確認\n　・tmzwx4a-hub：全日制 001〜068（66行・要確認 49セル。010・055・030・068 を含む）\n　・Maci-as：全日制 069〜121 と定時制・通信制（70行・要確認 66セル。069・087・100 を含む）\n　・順番：要確認のセル → 空けた項目 → evidence のページで見比べ → worker・review_result → 検証 ERROR 0\n12/10：まとめて v1.0（analysis/成果物/data/kousoku_items.csv・kousoku.json）、データの利用条件、お題の数字を確定値に（akazuki0117-netizen）", "12/10"], ["akazuki0117-netizen（マネジメント）", "事務局に「1つのエントリーで2作品を出せるか」を問い合わせる", "12/8"], ["k-masahiro116・yk2b0yuka-blip", "お題を選んでアイデアを1〜3案（docs/アイデアのお題.md の書き方で）。デザインのルール", "12/13"], ["kentakodama99", "お題を選んでアイデアを1〜3案（同じ書き方で）。今日の回答で残った指摘の確認", "12/13"], ["全員", "お題を選んで 12/13 にアイデアを持ち寄る（idea/<ユーザー名>/ に1案＝1フォルダ。必須1〜10を自分で確かめておく）", "12/13"]];
   const JUDGE = ["", "納得", "条件つきで納得", "持ち越し"];
   const CONC = ["", "決定", "条件つきで決定", "持ち越し"];
   let store = {};
@@ -336,7 +355,7 @@ button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
   const txt = k => `<textarea data-k="${k}">${esc(store[k] || "")}</textarea>`;
   document.querySelector("#kTable tbody").innerHTML = K.map((r, i) => `<tr><td><b>${esc(r[0])}</b></td><td class="muted">${esc(r[1])}</td><td>${esc(r[2])}</td><td class="muted">${esc(r[3])}</td><td>${sel("k" + i + "j", JUDGE)}</td><td>${txt("k" + i + "n")}</td></tr>`).join("");
   document.querySelector("#decTable tbody").innerHTML = DECISIONS.map((d, i) => `<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td><td>${sel("d" + i + "c", CONC)}${txt("d" + i + "t")}</td><td>${txt("d" + i + "r")}</td><td>${txt("d" + i + "w")}</td></tr>`).join("");
-  document.querySelector("#hwTable tbody").innerHTML = HW.map((h, i) => `<tr><td>${esc(h[0])}</td><td>${esc(h[1])}</td><td>${esc(h[2])}</td><td>${txt("h" + i)}</td></tr>`).join("");
+  document.querySelector("#hwTable tbody").innerHTML = HW.map((h, i) => `<tr><td><b>${esc(h[0])}</b></td><td>${esc(h[1]).split(String.fromCharCode(10)).join("<br>")}</td><td>${esc(h[2])}</td><td>${txt("h" + i)}</td></tr>`).join("");
   document.querySelectorAll("[data-k]").forEach(el => {
     const k = el.dataset.k;
     if (el.tagName !== "SELECT" && store[k] != null) el.value = store[k];
