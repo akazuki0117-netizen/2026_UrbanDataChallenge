@@ -1,7 +1,7 @@
 // マルチフローマインドマップ。画面の「multiflow.js に保存」がこのファイルを上書きする。
 window.MULTIFLOW_BASE = {
   "version": 1,
-  "nextId": 145,
+  "nextId": 146,
   "root": {
     "id": "root",
     "label": "校則",
@@ -22,6 +22,13 @@ window.MULTIFLOW_BASE = {
                 "id": "n98",
                 "label": "風紀の乱れ",
                 "note": "授業への集中力の低下。緊張感の途絶え。一般常識と多様性、協調性を学ぶ場に必要のないものが混じり、教員の指導領域が増える。",
+                "children": [],
+                "side": "left"
+              },
+              {
+                "id": "n145",
+                "label": "曖昧な境界",
+                "note": "髪色を許可すれば、髪型へ。髪型を許可すれば、化粧へ。と、どこまで許可するのか線引きが曖昧になるのを避けたい。教員側の負担を減らしたい。",
                 "children": [],
                 "side": "left"
               }
@@ -519,7 +526,7 @@ window.MULTIFLOW_BASE = {
             "children": [
               {
                 "id": "n144",
-                "label": "学校に対する社会的評価を守りたい",
+                "label": "学校側が守りたい社会的評価のため",
                 "note": "学校側が維持したい社会的評価のために設けられる校則",
                 "children": [],
                 "side": "left"
@@ -843,6 +850,14 @@ window.MULTIFLOW_BASE = {
     {
       "from": "n143",
       "to": "n63"
+    },
+    {
+      "from": "n145",
+      "to": "n15"
+    },
+    {
+      "from": "n98",
+      "to": "n15"
     }
   ]
 };
