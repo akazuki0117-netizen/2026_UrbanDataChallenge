@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>マルチフローマインドマップ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <p class="eyebrow">k-masahiro116</p>
+      <h1>マルチフローマインドマップ</h1>
+      <nav class="screens" aria-label="画面">
+        <a href="index.html">アイデアマップ</a>
+        <a href="mindmap.html">マインドマップ</a>
+        <a href="bubblemap.html">ダブルバブル</a>
+        <a href="multiflow.html" aria-current="page">マルチフロー</a>
+      </nav>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="toolbar">
+      <button class="btn" type="button" id="fit">全体を表示</button>
+      <button class="btn" type="button" id="panel-toggle" aria-expanded="true">編集欄を隠す</button>
+      <button class="btn" type="button" id="undo">戻す</button>
+      <button class="btn" type="button" id="redo">やり直す</button>
+      <button class="btn" type="button" id="export">multiflow.js に保存</button>
+      <button class="btn" type="button" id="reset">ベースに戻す</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div id="viewport">
+      <div id="stage">
+        <svg id="links"></svg>
+        <div id="nodes"></div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <p class="path" id="path"></p>
+      <form id="editor">
+        <label class="field">
+          <span>ラベル</span>
+          <input id="field-label" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>メモ</span>
+          <textarea id="field-note" rows="5"></textarea>
+        </label>
+        <div class="actions">
+          <button class="btn" type="button" id="add-child">子を足す</button>
+          <button class="btn" type="button" id="add-sibling">隣を足す</button>
+          <button class="btn" type="button" id="fold">枝を閉じる</button>
+        </div>
+        <button class="btn danger" type="button" id="delete">このノードを削除</button>
+        <p class="hint">左から右へ、原因、校則事例、結果の順に流れる。校則に子を足すと事例が増える。事例の隣を足しても事例が増える。原因と結果に、それぞれの中身を足す。ドラッグで移動、ホイールで拡大縮小。「multiflow.js に保存」は、このフォルダの multiflow.js に書き込む。</p>
+      </form>
+    </aside>
+  </div>
+
+  <div id="measure" aria-hidden="true"></div>
+
+  <script>
+    window.MAP_SCREEN = {
+      layout: "flow",
+      baseKey: "MULTIFLOW_BASE",
+      storageKey: "multiflow:k-masahiro116",
+      savePath: "/save-multiflow",
+      fileLabel: "multiflow.js",
+      comment: "// マルチフローマインドマップ。画面の「multiflow.js に保存」がこのファイルを上書きする。"
+    };
+  </script>
+  <script src="multiflow.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
