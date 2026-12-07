@@ -85,28 +85,29 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
 </head>
 <body>
 <main>
-<h1>UDC2026 ガントチャート（Politica）</h1>
-<p class="meta">2026-11-21 版（11/21 キックオフの決定を反映：アイデアの絞り込みを 11/29 に、要件定義を 11/30〜12/6 にずらした）。日程は <code>app/planning/ガントチャート.html</code> の <code>TASKS</code> を直すと引き直せる。白抜きの◇は「案」（まだ決まっていない日付）。</p>
+<h1>UDC2026 ガントチャート（ブラック校則の改善）</h1>
+<p class="meta">2026-12-02 版（課題を「ブラック校則の改善」、データを「千葉の校則」に固定。分析・データ整備とアイデア・UI/UX に分担。校則データの構造化は 12/10、モックの作成・改善は 12/13〜26、開発は 12/19〜26）。日程は <code>app/planning/ガントチャート.html</code> の <code>TASKS</code> を直すと引き直せる。白抜きの◇は「案」（まだ決まっていない日付）。</p>
 
 <ul class="keys">
-  <li><b>11/21（土）夕方か夜</b>アイデアの収束・要件定義・スコープの会議</li>
-  <li><b>11月末</b>要件定義・設計を固める</li>
-  <li><b>12月中ごろ〜</b>集中開発</li>
+  <li><b>12/6（日）夜</b>固定事項の共有・アイデアの方向の確認</li>
+  <li><b>12/10（水）</b>校則データの構造化の完了</li>
+  <li><b>12/13（日）</b>アイデア・要件の確定。モックの作成・改善の開始</li>
+  <li><b>12/19（土）〜12/26</b>開発</li>
   <li><b>12/27（日）23:59</b>作品本応募・作品提出の締切</li>
 </ul>
 
 <ul class="team">
   <li><b>マネジメント</b>akazuki0117-netizen</li>
-  <li><b>分析・データ</b>Maci-as</li>
-  <li><b>デザイン・フロントエンド</b>k-masahiro116・yk2b0yuka-blip</li>
-  <li><b>開発（バックエンド）</b>kentakodama99・tmzwx4a-hub</li>
+  <li><b>分析・データ整備</b>akazuki0117-netizen・tmzwx4a-hub・Maci-as</li>
+  <li><b>アイデア・UI/UX</b>k-masahiro116・yk2b0yuka-blip・kentakodama99</li>
+  <li><b>開発（データの組み込み・公開）</b>tmzwx4a-hub・kentakodama99</li>
 </ul>
 
 <div class="legend">
   <span><i style="background:var(--p0)"></i>⓪ マネジメント</span>
   <span><i style="background:var(--p1)"></i>① 企画・要件定義・データ</span>
   <span><i style="background:var(--p2)"></i>② デザイン・フロントエンド</span>
-  <span><i style="background:var(--p3)"></i>③ バックエンド・結合</span>
+  <span><i style="background:var(--p3)"></i>③ データの組み込み・公開</span>
   <span><i style="background:var(--p4)"></i>④ 本応募</span>
   <span><i style="background:var(--p3-soft);border:1px solid var(--p3)"></i>薄い色＝並行・準備</span>
   <span><i style="background:repeating-linear-gradient(135deg,var(--off) 0 4px,transparent 4px 8px);border:1px dashed var(--sub)"></i>動きにくい期間</span>
@@ -117,54 +118,49 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
 
 <div class="notes">
   <div class="note">
-    <h2>① 企画・要件定義・データ（〜12/20）</h2>
+    <h2>① 企画・データ（〜12/13）</h2>
     <ul>
-      <li>11/21 までに、各自が「未成年の政治参加」のアプリ案を <code>idea/&lt;自分&gt;/</code> に Markdown で用意する</li>
-      <li><b>11/21 の会議</b>で、アイデアを1つに収束し、スコープ（やること・やらないこと）を決める</li>
-      <li>11/21 のキックオフでは絞り切れなかった。<b>11/29（日）に、課題一覧を土台にした各自の案から1つに絞る</b>。12/6 ごろまでに要件定義（ペルソナ・機能一覧・画面一覧・使うオープンデータ）</li>
-      <li>機能案はakazuki0117-netizen・tmzwx4a-hub。既存サービスの調査はakazuki0117-netizen</li>
-      <li><b>データはMaci-as</b>：使えるオープンデータの洗い出し → データ作成・整備（アプリで使う形）→ データ分析（機能の根拠づくり）。動けるのは主に土日</li>
+      <li><b>12/2 に固定</b>：課題は「ブラック校則の改善（校則の最適化）」、データは「千葉県が公開している県立高校の校則」、使う人は絞らない（<code>docs/アイデア方針と選定基準.md</code>）</li>
+      <li><b>分析・データ整備</b>（akazuki0117-netizen・tmzwx4a-hub・Maci-as）：データ項目定義書と判定ルールを 12/5 までに作り、<b>121校の校則の構造化を 12/10 までに</b>終える。本文は載せず、項目ごとの値と元のURL・確認日だけ</li>
+      <li><b>アイデア・UI/UX</b>（k-masahiro116・yk2b0yuka-blip・kentakodama99）：12/6 にざっくりした案を共有し、12/12 までに詰める。案は必須の条件（必須1〜10）と選定基準で選ぶ</li>
+      <li>12/13 にアイデアと要件を確定する</li>
     </ul>
   </div>
   <div class="note">
-    <h2>② デザイン・フロントエンド（11/23〜12/20）</h2>
+    <h2>② モック・デザイン・フロントエンド（12/7〜12/26）</h2>
     <ul>
-      <li><b>k-masahiro116・yk2b0yuka-blip</b>が、デザインからフロントエンドの実装まで受け持つ。デザインのルール（色など）→ 画面の流れ → モック → 実装の順</li>
-      <li>ロゴ・コンセプトアートはyk2b0yuka-blip。UI・資料・デモ動画のレビューの関門はk-masahiro116</li>
-      <li>Kahoot! のように学校の授業で使える見た目・操作も意識する（データキッズ賞の可能性）</li>
+      <li><b>モックの作成・改善は 12/13〜26</b>。開発と並行して直していく</li>
+      <li>学校を名指しで批判・順位づけしない（必須7）。「ブラックかどうか」は外の基準と出典で示す（必須2）</li>
     </ul>
   </div>
   <div class="note">
-    <h2>③ バックエンド・結合（11/23〜12/24）</h2>
+    <h2>③ データの組み込み・公開（〜12/26）</h2>
     <ul>
-      <li>バックエンドは<b>kentakodama99・tmzwx4a-hub</b>。ホスティングは Cloudflare。開発は画面ごとではなく、フロントとバックエンドで分ける（前回の反省）</li>
-      <li>技術構成とデータベースの設計は 11月中に。DB はkentakodama99とtmzwx4a-hubで分担（kentakodama99 が動けない間は tmzwx4a-hub が進める）</li>
-      <li>技術要件（ディレクトリ・Cloudflare の構成・API・JSON の形）は 11月中に詰める。開発・テスト・ログが見られる環境も最初に整える</li>
-      <li>12/7〜 土台、<b>12/12〜 集中開発</b>（フロントとバックエンドを並行）、12/21〜 結合・テスト・公開</li>
-      <li>12/24 にコードフリーズ（案）。そのあとは直すのはバグだけ</li>
+      <li><b>サーバー・DB・API は作らない</b>。静的サイトを Cloudflare（Workers Static Assets）か AWS（S3＋CloudFront）で配信し、データは JSON にしてサイトに置く。デプロイは kentakodama99</li>
+      <li>12/14〜 デプロイの準備、<b>12/19〜26 に開発</b>、12/24〜 結合・テスト・公開</li>
     </ul>
   </div>
   <div class="note">
     <h2>④ 本応募（〜12/27）</h2>
     <ul>
-      <li>審査は<b>説明資料（.pptx か .pdf）が中心</b>。実用度・完成度・挑戦度を各200字で、数字のエビデンスつきで書く（<code>docs/提出物.md</code>）</li>
+      <li>審査は<b>説明資料（.pptx か .pdf）が中心</b>。分析のスライド（<code>docs/アピール資料/</code>）を土台に、作品の章を足す</li>
       <li>実行サイトはブラウザだけで動く形で、審査期間中（2/21 まで）公開しておく。デモ動画は3分以内</li>
-      <li>12/25〜12/26 に全員で最終確認し、<b>12/27 23:59</b> までに出す。余裕をもって 12/26 中の提出を目指す</li>
+      <li>12/26〜27 に全員で最終確認し、<b>12/27 23:59</b> までに出す</li>
     </ul>
   </div>
   <div class="note">
     <h2>注意・未確定</h2>
     <ul>
-      <li class="ng">11/20 までは、別のコンテストの提出でakazuki0117-netizen・k-masahiro116・kentakodama99・yk2b0yuka-blipが手いっぱい。UDC は 11/21 から本格的に動く</li>
-      <li class="ng">kentakodama99 は 11/29〜12/5 ごろ動けない</li>
-      <li class="ng">tmzwx4a-hub は 11月は動きにくい</li>
-      <li>11/21 より後の会議の日付（◇）は案。11/21 の会議で決めて直す</li>
+      <li>12/6 の会議は kentakodama99 が出られない可能性がある（後日、机上レビュー）</li>
+      <li>開発の期間が短いので、機能は要件定義（12/13）でかなり絞る</li>
+      <li>口コミなどの追加データは、サイトの利用規約を先に確認する</li>
+      <li>デプロイ先は Cloudflare か AWS（たたき台は Cloudflare）</li>
       <li>最終審査会は 2027/2/20（土）（一次審査を通ったら）</li>
     </ul>
   </div>
 </div>
 
-<footer>チーム cocatrix ／ アーバンデータチャレンジ2026（教育・政治）。日程の出典：docs/contest.md、meeting/ の議事録</footer>
+<footer>チーム cocatrix ／ アーバンデータチャレンジ2026（教育・政治）／ ブラック校則の改善。日程の出典：docs/contest.md、meeting/ の議事録</footer>
 </main>
 
 <script>
@@ -180,51 +176,55 @@ footer{color:var(--sub);font-size:12px;margin-top:24px}
   const TASKS = [
     { type: "phase", p: 0, name: "⓪ マネジメント" },
     { type: "bar",   p: 0, name: "進み具合の管理・バックログ・会議と議事録", who: "akazuki0117-netizen", s: "2026-11-16", e: "2026-12-27", soft: true },
-    { type: "bar",   p: 0, name: "メンバーの声掛け・LINE グループ", who: "akazuki0117-netizen", s: "2026-11-15", e: "2026-11-21" },
+    { type: "bar",   p: 0, name: "メンバーの声掛け・LINE グループ", who: "akazuki0117-netizen", s: "2026-11-15", e: "2026-11-21", done: true },
     { type: "bar",   p: 0, name: "別のコンテストの提出まで", who: "tmzwx4a-hub以外", s: "2026-11-14", e: "2026-11-20", off: true },
     { type: "bar",   p: 0, name: "動けない期間", who: "kentakodama99", s: "2026-11-29", e: "2026-12-05", off: true },
     { type: "bar",   p: 0, name: "動きにくい期間", who: "tmzwx4a-hub", s: "2026-11-14", e: "2026-11-30", off: true },
 
-    { type: "phase", p: 1, name: "① 企画・要件定義・データ" },
+    { type: "phase", p: 1, name: "① 企画・データ（課題とデータは 12/2 に固定）" },
     { type: "ms",    p: 1, name: "事前キックオフ", d: "2026-11-14" },
     { type: "ms",    p: 1, name: "作品概要エントリー締切", d: "2026-11-15" },
-    { type: "bar",   p: 1, name: "各自のアプリ案（未成年の政治参加）", who: "全員", s: "2026-11-15", e: "2026-11-21", done: true },
-    { type: "bar",   p: 1, name: "課題一覧から、自分ごとにできるアプリ案を1〜3つ深める", who: "全員", s: "2026-11-22", e: "2026-11-29" },
-    { type: "bar",   p: 1, name: "既存サービスの調査", who: "akazuki0117-netizen", s: "2026-11-16", e: "2026-11-28", soft: true },
-    { type: "bar",   p: 1, name: "使えるオープンデータの洗い出し", who: "Maci-as", s: "2026-11-21", e: "2026-11-29" },
+    { type: "bar",   p: 1, name: "各自のアプリ案", who: "全員", s: "2026-11-15", e: "2026-11-21", done: true },
     { type: "ms",    p: 1, name: "キックオフ（9案の確認）", d: "2026-11-21" },
-    { type: "ms",    p: 1, name: "アイデアを1つに絞る", d: "2026-11-29" },
-    { type: "bar",   p: 1, name: "要件定義（ペルソナ・機能・画面・データ）", who: "akazuki0117-netizen・kentakodama99・tmzwx4a-hub", s: "2026-11-30", e: "2026-12-06" },
-    { type: "ms",    p: 1, name: "要件の確定（案）", d: "2026-12-06", tbd: true },
-    { type: "bar",   p: 1, name: "データ作成・データ整備（アプリで使う形に）", who: "Maci-as", s: "2026-11-29", e: "2026-12-13" },
-    { type: "bar",   p: 1, name: "データ分析（機能の根拠づくり）", who: "Maci-as", s: "2026-12-05", e: "2026-12-20", soft: true },
+    { type: "bar",   p: 1, name: "課題一覧から、アプリ案を深める", who: "全員", s: "2026-11-22", e: "2026-11-28", done: true },
+    { type: "ms",    p: 1, name: "アイデア決定の会議", d: "2026-11-28" },
+    { type: "bar",   p: 1, name: "千葉の地域課題の分析・スライド", who: "akazuki0117-netizen", s: "2026-11-28", e: "2026-11-29", done: true },
+    { type: "bar",   p: 1, name: "分析B：校則の公開の前後（千葉と全国の比較）", who: "akazuki0117-netizen", s: "2026-11-29", e: "2026-11-29", done: true },
+    { type: "bar",   p: 1, name: "千葉の県立高校121校の基本データ（PR 4・5）", who: "Maci-as", s: "2026-11-30", e: "2026-11-30", done: true },
+    { type: "ms",    p: 1, name: "固定事項の決定（課題：ブラック校則の改善・データ：千葉の校則）", d: "2026-12-02" },
+    { type: "bar",   p: 1, name: "アイデア方針と選定基準の更新", who: "akazuki0117-netizen", s: "2026-12-02", e: "2026-12-02", done: true },
+    { type: "bar",   p: 1, name: "校則のデータ項目定義書・判定ルール", who: "akazuki0117-netizen・tmzwx4a-hub", s: "2026-12-03", e: "2026-12-05" },
+    { type: "ms",    p: 1, name: "固定事項の共有・アイデアの方向の確認（12/6 夜 会議）", d: "2026-12-06" },
+    { type: "bar",   p: 1, name: "校則データの構造化（121校・定義書に沿って）", who: "akazuki0117-netizen・tmzwx4a-hub・Maci-as", s: "2026-12-03", e: "2026-12-10" },
+    { type: "bar",   p: 1, name: "構造化の確認（2人目が元のPDFと見比べる）", who: "akazuki0117-netizen・tmzwx4a-hub・Maci-as", s: "2026-12-08", e: "2026-12-10", soft: true },
+    { type: "ms",    p: 1, name: "校則データの構造化の完了", d: "2026-12-10" },
+    { type: "bar",   p: 1, name: "ブラック校則の判定基準の整理（生徒指導提要・通知・法令）", who: "akazuki0117-netizen・tmzwx4a-hub・Maci-as", s: "2026-12-03", e: "2026-12-10" },
+    { type: "bar",   p: 1, name: "裏づけの分析（ブラック校則の実態・見える化の効果）", who: "akazuki0117-netizen・tmzwx4a-hub・Maci-as", s: "2026-12-07", e: "2026-12-12" },
+    { type: "bar",   p: 1, name: "アイデア出し（固定事項と選定基準に沿って）", who: "k-masahiro116・yk2b0yuka-blip・kentakodama99", s: "2026-12-03", e: "2026-12-12" },
+    { type: "bar",   p: 1, name: "要件定義（アイデアに合わせて書き直す）", who: "全員", s: "2026-12-10", e: "2026-12-13" },
+    { type: "ms",    p: 1, name: "アイデア・要件の確定", d: "2026-12-13" },
 
-    { type: "phase", p: 2, name: "② デザイン・フロントエンド" },
-    { type: "bar",   p: 2, name: "デザインのルール（色など）", who: "yk2b0yuka-blip・k-masahiro116", s: "2026-11-25", e: "2026-11-27" },
-    { type: "bar",   p: 2, name: "画面の流れ・ワイヤー（FigJam）", who: "yk2b0yuka-blip・k-masahiro116", s: "2026-11-23", e: "2026-12-04" },
-    { type: "bar",   p: 2, name: "画面のモック（Figma・HTML）", who: "yk2b0yuka-blip・k-masahiro116", s: "2026-12-01", e: "2026-12-11" },
-    { type: "bar",   p: 2, name: "ロゴ・コンセプトアート", who: "yk2b0yuka-blip", s: "2026-12-01", e: "2026-12-14", soft: true },
-    { type: "ms",    p: 2, name: "モックの確認（案）", d: "2026-12-12", tbd: true },
-    { type: "bar",   p: 2, name: "フロントエンドの実装（画面）", who: "k-masahiro116・yk2b0yuka-blip", s: "2026-12-12", e: "2026-12-20" },
+    { type: "phase", p: 2, name: "② モック・デザイン・フロントエンド" },
+    { type: "bar",   p: 2, name: "デザインのルール（色など）", who: "yk2b0yuka-blip・k-masahiro116", s: "2026-12-07", e: "2026-12-13" },
+    { type: "bar",   p: 2, name: "モックの作成・改善", who: "k-masahiro116・yk2b0yuka-blip・kentakodama99", s: "2026-12-13", e: "2026-12-26" },
+    { type: "bar",   p: 2, name: "ロゴ・コンセプトアート", who: "yk2b0yuka-blip", s: "2026-12-07", e: "2026-12-18", soft: true },
+    { type: "bar",   p: 2, name: "開発（画面の実装）", who: "k-masahiro116・yk2b0yuka-blip", s: "2026-12-19", e: "2026-12-26" },
 
-    { type: "phase", p: 3, name: "③ バックエンド・結合" },
-    { type: "bar",   p: 3, name: "技術要件（構成・ディレクトリ・API・JSON）", who: "kentakodama99・tmzwx4a-hub", s: "2026-11-23", e: "2026-11-28" },
-    { type: "bar",   p: 3, name: "データベースの設計", who: "tmzwx4a-hub・kentakodama99", s: "2026-11-30", e: "2026-12-09" },
-    { type: "bar",   p: 3, name: "開発・テスト・ログの環境を整える", who: "kentakodama99・k-masahiro116", s: "2026-11-30", e: "2026-12-06", soft: true },
-    { type: "ms",    p: 3, name: "開発キックオフ（案）", d: "2026-12-07", tbd: true },
-    { type: "bar",   p: 3, name: "土台（画面遷移・年齢確認・データ取り込み）", who: "kentakodama99・k-masahiro116", s: "2026-12-07", e: "2026-12-11" },
-    { type: "bar",   p: 3, name: "バックエンドの実装（API・データ）", who: "kentakodama99・tmzwx4a-hub", s: "2026-12-12", e: "2026-12-20" },
-    { type: "bar",   p: 3, name: "結合・テスト・Cloudflare に公開", who: "全員", s: "2026-12-21", e: "2026-12-23" },
-    { type: "ms",    p: 3, name: "コードフリーズ（案）", d: "2026-12-24", tbd: true },
+    { type: "phase", p: 3, name: "③ データの組み込み・公開" },
+    { type: "bar",   p: 3, name: "システム構成を決める（Cloudflare か AWS か）", who: "akazuki0117-netizen・kentakodama99", s: "2026-11-29", e: "2026-12-13" },
+    { type: "bar",   p: 3, name: "デプロイ（Cloudflare か AWS）・自動公開・プレビュー", who: "kentakodama99", s: "2026-12-14", e: "2026-12-18" },
+    { type: "ms",    p: 3, name: "開発の開始", d: "2026-12-19" },
+    { type: "bar",   p: 3, name: "開発（データの組み込み。JSON・API なし）", who: "tmzwx4a-hub・akazuki0117-netizen", s: "2026-12-19", e: "2026-12-26" },
+    { type: "bar",   p: 3, name: "結合・テスト・公開", who: "全員", s: "2026-12-24", e: "2026-12-26" },
 
     { type: "phase", p: 4, name: "④ 本応募" },
     { type: "ms",    p: 4, name: "本応募フォームの項目が分かった", d: "2026-11-21" },
-    { type: "bar",   p: 4, name: "評価のエビデンス集め（アンケート・データの数字）", who: "akazuki0117-netizen・Maci-as", s: "2026-12-12", e: "2026-12-24", soft: true },
-    { type: "bar",   p: 4, name: "説明資料の骨格（文章を先に）", who: "akazuki0117-netizen", s: "2026-12-04", e: "2026-12-13", soft: true },
-    { type: "bar",   p: 4, name: "説明資料の仕上げ（審査の中心）", who: "akazuki0117-netizen", s: "2026-12-14", e: "2026-12-24" },
-    { type: "bar",   p: 4, name: "デモ動画（3分以内）", who: "k-masahiro116・yk2b0yuka-blip", s: "2026-12-21", e: "2026-12-25" },
-    { type: "bar",   p: 4, name: "実行サイトの公開（2/21 まで・制限なし）", who: "kentakodama99・tmzwx4a-hub", s: "2026-12-22", e: "2026-12-24" },
-    { type: "bar",   p: 4, name: "最終確認・提出", who: "全員", s: "2026-12-25", e: "2026-12-26" },
+    { type: "bar",   p: 4, name: "評価のエビデンス集め（データの数字・試してもらう）", who: "akazuki0117-netizen・Maci-as", s: "2026-12-14", e: "2026-12-24", soft: true },
+    { type: "bar",   p: 4, name: "説明資料の骨格（分析のスライドを土台に）", who: "akazuki0117-netizen", s: "2026-12-07", e: "2026-12-18", soft: true },
+    { type: "bar",   p: 4, name: "説明資料の仕上げ（審査の中心）", who: "akazuki0117-netizen", s: "2026-12-19", e: "2026-12-25" },
+    { type: "bar",   p: 4, name: "デモ動画（3分以内）", who: "k-masahiro116・yk2b0yuka-blip", s: "2026-12-24", e: "2026-12-26" },
+    { type: "bar",   p: 4, name: "実行サイトの公開（2/21 まで・制限なし）", who: "tmzwx4a-hub・kentakodama99", s: "2026-12-25", e: "2026-12-26" },
+    { type: "bar",   p: 4, name: "最終確認・提出", who: "全員", s: "2026-12-26", e: "2026-12-27" },
     { type: "ms",    p: 4, name: "本応募の締切 23:59", d: "2026-12-27" },
   ];
 

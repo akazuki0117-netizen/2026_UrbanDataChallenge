@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOSOKU（モック1）校則を、同じ項目で見比べる</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <button type="button" class="logo" id="go-home">KOSOKU</button>
+  <p class="sample-pill">見本データ</p>
+  <nav class="nav" aria-label="画面">
+    <button type="button" id="go-items">項目</button>
+    <button type="button" id="go-compare">並べる <span id="compare-count">0</span></button>
+    <button type="button" id="go-about">見方</button>
+  </nav>
+</header>
+<main id="app" aria-live="polite"></main>
+<footer class="foot">
+  モック1。<strong>学校名・項目の値は見本</strong>で、実在の学校の校則ではありません。県議会の数字は、見本8校の集計とは別です。
+</footer>
+<script src="script.js"></script>
+</body>
+</html>

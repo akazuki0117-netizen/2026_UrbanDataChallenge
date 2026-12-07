@@ -1,0 +1,4 @@
+school_no,name,school_code,url,status,version,how_found,saved_as,retrieved_at,note
+097,東金商業,D112210000636,https://cms2.chiba-c.ed.jp/toushou/wysiwyg/file/download/1/1367,live,校内規程集 令和5年4月版「生徒の心得」,kousoku.org の出典URL（学校サイト「学校案内/生徒心得」、現在404）→ Wayback 2024-03-01 の版のリンク → PDF本体は今も公開,raw/extra/097_東金商業生徒心得.pdf,2026-11-28,学校サイトからのリンクは外れている。最新版かは要確認
+定04,船橋（定時制）,D112210000299,https://www.chiba-c.ed.jp/funako/nightcourse/%E6%A0%A1%E5%86%85%E8%A6%8F%E5%AE%9A/R7%E7%94%9F%E5%BE%92%E5%BF%83%E5%BE%97.pdf,live,R7（令和7年度）生徒心得,旧ドメイン www.chiba-c.ed.jp/funako/nightcourse/ を Wayback の一覧で検索して発見,raw/extra/定04_R7生徒心得.pdf,2026-11-28,新サイトの「校内規定」ページは中身が空
+定04,船橋（定時制）,D112210000299,https://www.chiba-c.ed.jp/funako/nightcourse/school_guide/%E5%AD%A6%E6%A0%A1%E6%A1%88%E5%86%85%E9%81%8E%E5%8E%BB/R3%E5%85%A5%E5%AD%A6%E7%94%9F%E5%AD%A6%E6%A0%A1%E6%A1%88%E5%86%85.pdf,live,R3入学生 学校案内,ユーザーが発見,raw/extra/定04_R3入学生学校案内.pdf,2026-11-28,スキャン画像（文字なし、6ページ）。古い版。過去との比較用
