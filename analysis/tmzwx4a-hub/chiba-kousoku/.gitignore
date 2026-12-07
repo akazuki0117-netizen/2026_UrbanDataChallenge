@@ -1,0 +1,13 @@
+# 各校サイト・県の資料から取った文章は手元だけに置く（本文は無断転載禁止。チームのルール：値と根拠の場所だけを書き、本文は書かない）
+# 取得したページ・PDF・本文
+raw/
+# 原文の抜粋（excerpt / evidence）を含む判定・抽出の結果。公開用は processed/public/（scripts/26_make_public.py で作る）
+processed/coded/
+processed/pilot/ai/
+processed/pilot/sonnet/
+processed/career/
+processed/profile/
+processed/rules_long.csv
+codebook_guide.md
+# 一時ファイル
+scripts/__pycache__/

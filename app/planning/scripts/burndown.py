@@ -27,6 +27,8 @@ for line in io.open(src, encoding="utf-8"):
         head = cells
     elif head and not set(cells[0]) <= set("- "):
         rows.append(dict(zip(head, cells)))
+wont = [r for r in rows if r.get("優先度") == "Won't"]
+rows = [r for r in rows if r.get("優先度") != "Won't"]  # やらないと決めた行は数えない
 total = len(rows)
 # 始まり（リポジトリを作った日）・理想の線の終わり・本応募の締切
 start, end, submit = date(2026, 11, 14), date(2026, 12, 27), date(2026, 12, 27)
@@ -49,7 +51,7 @@ ax.plot(days, actual, color=ACC, lw=2.5, marker="o", ms=5, zorder=3,
 ax.annotate(f"残り {actual[-1]}件（今日 {today.month}/{today.day}）", (today, actual[-1]), xytext=(10, 8),
             textcoords="offset points", color=INK, fontsize=11, fontweight="bold")
 ideal_today = total * (1 - (today - start).days / (end - start).days)
-ax.annotate(f"理想なら残り {ideal_today:.0f}件", (today, ideal_today), xytext=(10, 6),
+ax.annotate(f"理想なら残り {ideal_today:.0f}件", (today, ideal_today), xytext=(10, -18),
             textcoords="offset points", color=MUTED, fontsize=10)
 ax.text(date(2026, 12, 1), total * 0.07, "理想の線（12/27 の本応募で 0）", color=MUTED, fontsize=10)
 
@@ -68,9 +70,9 @@ for s in ("top", "right"):
 for s in ("left", "bottom"):
     ax.spines[s].set_color(GRID)
 ax.tick_params(colors=MUTED, labelsize=9)
-ax.set_title(f"Politica バーンダウン（バックログ {total}件、件数ベース）", loc="left",
+ax.set_title(f"UDC2026 バーンダウン（バックログ {total}件、件数ベース）", loc="left",
              color=INK, fontsize=14, fontweight="bold", pad=24)
-fig.text(0.01, 0.01, f"出典：app/planning/プロダクトバックログ.md の完了日。項目の大きさは区別していない。完了日が空の完了 {len(undated)}件は描いた日に終えたものとして数えた", color=MUTED, fontsize=8)
+fig.text(0.01, 0.01, f"出典：app/planning/プロダクトバックログ.md の完了日。項目の大きさは区別していない。完了日が空の完了 {len(undated)}件は描いた日に終えたものとして数えた。Won't の {len(wont)}件は数えない", color=MUTED, fontsize=8)
 fig.tight_layout(rect=(0, 0.04, 1, 1))
 fig.savefig(out)
 print(total, actual[-1], round(ideal_today, 1), undated)
