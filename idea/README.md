@@ -23,4 +23,4 @@
 | フォルダ | 内容 |
 |---|---|
 | [`template/`](template/README.md) | 企画書テンプレート |
-| [`kosoku/`](kosoku/README.md) | 校則のデータを同じ項目で見える化するモック（[画面](kosoku/mock/index.html)） |
+| [`kosoku/`](kosoku/README.md) | 校則のデータを同じ項目で見える化するモック（[画面](kosoku/mock1/index.html)） |
