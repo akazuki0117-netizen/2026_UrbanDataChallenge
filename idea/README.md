@@ -16,11 +16,11 @@
 - **1案＝1フォルダ**：`idea/<メンバー>/<アイデアの英字名>/README.md`（例：`idea/akazuki0117-netizen/mogi-senkyo/README.md`）
 - 書き方は [`template/README.md`](template/README.md) の項目に沿う
 - 案を足したら、自分のフォルダの README の一覧に1行足す
-- 動くモックは案のフォルダの中に `mock/`（HTML・CSS・JS をファイル分け）で置く
+- 動くモックは案のフォルダの中に `mock/`（HTML・CSS・JS をファイル分け）で置く。説明の文章は出さず、表示と操作だけで伝える。説明は案の README に書く（[`template/README.md`](template/README.md)）
 
 ## その他
 
 | フォルダ | 内容 |
 |---|---|
 | [`template/`](template/README.md) | 企画書テンプレート |
-| [`kosoku/`](kosoku/README.md) | 校則のデータを同じ項目で見える化するモック（[画面](kosoku/mock1/index.html)） |
+| [`kosoku/`](kosoku/README.md) | 校則のデータを同じ項目で見える化するモック（[画面](kosoku/mock2/index.html)） |
