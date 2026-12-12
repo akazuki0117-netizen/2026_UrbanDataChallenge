@@ -440,6 +440,44 @@ function valChip(value) {
   return `<span class="val">${esc(value)}</span>`;
 }
 
+function valueShares(item) {
+  return item.values.map((value) => ({
+    value,
+    count: SCHOOLS.filter((row) => row.values[item.id] === value).length
+  })).filter((part) => part.count > 0);
+}
+
+function shareBar(item, mine) {
+  const parts = valueShares(item);
+  const total = SCHOOLS.length;
+  const label = `${item.label}。この学校は${mine}。` + parts.map((part) => {
+    const pct = Math.round((part.count / total) * 100);
+    return `${part.value} ${pct}%（${part.count} / ${total}）`;
+  }).join("、");
+  const bar = parts.map((part, index) => {
+    const pct = Math.round((part.count / total) * 100);
+    const mineClass = part.value === mine ? " is-mine" : ` tone-${index % 3}`;
+    return `
+      <span class="share-seg${mineClass}" style="flex:${part.count} ${part.count} 0" title="${esc(part.value)} ${pct}%（${part.count} / ${total}）">
+        <span class="share-seg-name">${esc(part.value)}</span>
+        <span class="share-seg-pct">${pct}%</span>
+      </span>
+    `;
+  }).join("");
+  const legend = parts.map((part) => {
+    const pct = Math.round((part.count / total) * 100);
+    const cls = part.value === mine ? ` class="is-mine"` : "";
+    return `<span${cls}>${esc(part.value)} ${pct}%（${part.count} / ${total}）</span>`;
+  }).join("");
+  return `
+    <div class="share" role="img" aria-label="${esc(label)}">
+      <div class="share-bar" aria-hidden="true">${bar}</div>
+      <div class="share-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+      <p class="share-legend" aria-hidden="true">${legend}</p>
+    </div>
+  `;
+}
+
 function evidenceText(place) {
   if (!place) return "根拠の場所：記述なし";
   return `根拠の場所：${esc(place)}`;
@@ -848,7 +886,8 @@ function renderSchool(state) {
     <h2>${esc(group.name)}</h2>
     ${group.items.map((item) => `
       <div class="item-line">
-        <p class="label">${esc(item.label)} ${valChip(row.values[item.id])}</p>
+        <p class="label">${esc(item.label)}</p>
+        ${shareBar(item, row.values[item.id])}
         <p class="where">${evidenceText(row.evidence[item.id])}</p>
       </div>
     `).join("")}
