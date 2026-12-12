@@ -24,12 +24,14 @@ TZ = os.path.join(ROOT, "analysis", "tmzwx4a-hub", "chiba-kousoku")  # tmzwx4a-h
 # 学校の列（県の一覧と文科省の学校コードから入れる。人は直さない）
 SCHOOL_COLS = ["school_no", "course", "school_code", "school_name", "short_name", "list_url"]
 
-# 担当（定義書 6章と同じ。変わったらここも直す）
+# 担当（定義書 6章と同じ。変わったらここも直す）。12/6 の会議のあと、人の確認は2人で分ける
+# （行の数と要確認のセルの数がだいたい半分になるように。akazuki0117-netizen は集約・精査）
 ASSIGN = [
-    ("akazuki0117-netizen", lambda no, course: course == "全日制" and 1 <= int(no) <= 45),
-    ("tmzwx4a-hub", lambda no, course: course == "全日制" and 46 <= int(no) <= 90),
-    ("Maci-as", lambda no, course: course != "全日制" or 91 <= int(no) <= 121),
+    ("tmzwx4a-hub", lambda no, course: course == "全日制" and 1 <= int(no) <= 68),
+    ("Maci-as", lambda no, course: course != "全日制" or 69 <= int(no) <= 121),
 ]
+# 確かめる人（相手の担当の行を確かめる）
+REVIEWER = {"tmzwx4a-hub": "Maci-as", "Maci-as": "tmzwx4a-hub"}
 
 NOTICE_DAY = "2024-02-29"  # 千葉県教委の通知「校則の点検及び見直しについて」
 

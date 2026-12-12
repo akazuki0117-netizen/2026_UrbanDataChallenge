@@ -1,4 +1,14 @@
-"""3人の試行：同じ3校を互いに見ずに判定した結果が、どれだけそろうかを数える。
+"""判定がどれだけそろうかを数える。2つの使い方がある。
+
+--double（12/6 から。本番の二重確認）：
+  check_plan で選んだセルを、確かめる人が担当の値を見ずに埋めた double_<確かめる人>.csv と、
+  担当の作業ファイル kousoku_items_<担当>.csv の値を比べる
+  実行：python -I -X utf8 analysis/src/process/chiba_kousoku_agreement.py --double
+  出力：analysis/成果物/work/double_result.md（全体・項目ごとの一致率、そろわなかったセル）
+  一致の数え方：同じ値＝一致。2人とも空欄＝「確かめられない」で一致。片方だけ空欄・値が違う＝不一致
+  この一致率は v1.0 の品質の説明に使う（件数と一緒に出す）
+
+引数なし（12/7〜8 に予定していた3人の試行。二重確認に置き換えた）：
 
 入力：analysis/成果物/trial/trial_<GitHubユーザー名>.csv（trial_template.csv を写して埋めたもの）を全部
 実行（リポジトリの直下で）：python -I -X utf8 analysis/src/process/chiba_kousoku_agreement.py
@@ -30,7 +40,46 @@ def norm(col, v):
     return v
 
 
+def double():
+    plan = {(r["school_no"], r["course"], r["column"]): r for r in kc.read_csv(os.path.join(kc.WORK_DIR, "check_plan.csv"))[1]}
+    work = {}
+    for f in glob.glob(os.path.join(kc.WORK_DIR, "kousoku_items_*.csv")):
+        for r in kc.read_csv(f)[1]:
+            work[kc.key(r)] = r
+    cells = []
+    for f in sorted(glob.glob(os.path.join(kc.WORK_DIR, "double_*.csv"))):
+        who = os.path.basename(f)[len("double_"):-len(".csv")]
+        for d in kc.read_csv(f)[1]:
+            k = (d["school_no"], d["course"], d["column"])
+            if k not in plan or k[:2] not in work:
+                continue
+            a, b = norm(k[2], work[k[:2]].get(k[2], "")), norm(k[2], d.get("value", ""))
+            cells.append((k, plan[k]["worker"], who, a, b, a == b))
+    if not cells:
+        sys.exit("比べるセルが無い（double_<確かめる人>.csv と担当の作業ファイルが要る）")
+    by = {}
+    for k, _, _, _, _, ok in cells:
+        by.setdefault(k[2], []).append(ok)
+    n_ok = sum(c[5] for c in cells)
+    out = ["# 二重確認の一致率", "",
+           f"- 比べたセル：{len(cells)}。一致：{n_ok}（{n_ok / len(cells) * 100:.1f}%）",
+           "- 数え方：同じ値＝一致、2人とも空欄＝一致（確かめられない、で同じ）、片方だけ空欄・値が違う＝不一致",
+           "- セルの選び方は check_plan.md（抽象的な言葉の判定がある8項目を多めに入れているので、全体の一致率より低めに出やすい）", "",
+           "## 項目ごと", "", "| 項目 | 一致 / 比べた | 一致率 |", "|---|--:|--:|"]
+    out += [f"| `{c}` | {sum(v)}/{len(v)} | {sum(v) / len(v) * 100:.0f}% |" for c, v in sorted(by.items())]
+    out += ["", "## そろわなかったセル", "",
+            "原文と定義書で正しい値を決め、理由の欄に「定義書の解釈が違う／原文の読み取りが違う／根拠のページが違う／AI の下書きの誤り」のどれかを書く。", "",
+            "| 学校 | 課程 | 項目 | 担当（値） | 確かめた人（値） | 理由 |", "|---|---|---|---|---|---|"]
+    out += [f"| {k[0]} | {k[1]} | `{k[2]}` | {w}（{a or '空欄'}） | {r}（{b or '空欄'}） | |" for k, w, r, a, b, ok in cells if not ok]
+    text = "\n".join(out) + "\n"
+    with open(os.path.join(kc.WORK_DIR, "double_result.md"), "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    print(text)
+
+
 def main():
+    if "--double" in sys.argv[1:]:
+        return double()
     files = sorted(f for f in glob.glob(os.path.join(DIR, "trial_*.csv")) if not f.endswith("trial_template.csv"))
     if len(files) < 2:
         sys.exit(f"trial_<ユーザー名>.csv が2つ以上要る（今 {len(files)}）：{DIR}")
