@@ -33,6 +33,15 @@ def read(path):
         return list(csv.DictReader(f))
 
 
+def school_id(no):
+    """URL に日本語を入れないための id（app/design-drafts/openapi.yaml の SchoolId）。001 / 定01→teiji-01 / 通017→tsushin-017"""
+    if no.startswith("定"):
+        return "teiji-" + no[1:]
+    if no.startswith("通"):
+        return "tsushin-" + no[1:]
+    return no
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--version" not in sys.argv:
@@ -63,6 +72,7 @@ def main():
                 k, v = e.split("=", 1)
                 ev[k.strip()] = v.strip()
         schools.append({
+            "id": school_id(r["school_no"]),
             "school_no": r["school_no"],
             "course": r["course"],
             "school_code": r["school_code"],
