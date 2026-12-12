@@ -31,7 +31,8 @@
   }
   .btn,
   .nav button[aria-current="page"],
-  .choice[aria-pressed="true"] { color: #102033; }
+  .choice[aria-pressed="true"],
+  .share-seg.is-mine { color: #102033; }
   .nav button[aria-current="page"] #compare-count,
   .nav button[aria-current="page"] #find-count { color: #102033; }
 }
@@ -474,11 +475,59 @@ h3 { font-size: 17px; margin: 0; }
 }
 .item-line {
   display: grid;
-  gap: 4px;
-  padding: 10px 0;
+  gap: 6px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
 .item-line .label { font-weight: 700; margin: 0; }
+.share { display: grid; gap: 4px; }
+.share-bar {
+  display: flex;
+  height: 30px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--gray-soft);
+  border: 1px solid var(--line);
+}
+.share-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--gray-soft);
+  color: var(--sub);
+  border-right: 2px solid var(--card);
+  font-size: 12px;
+  line-height: 1;
+}
+.share-seg:last-child { border-right: 0; }
+.share-seg.tone-0 { background: var(--gray-soft); }
+.share-seg.tone-1 { background: color-mix(in srgb, var(--line) 55%, var(--gray-soft)); }
+.share-seg.tone-2 { background: color-mix(in srgb, var(--sub) 18%, var(--gray-soft)); }
+.share-seg.is-mine { background: var(--main); color: var(--on-main, #fff); font-weight: 800; }
+.share-seg-name { overflow: hidden; text-overflow: ellipsis; }
+.share-seg-pct { font-weight: 800; flex: none; }
+.share-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--sub);
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.share-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.share-legend span { color: var(--sub); }
+.share-legend .is-mine { color: var(--main); font-weight: 800; }
 .where, .standard { margin: 0; color: var(--sub); font-size: 14px; }
 .meta { color: var(--sub); font-size: 14px; margin: 4px 0; }
 

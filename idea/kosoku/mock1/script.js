@@ -4,7 +4,7 @@ const STORAGE_KEY = "kosoku-compare";
 const STANDARD_PROCEDURE =
   "生徒指導提要（2022年12月改訂）は、校則の意義を説明できるようにすること、絶えず見直すこと、生徒・保護者の意見を聴くこと、見直しの手続きを示すことを求めています。文部科学省の通知（2025年7月）は、入学前を含め、内容と背景を知れるようにすることを求めています。";
 const STANDARD_HAIR =
-  "千葉県議会での県教委の答弁（2025年11月）では、2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。この数字は見本8校の集計ではありません。";
+  "千葉県議会での県教委の答弁（2025年11月）では、2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。";
 
 const ITEMS = [
   {
@@ -53,7 +53,7 @@ const ITEMS = [
     values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
     hint: "あいまいは、「高校生らしい」など具体的でない書き方です。",
     standard: STANDARD_HAIR,
-    survey: "日本財団18歳意識調査（2024年3月）では、「パーマ・巻き髪の禁止」を見直すべきと答えた割合は71.2%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「パーマ・巻き髪の禁止」を見直すべきと答えた割合は71.2%です。"
   },
   {
     id: "black_dye",
@@ -62,7 +62,7 @@ const ITEMS = [
     values: ["あり", "書いていない"],
     hint: "染めた髪を元に戻す指導が書いてあるかです。",
     standard: STANDARD_HAIR,
-    survey: "日本財団18歳意識調査（2024年3月）では、「頭髪の色は黒と指定する」を見直すべきと答えた割合は76.1%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「頭髪の色は黒と指定する」を見直すべきと答えた割合は76.1%です。"
   },
   {
     id: "hairstyle",
@@ -70,7 +70,7 @@ const ITEMS = [
     label: "髪型の制限",
     values: ["あり", "なし", "あいまい", "書いていない"],
     hint: "ツーブロック、刈り上げ、結び方、長さなどの制限です。",
-    survey: "日本財団18歳意識調査（2024年3月）では、「特定の髪型を指定・禁止する」を見直すべきと答えた割合は80.2%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「特定の髪型を指定・禁止する」を見直すべきと答えた割合は80.2%です。"
   },
   {
     id: "underwear_color",
@@ -85,7 +85,7 @@ const ITEMS = [
     label: "靴下・靴の色・形",
     values: ["あり", "なし", "あいまい", "書いていない"],
     hint: "靴下や靴の色・形の指定が書いてあるかです。",
-    survey: "日本財団18歳意識調査（2024年3月）では、「靴下の色・長さを指定する」を見直すべきと答えた割合は76.8%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「靴下の色・長さを指定する」を見直すべきと答えた割合は76.8%です。"
   },
   {
     id: "cold_wear",
@@ -100,7 +100,7 @@ const ITEMS = [
     label: "制服を性別によらず選べるか",
     values: ["選べる", "選べない", "書いていない"],
     hint: "スラックスとスカートなどを、性別と別の選び方で書いてあるかです。",
-    survey: "日本財団18歳意識調査（2024年3月）では、「性別ごとの制服を毎日着る」を見直すべきと答えた割合は72.9%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「性別ごとの制服を毎日着る」を見直すべきと答えた割合は72.9%です。"
   },
   {
     id: "makeup",
@@ -122,7 +122,7 @@ const ITEMS = [
     label: "スマホの校内での使用",
     values: ["禁止", "一部可", "自由", "書いていない"],
     hint: "一部可は、放課後だけなど場面が限られている場合です。",
-    survey: "日本財団18歳意識調査（2024年3月）では、「携帯電話の持ち込みを禁止する」を見直すべきと答えた割合は73.6%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「携帯電話の持ち込みを禁止する」を見直すべきと答えた割合は73.6%です。"
   },
   {
     id: "part_time_job",
@@ -144,7 +144,7 @@ const ITEMS = [
     label: "部活動の全員加入",
     values: ["あり", "なし", "書いていない"],
     hint: "いずれかの部活動に入ることが書いてあるかです。",
-    survey: "日本財団18歳意識調査（2024年3月）では、「全員がいずれかの部活に入る」を見直すべきと答えた割合は77.1%です。調査の回答であり、このアプリの評価には使いません。"
+    survey: "日本財団18歳意識調査（2024年3月）では、「全員がいずれかの部活に入る」を見直すべきと答えた割合は77.1%です。"
   }
 ];
 
@@ -368,7 +368,7 @@ function saveCompare(ids) {
 }
 
 let compareIds = loadCompare();
-let lastDist = "items";
+let schoolEntry = null;
 
 function parseHash() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
@@ -379,7 +379,6 @@ function parseHash() {
   }
   if (head === "school" && schoolById(parts[1])) return { view: "school", schoolId: parts[1] };
   if (head === "compare") return { view: "compare" };
-  if (head === "about") return { view: "about" };
   return { view: "home" };
 }
 
@@ -389,29 +388,45 @@ function go(path) {
   else location.hash = next;
 }
 
-function notes() {
-  return `
-    <p class="note">見本データです。学校名と値は実在の学校の校則ではありません。分布の校数は見本8校の集計で、県議会の54校・53校とは別です。</p>
-    <p class="note">載っているのは、校則に書いてあることを項目にした値です。本文は載せていません。「書いていない」は、その項目の記述がないことです。自由とは別の値です。</p>
-  `;
-}
-
 function valChip(value) {
   return `<span class="val">${esc(value)}</span>`;
 }
 
 function evidenceText(place) {
-  if (!place) return "根拠の場所：記述なし（文書を確認し、その項目の記述はなかった、という見本です）";
-  return `根拠の場所：${esc(place)}（条・ページだけの見本です。本文は載せていません）`;
+  if (!place) return "根拠の場所：記述なし";
+  return `根拠の場所：${esc(place)}`;
+}
+
+function crumbs(items) {
+  const parts = items.map((item, index) => {
+    const current = index === items.length - 1;
+    const label = current
+      ? `<span aria-current="page">${esc(item.label)}</span>`
+      : `<button type="button" data-crumb="${esc(item.path)}">${esc(item.label)}</button>`;
+    const sep = index ? `<span class="crumb-sep" aria-hidden="true">/</span>` : "";
+    return sep + label;
+  }).join("");
+  return `<nav class="crumbs" aria-label="パンくずリスト">${parts}</nav>`;
+}
+
+function trailHome() {
+  return [{ label: "トップ", path: "" }];
+}
+
+function trailItems() {
+  return trailHome().concat({ label: "項目", path: "items" });
+}
+
+function trailDist(state) {
+  const item = itemById(state.itemId);
+  const trail = trailItems().concat({ label: item.label, path: "dist/" + item.id });
+  if (state.openValue) trail.push({ label: state.openValue, path: "dist/" + item.id + "/" + encodeURIComponent(state.openValue) });
+  return trail;
 }
 
 function renderHome() {
   return `
-    <h1>校則を、同じ項目で見比べる。</h1>
-    <p class="lead">千葉県立高校の校則を、学校ごとの文書のまま読むのではなく、18項目の同じ値で見ます。</p>
-    ${notes()}
-    <h2>県が議会で示した数字</h2>
-    <p class="lead">2024年度。2025年11月の決算審査特別委員会での県教委の答弁です。下の見本8校のグラフには入れていません。</p>
+    ${crumbs(trailHome())}
     <div class="facts">
       <article class="card fact">
         <b>黒染め指導 54校</b>
@@ -422,11 +437,7 @@ function renderHome() {
         <span>うち、校則に書いてあるのは14校。</span>
       </article>
     </div>
-    <div class="card">
-      <h2>見本では18項目</h2>
-      <p>頭髪、服装、生活、見直しの手続きを、見本の8校で同じ言葉にそろえてあります。項目を選ぶと、その値の校数が開きます。</p>
-      <button type="button" class="btn" id="start">項目を選ぶ</button>
-    </div>
+    <p class="row"><button type="button" class="btn" id="start">項目を選ぶ</button></p>
   `;
 }
 
@@ -444,15 +455,11 @@ function renderItems() {
       <button type="button" class="item-btn" data-item="${esc(item.id)}">
         <strong>${esc(item.label)}</strong>
         <small>${item.values.map(esc).join(" ／ ")}</small>
-        <small>${esc(item.hint)}</small>
-        ${item.survey ? `<span class="survey">${esc(item.survey)}</span>` : ""}
       </button>
     `).join("")}
   `).join("");
   return `
-    <h1>項目を選ぶ</h1>
-    <p class="lead">1つ選ぶと、見本8校での値の分かれ方が出ます。</p>
-    ${notes()}
+    ${crumbs(trailItems())}
     ${blocks}
   `;
 }
@@ -479,24 +486,21 @@ function renderDist(state) {
               </span>
             </li>
           `;
-        }).join("") || `<li class="school-row"><p>この値の見本校はありません。</p></li>`}
+        }).join("")}
       </ul>
     ` : "";
     return `
       <button type="button" class="band" data-value="${esc(value)}" aria-expanded="${open ? "true" : "false"}">
-        <span class="band-head"><span>${valChip(value)}</span><span>${rows.length}校 / 見本${SCHOOLS.length}校</span></span>
+        <span class="band-head"><span>${valChip(value)}</span><span>${rows.length} / ${SCHOOLS.length}</span></span>
         <span class="band-track" aria-hidden="true"><span class="band-fill${rows.length ? "" : " empty"}" style="width:${width}%"></span></span>
       </button>
       ${list}
     `;
   }).join("");
   return `
+    ${crumbs(trailDist(state))}
     <h1>${esc(item.label)}</h1>
-    <p class="lead">${esc(item.group)}。値の帯を開くと、見本の番号順に学校が出ます。</p>
-    ${notes()}
-    <p class="meta">${esc(item.hint)} 値の種類：${item.values.map(esc).join("、")}</p>
-    ${item.survey ? `<p class="survey">${esc(item.survey)}</p>` : ""}
-    ${item.standard ? `<p class="standard">外の基準：${esc(item.standard)}</p>` : `<p class="standard">この項目は、出典を確認できた外の基準をまだ置いていません。値だけを示します。</p>`}
+    <p class="lead">${esc(item.group)}</p>
     ${bands}
   `;
 }
@@ -518,20 +522,25 @@ function renderSchool(state) {
       <div class="item-line">
         <p class="label">${esc(item.label)} ${valChip(row.values[item.id])}</p>
         <p class="where">${evidenceText(row.evidence[item.id])}</p>
-        ${item.standard ? `<p class="standard">外の基準：${esc(item.standard)}</p>` : ""}
       </div>
     `).join("")}
   `).join("");
+  const from = schoolEntry && schoolEntry.id === row.id ? schoolEntry : null;
+  const trail = from && from.kind === "dist"
+    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "" })
+    : from && from.kind === "compare"
+      ? trailHome().concat({ label: "並べる", path: "compare" })
+      : trailHome();
+  trail.push({ label: row.name, path: "" });
   return `
-    <p class="row"><button type="button" class="btn sub" id="back-items">項目にもどる</button></p>
+    ${crumbs(trail)}
     <h1>${esc(row.name)}</h1>
     <p class="meta">${esc(row.no)}・${esc(row.course)}</p>
-    ${notes()}
     <div class="card">
       <p class="meta">文書の種類：${esc(row.docTitle)}</p>
       <p class="meta">文書に書いてある改訂日：${esc(row.docRevised)}</p>
-      <p class="meta">確認日（見本）：${esc(row.checkedOn)}</p>
-      <p class="meta">掲載先は、見本のため各校のPDFではなく、<a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a>にそろえています。</p>
+      <p class="meta">確認日：${esc(row.checkedOn)}</p>
+      <p class="meta">掲載先：<a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a></p>
       <button type="button" class="btn" id="school-compare" ${full ? "disabled" : ""}>${selected ? "並べる対象から外す" : full ? "並べるのは3校までです" : "この学校を並べる"}</button>
     </div>
     ${body}
@@ -540,14 +549,11 @@ function renderSchool(state) {
 
 function renderCompare() {
   const rows = compareIds.map(schoolById);
+  const head = crumbs(trailHome().concat({ label: "並べる", path: "compare" }));
   if (!rows.length) {
     return `
-      <h1>横に並べる</h1>
-      ${notes()}
-      <div class="card">
-        <p>分布の学校で「並べる」を押すと、最大3校がここに出ます。値が違う項目を先に並べます。</p>
-        <button type="button" class="btn" id="compare-to-items">項目を選ぶ</button>
-      </div>
+      ${head}
+      <p class="row"><button type="button" class="btn" id="compare-to-items">項目を選ぶ</button></p>
     `;
   }
   const picked = `
@@ -561,15 +567,13 @@ function renderCompare() {
           </span>
         </div>
       `).join("")}
-      <p class="meta">${rows.length} / 3校。番号の小さい順ではなく、選んだ順です。</p>
+      <p class="meta">${rows.length} / 3</p>
     </div>
   `;
   if (rows.length < 2) {
     return `
-      <h1>横に並べる</h1>
-      ${notes()}
+      ${head}
       ${picked}
-      <div class="card"><p>もう1校選ぶと、値が違う項目を先に出します。</p></div>
     `;
   }
   const line = ITEMS.map((item) => {
@@ -590,34 +594,14 @@ function renderCompare() {
             </div>
           `).join("")}
         </div>
-        ${item.standard ? `<p class="standard">外の基準：${esc(item.standard)}</p>` : ""}
       </article>
     `).join("") || `<p class="meta">該当する項目はありません。</p>`}
   `;
   return `
-    <h1>横に並べる</h1>
-    <p class="lead">値が違う項目を先に、同じ項目を後に出します。</p>
-    ${notes()}
+    ${head}
     ${picked}
     ${block(line.filter((row) => row.differ), "値が違う項目")}
     ${block(line.filter((row) => !row.differ), "値が同じ項目")}
-  `;
-}
-
-function renderAbout() {
-  return `
-    <h1>このデータの見方</h1>
-    ${notes()}
-    <div class="card">
-      <h2>対象</h2>
-      <p>本番で比べるのは、千葉県の校則一覧に載っている県立高校です。このモックは全日制の見本8校だけです。</p>
-      <h2>載せていないもの</h2>
-      <p>校則の本文、学校の順位、点数、良い悪いの判定は出していません。外の基準は、出典を確認できた項目だけ、値の下に置いています。</p>
-      <h2>県の数字と見本の数字</h2>
-      <p>トップの54校・53校は、県議会の答弁です。分布の「n校 / 見本8校」は、この画面の見本だけの合計です。</p>
-      <h2>誤りがあったとき</h2>
-      <p>見本の値は実在の校則ではありません。本番では、元の校則と確認日を見て確かめます。掲載先の入口は <a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a> です。</p>
-    </div>
   `;
 }
 
@@ -629,23 +613,18 @@ function markCurrent(id, on) {
 
 function render() {
   const state = parseHash();
-  if (state.view === "dist") {
-    lastDist = "dist/" + state.itemId + (state.openValue ? "/" + encodeURIComponent(state.openValue) : "");
-  }
   const app = document.getElementById("app");
   const view = {
     home: renderHome,
     items: renderItems,
     dist: () => renderDist(state),
     school: () => renderSchool(state),
-    compare: renderCompare,
-    about: renderAbout
+    compare: renderCompare
   }[state.view];
   app.innerHTML = view();
   document.getElementById("compare-count").textContent = String(compareIds.length);
   markCurrent("go-items", state.view === "items" || state.view === "dist");
   markCurrent("go-compare", state.view === "compare");
-  markCurrent("go-about", state.view === "about");
   bind(state);
 }
 
@@ -659,8 +638,6 @@ function toggleCompare(id) {
 function bind(state) {
   const start = document.getElementById("start");
   if (start) start.addEventListener("click", () => go("items"));
-  const back = document.getElementById("back-items");
-  if (back) back.addEventListener("click", () => go(lastDist));
   const toItems = document.getElementById("compare-to-items");
   if (toItems) toItems.addEventListener("click", () => go("items"));
   const schoolCompare = document.getElementById("school-compare");
@@ -675,8 +652,16 @@ function bind(state) {
       go("dist/" + state.itemId + next);
     });
   });
+  document.querySelectorAll("[data-crumb]").forEach((button) => {
+    button.addEventListener("click", () => go(button.dataset.crumb));
+  });
   document.querySelectorAll("[data-open-school]").forEach((button) => {
-    button.addEventListener("click", () => go("school/" + button.dataset.openSchool));
+    button.addEventListener("click", () => {
+      schoolEntry = state.view === "compare"
+        ? { id: button.dataset.openSchool, kind: "compare" }
+        : { id: button.dataset.openSchool, kind: "dist", itemId: state.itemId, openValue: state.openValue || "" };
+      go("school/" + button.dataset.openSchool);
+    });
   });
   document.querySelectorAll("[data-toggle-compare]").forEach((button) => {
     button.addEventListener("click", () => toggleCompare(button.dataset.toggleCompare));
@@ -686,7 +671,6 @@ function bind(state) {
 document.getElementById("go-home").addEventListener("click", () => go(""));
 document.getElementById("go-items").addEventListener("click", () => go("items"));
 document.getElementById("go-compare").addEventListener("click", () => go("compare"));
-document.getElementById("go-about").addEventListener("click", () => go("about"));
 window.addEventListener("hashchange", render);
 
 ITEMS.forEach((item) => {
