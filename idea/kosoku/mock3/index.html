@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOSOKU（モック2）校則を、同じ項目で見比べる</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <button type="button" class="logo" id="go-home">KOSOKU</button>
+  <nav class="nav" aria-label="画面">
+    <button type="button" id="go-items">項目</button>
+    <button type="button" id="go-find">探す <span id="find-count">0</span></button>
+    <button type="button" id="go-compare">並べる <span id="compare-count">0</span></button>
+  </nav>
+</header>
+<div class="shell">
+  <main id="app" tabindex="-1"></main>
+  <aside id="compare-side" class="side" aria-label="並べる"></aside>
+</div>
+<p id="status" class="sr-only" role="status" aria-live="polite"></p>
+<script src="script.js"></script>
+</body>
+</html>
