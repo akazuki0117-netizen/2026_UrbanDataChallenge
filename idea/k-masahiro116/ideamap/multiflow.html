@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>マルチフローマインドマップ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <p class="eyebrow">k-masahiro116</p>
+      <h1>マルチフローマインドマップ</h1>
+      <nav class="screens" aria-label="画面">
+        <a href="index.html">アイデアマップ</a>
+        <a href="mindmap.html">マインドマップ</a>
+        <a href="bubblemap.html">ダブルバブル</a>
+        <a href="multiflow.html" aria-current="page">マルチフロー</a>
+      </nav>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="toolbar">
+      <button class="btn" type="button" id="fit">全体を表示</button>
+      <button class="btn" type="button" id="panel-toggle" aria-expanded="true">編集欄を隠す</button>
+      <button class="btn" type="button" id="undo">戻す</button>
+      <button class="btn" type="button" id="redo">やり直す</button>
+      <button class="btn" type="button" id="export">multiflow.js に保存</button>
+      <button class="btn" type="button" id="reset">ベースに戻す</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div id="viewport">
+      <div id="stage">
+        <svg id="links"></svg>
+        <div id="nodes"></div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <p class="path" id="path"></p>
+      <form id="editor">
+        <label class="field">
+          <span>ラベル</span>
+          <input id="field-label" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>メモ</span>
+          <textarea id="field-note" rows="5"></textarea>
+        </label>
+        <div class="actions">
+          <button class="btn" type="button" id="add-child">子を足す</button>
+          <button class="btn" type="button" id="add-sibling">隣を足す</button>
+          <button class="btn" type="button" id="fold">枝を閉じる</button>
+          <button class="btn" type="button" id="link-nodes">つなぐ</button>
+        </div>
+        <p class="link-note" id="link-note"></p>
+        <button class="btn danger" type="button" id="delete">このノードを削除</button>
+      </form>
+    </aside>
+  </div>
+
+  <div id="measure" aria-hidden="true"></div>
+
+  <script>
+    window.MAP_SCREEN = {
+      layout: "flow",
+      baseKey: "MULTIFLOW_BASE",
+      storageKey: "multiflow:k-masahiro116",
+      savePath: "/save-multiflow",
+      fileLabel: "multiflow.js",
+      comment: "// マルチフローマインドマップ。画面の「multiflow.js に保存」がこのファイルを上書きする。"
+    };
+  </script>
+  <script src="multiflow.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
