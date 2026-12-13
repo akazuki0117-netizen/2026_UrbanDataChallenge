@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>要件定義 — KOSOKU（校則の見える化）</title>
+<style>
+  :root {
+    --bg: #f3f6f8;
+    --card: #ffffff;
+    --ink: #1c2830;
+    --sub: #5c6b75;
+    --line: #d5dee6;
+    --main: #1d4e89;
+    --main-soft: #e7f0f8;
+    --gray-soft: #eef2f5;
+    --warn: #8a5a00;
+    --warn-soft: #fdf3dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12181d;
+      --card: #1c252c;
+      --ink: #e8eef3;
+      --sub: #a9b6c0;
+      --line: #31404a;
+      --main: #8eb7e8;
+      --main-soft: #243646;
+      --gray-soft: #243038;
+      --warn: #f0c46c;
+      --warn-soft: #3a3020;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+  }
+  header.top {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  header.top .wrap { padding-top: 28px; padding-bottom: 20px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .meta { color: var(--sub); font-size: .9rem; margin: 0; }
+  nav.toc { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
+  nav.toc a { color: var(--main); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  main .wrap { padding-top: 8px; padding-bottom: 60px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-top: 20px;
+  }
+  h2 {
+    font-size: 1.2rem;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  h2 .no { color: var(--main); font-variant-numeric: tabular-nums; }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 8px 0; }
+  ul { margin: 6px 0; padding-left: 1.3em; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--gray-soft); font-weight: 600; white-space: nowrap; }
+  td.id { font-weight: 700; color: var(--main); white-space: nowrap; }
+  .table-scroll { overflow-x: auto; }
+  .tag {
+    display: inline-block;
+    font-size: .78rem;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--main-soft);
+    color: var(--main);
+    margin-left: 4px;
+    white-space: nowrap;
+  }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .note { color: var(--sub); font-size: .9rem; }
+  .goal-main {
+    font-size: 1.05rem;
+    font-weight: 600;
+    padding: 10px 14px;
+    background: var(--main-soft);
+    border-radius: 8px;
+    margin: 0 0 10px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--gray-soft);
+    border-radius: 999px;
+    padding: 4px 14px;
+  }
+  /* 画面の流れ */
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+  }
+  .flow .col { display: flex; flex-direction: column; gap: 8px; }
+  .box {
+    border: 1.5px solid var(--main);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+    background: var(--card);
+    font-size: .92rem;
+  }
+  .box b { display: block; color: var(--main); font-size: .8rem; }
+  .arrow { color: var(--sub); font-size: 1.3rem; text-align: center; }
+  @media (max-width: 720px) {
+    .flow { grid-template-columns: 1fr; }
+    .arrow { transform: rotate(90deg); }
+    section { padding: 16px; }
+  }
+  /* 五角形 */
+  .pentagon-wrap { display: grid; grid-template-columns: 260px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 720px) { .pentagon-wrap { grid-template-columns: 1fr; } }
+  svg.pentagon { width: 100%; max-width: 260px; height: auto; }
+  svg.pentagon .grid { fill: none; stroke: var(--line); }
+  svg.pentagon .axis { stroke: var(--line); }
+  svg.pentagon text { fill: var(--ink); font-size: 12px; }
+  svg.pentagon .s1 { fill: var(--main); fill-opacity: .15; stroke: var(--main); stroke-width: 1.5; }
+  .open li { margin: 6px 0; }
+  .open li strong { color: var(--warn); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>要件定義 — KOSOKU（校則の見える化）</h1>
+    <p class="meta">たたき台 ／ 要件定義.txt から作成 ／ 対象：12/27 版</p>
+    <nav class="toc" aria-label="目次">
+      <a href="#goal">1. 目的</a>
+      <a href="#scope">2. スコープ</a>
+      <a href="#data">3. 使うデータ</a>
+      <a href="#users">4. 利用者</a>
+      <a href="#usecase">5. ユースケース</a>
+      <a href="#screens">6. 画面構成</a>
+      <a href="#features">7. 機能要件</a>
+      <a href="#pentagon">8. 比較の5指標</a>
+      <a href="#ideas">9. 追加機能案</a>
+      <a href="#open">10. 決めること</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<section id="goal">
+  <h2><span class="no">1</span>目的</h2>
+  <p class="goal-main">校則を見える化して、「知る」「比較する」ことを支援する。その先に、ブラック校則をなくすことをめざす。</p>
+  <ul>
+    <li>校則を見直す話し合いのために、自校と他校の値を同じ項目・同じ言葉で並べた資料を、校則の本文を読まずにそろえられるようにする</li>
+    <li>生徒や保護者が「県内の学校では、この値がどう分かれているか」を知り、見直しのきっかけにできるようにする</li>
+  </ul>
+</section>
+
+<section id="scope">
+  <h2><span class="no">2</span>スコープ</h2>
+  <table>
+    <tr><th>12/27 版</th><td>千葉県立高校（全日制のみ）</td></tr>
+    <tr><th>将来</th><td>全国対応を検討する。データ量と優先度を見て決める</td></tr>
+  </table>
+</section>
+
+<section id="data">
+  <h2><span class="no">3</span>使うデータ</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>データ</th><th>中身</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr><td>学校名</td><td>対象校の名前</td><td><span class="tag">使う</span></td></tr>
+      <tr><td>校則</td><td>千葉県立高校の校則（項目ごとの値）と更新日時</td><td><span class="tag">使う</span></td></tr>
+      <tr><td>口コミ</td><td>学校の口コミと更新日時</td><td><span class="tag warn">仮</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="users">
+  <h2><span class="no">4</span>利用者</h2>
+  <div class="chips">
+    <span class="chip">中学生</span>
+    <span class="chip">高校生</span>
+    <span class="chip">教員</span>
+    <span class="chip">保護者</span>
+    <span class="chip">教育委員会</span>
+  </div>
+</section>
+
+<section id="usecase">
+  <h2><span class="no">5</span>ユースケース</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>#</th><th>ユースケース</th><th>主に使う機能</th></tr></thead>
+    <tbody>
+      <tr><td class="id">U1</td><td>校則の全体像を知りたい <span class="tag">中心</span></td><td>F1 → F2 → F4</td></tr>
+      <tr><td class="id">U2</td><td>学校どうしを比べたい</td><td>F3 / F2 → F4 → F5</td></tr>
+      <tr><td class="id">U3</td><td>校則から学校の詳細を知りたい</td><td>F2 → F4</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">「主に使う機能」は、7章の入力と遷移から整理したもの。</p>
+</section>
+
+<section id="screens">
+  <h2><span class="no">6</span>画面構成</h2>
+  <div class="flow" role="img" aria-label="画面の流れ：校則の全体像から、校則から学校の検索または学校名の検索を経て、学校ごとの校則の詳細、学校どうしの比較へ進む">
+    <div class="col"><div class="box"><b>F1</b>校則の全体像</div></div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="box"><b>F2</b>校則から学校の検索</div>
+      <div class="box"><b>F3</b>学校名の検索</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col"><div class="box"><b>F4</b>学校ごとの校則の詳細</div></div>
+    <div class="arrow">→</div>
+    <div class="col"><div class="box"><b>F5</b>学校どうしの比較<br><span class="note">最大3校</span></div></div>
+  </div>
+  <h3>画面の中身</h3>
+  <ul>
+    <li><strong>校則の全体像</strong></li>
+    <li><strong>校則から学校の検索</strong>
+      <ul>
+        <li>校則の各項目</li>
+        <li>校則から学校へのリンク</li>
+      </ul>
+    </li>
+    <li><strong>学校名の検索</strong></li>
+    <li><strong>学校ごとの校則の詳細</strong></li>
+    <li><strong>学校どうしの比較</strong>
+      <ul><li>3校を五角形で比較する（5段階評価。8章）</li></ul>
+    </li>
+  </ul>
+</section>
+
+<section id="features">
+  <h2><span class="no">7</span>機能要件</h2>
+  <p><strong>前提：</strong>ここに挙げる機能要件は、<strong>学校名</strong>と<strong>校則</strong>（項目ごとの値と更新日時）のデータだけで実現できるものに限っている。口コミなど、ほかのデータを使う追加機能は現時点では考慮していない（追加機能の案は9章にまとめる）。</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>#</th><th>機能</th><th>入力</th><th>出力</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">F1</td><td>校則の全体像</td>
+        <td>—</td>
+        <td>カテゴリ別の割合、カテゴリ名、項目名</td>
+      </tr>
+      <tr>
+        <td class="id">F2</td><td>校則から学校の詳細</td>
+        <td>
+          <ul>
+            <li>項目（グループ見出しつきのプルダウンで1つ選ぶ）と値（複数選べる）</li>
+            <li>学校名（テキスト、絞り込み用）</li>
+          </ul>
+        </td>
+        <td>
+          <ul>
+            <li>選んだ条件をすべて満たす学校のリスト（県の一覧の番号順）</li>
+            <li>項目ごとの値の分布（帯グラフ。帯か凡例を押すと、その値の学校を出す）</li>
+          </ul>
+        </td>
+      </tr>
+      <tr>
+        <td class="id">F3</td><td>学校名の検索</td>
+        <td>学校名（テキスト）</td>
+        <td>学校のリスト</td>
+      </tr>
+      <tr>
+        <td class="id">F4</td><td>学校ごとの校則の詳細</td>
+        <td>学校名（F2・F3 などから遷移）</td>
+        <td>
+          <ul>
+            <li>その学校の校則（項目ごとの値）</li>
+            <li>項目ごとの、全校の中での値の割合<br><span class="note">例：靴下の色は「白指定」が 70%、「指定なし」が 30%</span></li>
+          </ul>
+        </td>
+      </tr>
+      <tr>
+        <td class="id">F5</td><td>学校どうしの比較</td>
+        <td>学校名（3校まで）</td>
+        <td>
+          <ul>
+            <li>2〜3校を五角形で比較（5段階評価）</li>
+            <li>5指標ごとの結果（項目と値）</li>
+            <li>値が違う項目を先に出し、ほかの学校と違う値に印をつける。値が同じ項目は畳んでおく</li>
+            <li>各値の根拠の場所（条・ページ）と、県内での割合</li>
+          </ul>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="pentagon">
+  <h2><span class="no">8</span>比較の5指標（F5）</h2>
+  <div class="pentagon-wrap">
+    <svg class="pentagon" viewBox="-130 -125 260 250" role="img" aria-label="五角形の軸：網羅性、明確さ、多数派、許容度、新しさ">
+      <!-- 目盛り（5段階） -->
+      <polygon class="grid" points="0,-90 85.6,-27.8 52.9,72.8 -52.9,72.8 -85.6,-27.8"/>
+      <polygon class="grid" points="0,-72 68.5,-22.2 42.3,58.2 -42.3,58.2 -68.5,-22.2"/>
+      <polygon class="grid" points="0,-54 51.4,-16.7 31.7,43.7 -31.7,43.7 -51.4,-16.7"/>
+      <polygon class="grid" points="0,-36 34.2,-11.1 21.2,29.1 -21.2,29.1 -34.2,-11.1"/>
+      <polygon class="grid" points="0,-18 17.1,-5.6 10.6,14.6 -10.6,14.6 -17.1,-5.6"/>
+      <line class="axis" x1="0" y1="0" x2="0" y2="-90"/>
+      <line class="axis" x1="0" y1="0" x2="85.6" y2="-27.8"/>
+      <line class="axis" x1="0" y1="0" x2="52.9" y2="72.8"/>
+      <line class="axis" x1="0" y1="0" x2="-52.9" y2="72.8"/>
+      <line class="axis" x1="0" y1="0" x2="-85.6" y2="-27.8"/>
+      <!-- 見本の1校 -->
+      <polygon class="s1" points="0,-72 51.4,-16.7 42.3,58.2 -31.7,43.7 -68.5,-22.2"/>
+      <text x="0" y="-100" text-anchor="middle">網羅性</text>
+      <text x="92" y="-30" text-anchor="start">明確さ</text>
+      <text x="58" y="92" text-anchor="middle">多数派</text>
+      <text x="-58" y="92" text-anchor="middle">許容度</text>
+      <text x="-92" y="-30" text-anchor="end">新しさ</text>
+    </svg>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>指標</th><th>見ること</th></tr></thead>
+      <tbody>
+        <tr><td>網羅性</td><td>校則が網羅されているか。暗黙の了解になっていないか</td></tr>
+        <tr><td>明確さ</td><td>校則が明確か（1対1で結びつく対応があるもの）。比較する学校と同じ校則で、明確さを比べる</td></tr>
+        <tr><td>多数派</td><td>よくあるタイプの学校か</td></tr>
+        <tr><td>許容度</td><td>制約が少ない学校か、多い学校か</td></tr>
+        <tr><td>新しさ</td><td>校則の見直しがされているか</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <p class="note">図は軸の並びを示す見本で、値は実在の学校のものではない。各指標は5段階で評価する。</p>
+</section>
+
+<section id="ideas">
+  <h2><span class="no">9</span>追加機能案</h2>
+  <p class="note">7章の機能要件には含めない、今後の検討用の案。</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>#</th><th>案</th><th>中身</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">A1</td><td>トップ画面のトピックス</td>
+        <td>
+          <ul>
+            <li>校則データを分析して得られた面白い情報を、トピックスとしてトップ画面に載せる</li>
+            <li>校則の見える化に興味を持ってもらう入口にする</li>
+          </ul>
+          <span class="note">例：「靴下の色を指定している学校は全体の◯%」のような、全校を集計して初めてわかる事実</span>
+          <p class="note">mock3 のトップで次の3つを試作している（どれも校則のデータだけで出せる）。</p>
+          <ul>
+            <li><strong>ここにしかない校則</strong>：その値の学校が1校だけの項目と学校を、1つずつ切り替えて見せる</li>
+            <li><strong>最近の改定</strong>：校則の文書の改定日が新しい3校と、改定日を書いていない学校の数</li>
+            <li><strong>校内での政治活動</strong>：禁止・届出・書いていない、の学校数（AI で判定した暫定値）</li>
+          </ul>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="open">
+  <h2><span class="no">10</span>決めること</h2>
+  <ul class="open">
+    <li><strong>口コミ</strong>：12/27 版に入れるか。入れるなら、投稿を誰がどう管理するか（ユーザ認証、削除の対応）</li>
+    <li><strong>教育委員会</strong>：どのユースケースで何をするか。対応がなければ利用者から外す</li>
+    <li><strong>5指標の段階の決め方</strong>：各指標を1〜5段階にする基準。点数や順位に見えない出し方にする。mock3 の計算案は README の「5つの指標（横並びの5角形）」にある</li>
+    <li><strong>F2 の入力</strong>：mock3 では項目をプルダウンで選び、値を押す形にした。校則のテキストで探す入口も足すか</li>
+    <li><strong>外の基準</strong>：mock3 は、生徒指導提要や県議会での答弁などの基準を、値のとなりに出典つきで出している。7章の前提（学校名と校則のデータだけ）の外なので、機能要件に入れるか、9章の追加機能案に回すか</li>
+    <li><strong>優先度</strong>：F1〜F5 のうち、12/27 までに必ず入れるもの</li>
+  </ul>
+</section>
+
+</div>
+</main>
+</body>
+</html>

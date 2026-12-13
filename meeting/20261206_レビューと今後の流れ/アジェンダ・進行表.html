@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDC2026 レビューと今後の流れ アジェンダ・進行表（12/6 夜）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1d232b; --sub:#5b6570; --line:#e1e5ea; --soft:#f1f4f7;
+  --accent:#2c5d9f; --accent-soft:#e3ecf8; --goal:#2f7d6d; --goal-soft:#e1f1ec;
+  --warn:#b5651d; --warn-soft:#fbeedf; --star:#c0392b; --good:#2f7d6d; --bad:#b23a3a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13171c; --card:#1b2128; --ink:#e7ebef; --sub:#9aa5b1; --line:#2c343d; --soft:#222a32;
+    --accent:#7aa8e6; --accent-soft:#1b2a3d; --goal:#5cc0a8; --goal-soft:#1b332e;
+    --warn:#e7a465; --warn-soft:#3a2b1d; --star:#f08a7e; --good:#5cc0a8; --bad:#f08a7e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13171c; --card:#1b2128; --ink:#e7ebef; --sub:#9aa5b1; --line:#2c343d; --soft:#222a32;
+  --accent:#7aa8e6; --accent-soft:#1b2a3d; --goal:#5cc0a8; --goal-soft:#1b332e;
+  --warn:#e7a465; --warn-soft:#3a2b1d; --star:#f08a7e; --good:#5cc0a8; --bad:#f08a7e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;font-size:15px;line-height:1.7}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:26px;margin:0 0 4px;line-height:1.4}
+h2{font-size:19px;margin:34px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:6px 0}
+a{color:var(--accent)}
+code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px;word-break:break-all}
+.meta{color:var(--sub);margin:0 0 14px}
+.meta b{color:var(--ink)}
+.goal{background:var(--goal-soft);border-left:5px solid var(--goal);border-radius:10px;padding:12px 16px;margin:14px 0}
+.goal b{color:var(--goal)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;break-inside:avoid}
+.muted{color:var(--sub);font-size:13px}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:0 9px;margin-left:6px;background:var(--accent-soft);color:var(--accent);vertical-align:middle}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.good{background:var(--goal-soft);color:var(--good)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700;white-space:nowrap}
+.tblwrap{overflow-x:auto;border-radius:10px}
+
+/* タイムライン */
+.tl{display:grid;gap:10px}
+.slot{display:grid;grid-template-columns:120px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;break-inside:avoid}
+.slot.star{border:2px solid var(--star)}
+.tl>.slot,.slot>div{min-width:0}
+.time{font-weight:700;font-size:15px}
+.time small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+.slot h3{margin:0 0 4px;font-size:16px}
+.slot .star-mark{color:var(--star);margin-right:4px}
+.decide{color:var(--accent);font-weight:700}
+.slot ul{margin:4px 0 0;padding-left:1.2em}
+.slot li{margin:2px 0}
+
+/* アイデアのカード */
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;break-inside:avoid;display:flex;flex-direction:column;gap:6px}
+.idea .no{font-size:12px;color:var(--sub)}
+.idea h3{margin:0;font-size:16px}
+.idea .who{font-size:12px;color:var(--sub)}
+.core{background:var(--accent-soft);border-radius:8px;padding:6px 10px;font-weight:700;color:var(--accent)}
+.idea dl{margin:0;display:grid;grid-template-columns:5em 1fr;gap:4px 8px;font-size:13.5px}
+.idea dt{color:var(--sub);font-weight:700}
+.idea dd{margin:0}
+.fit{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.ideas .idea dl{grid-template-columns:1fr;gap:0}
+.ideas .idea dd{margin:0 0 6px}
+.fit .p{color:var(--good)} .fit .m{color:var(--bad)}
+
+/* 判定シート */
+.sheet input[type=text],.sheet textarea,.sheet select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+.sheet textarea{min-height:52px;resize:vertical}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer}
+button.sub{background:transparent;color:var(--accent)}
+button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
+#copybox{display:none;width:100%;min-height:160px;font-family:monospace;font-size:12px;margin-top:8px}
+.saved{font-size:12px;color:var(--sub)}
+
+@media (max-width:600px){
+  .slot{grid-template-columns:1fr;gap:4px}
+  .idea dl{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff} .btns,#copybox{display:none}
+  .slot,.card,.idea{break-inside:avoid}
+}
+</style>
+<style>
+.cluster{display:inline-block;font-size:12px;border-radius:999px;padding:0 9px;margin:2px 4px 2px 0;background:var(--goal-soft);color:var(--goal)}
+.ideas .idea .tags{display:flex;flex-wrap:wrap;gap:4px}
+.mini{font-size:13px}
+.mini td,.mini th{padding:5px 7px}
+</style>
+</head>
+<body>
+<main>
+<h1>UDC2026 レビューと今後の流れ アジェンダ・進行表</h1>
+<p class="meta"><b>2026/12/6（日）20:00〜21:00</b> Google Meet ／ 60分 ／ 対象：チーム cocatrix ／ 進行：akazuki0117-netizen ／ 決め方：たたき台に反対がなければ決定</p>
+
+<div class="goal">
+  <p><b>今日のゴール</b></p>
+  <p>① 校則データの<b>整備の状況と、分かってきたこと</b>を全員で共有する。<br>
+  ② 12/13 のアイデア出しに向けて、<b>使えるデータ・ターゲット・テーマ・守ること</b>を整理しておく（今日はアイデアを決めない）。<br>
+  ③ ここからの<b>進め方</b>をそろえ、④ <b>各自の宿題</b>を決める。<br>
+  あわせて、kentakodama99 の指摘8つ（K1〜K8。<b>アプリの案への指摘</b>）に、② と ③ で答える。データ整備に通じるところは ① で触れる。</p>
+</div>
+
+<h2>前提（会議の前に目を通しておく）</h2>
+<div class="card"><ul>
+  <li>全体の流れ（原点・意義・切り離すこと・日程）：<a href="全体の流れ.md">全体の流れ.md</a></li>
+  <li>データの定義：<a href="../../analysis/成果物/校則データ項目定義書.md">校則データ項目定義書</a>（3章が項目、4章が外の基準との対応表、6章が人の確認の進め方）</li>
+  <li>照らし合わせの結果：<a href="../../analysis/kazy/ファクトチェック_全項目.md">ファクトチェック_全項目</a>、<a href="../../analysis/kazy/ファクトチェック_地毛証明.md">ファクトチェック_地毛証明</a></li>
+  <li>UDC の背景と過去の受賞：<a href="../../analysis/kazy/UDCの背景とデータ部門.md">UDCの背景とデータ部門</a></li>
+  <li>守ること：<a href="../../docs/アイデア方針と選定基準.md">アイデア方針と選定基準</a></li>
+</ul></div>
+
+<h2>進行（60分）</h2>
+<div class="tl">
+  <div class="slot">
+    <div class="time">0:00〜0:03<small>3分</small></div>
+    <div><h3>0. 今日のゴールと決め方</h3>
+      <p>4つの議題の順に進める。決まらないものは担当と期限を決めて持ち越す。</p></div>
+  </div>
+
+  <div class="slot star">
+    <div class="time">0:03〜0:20<small>17分</small></div>
+    <div><h3><span class="star-mark">★</span>① データ整備およびデータ分析結果の共有</h3>
+      <p class="decide">決めること：なし（共有）</p>
+      <ul>
+        <li><b>原点（3分）</b>：県は全県立高校の校則を公開している（2023年6月の教育長答弁）。2024年2月に点検・見直しを通知。でも<b>学校ごとの PDF で、比べられない・使えない</b>。これを同じ項目・同じ値のデータにする</li>
+        <li><b>整備の状況（7分）</b>：成果物とパスは下の「分析班の成果物とパス」。121校・136課程、24項目。tmzwx4a-hub のたたき台を集約し、定義書・作業表・JSON まで置いた。12/6 に全項目を公開文書と照らし、<b>根拠ページ 1,190 → 1,679、空のセル 494 → 153、要確認 115セル</b>。検証 ERROR 0。残りは人の確認（12/10 に v1.0）</li>
+        <li><b>分かってきたこと（7分）</b>：下の「下書きの数」。全日制で文書を全部読めた 111校。<b>12/10 の確認で変わる暫定の数</b></li>
+        <li><b>指摘のうちデータにも通じるところ（2分）</b>：良し悪しはチームで決めず、外の基準と並べる（K6）。「書いていない」「制限なし」「確かめられない」を分ける（K3）。県の数字・答弁は会議録の原文で確かめた（K3・K4）</li>
+      </ul>
+      <div class="tblwrap" style="margin-top:6px"><table>
+        <thead><tr><th>項目</th><th>下書きの数（全日制 111校、暫定）</th></tr></thead>
+        <tbody>
+          <tr><td>決まりの理由</td><td>あり 59、一部 44、書いていない 5</td></tr>
+          <tr><td>見直しの手続き</td><td>あり 83、書いていない 26</td></tr>
+          <tr><td>見直しに生徒が関わる／保護者が関わる</td><td>あり 80／67、書いていない 29／42</td></tr>
+          <tr><td>髪型の決まり</td><td>あいまい 48、あり 42、書いていない 21</td></tr>
+          <tr><td>スマホ</td><td>書いていない 53、一部可 38、禁止 16</td></tr>
+          <tr><td>アルバイト／バイク</td><td>許可制 65・届出制 40／禁止 69・許可制 28</td></tr>
+          <tr><td>制服を性別によらず選べる</td><td>書いていない 78、選べない 20、選べる 7</td></tr>
+          <tr><td>男女で分けた決まり</td><td>あり 11</td></tr>
+          <tr><td>地毛証明</td><td>公開規程で求める記述 0（県の答弁では 2024年度に 53校が求め、規程に明記 14校）</td></tr>
+        </tbody></table></div>
+      <p class="muted">「書いていない」が多い項目（スマホ・制服・保護者の関わり）は、決まりが無いのか、別の文書にあるのかを区別できない。数字は 12/10 の確定値に置き換えてから外に出す。</p></div>
+  </div>
+
+  <div class="slot star">
+    <div class="time">0:20〜0:40<small>20分</small></div>
+    <div><h3><span class="star-mark">★</span>② アイデア考案に向けた情報整理</h3>
+      <p class="decide">決めること：K1〜K6 の判定、12/13 に持ってくるもの（お題を選んで1〜3案）</p>
+      <ul>
+        <li><b>お題の説明（8分）</b>：下の4つ。どれも「テーマ／千葉県の困りごと／使用するデータ／ターゲット」で書いた。今日はアイデアを決めない</li>
+        <li><b>質問・お題の追加（3分）</b>：ほかに入れたいお題があれば足す</li>
+        <li><b>アプリの案への指摘 K1〜K6（9分）</b>：目的と使う人、裏づけの数字の使い方、ブラック校則の定義。アイデアを考えるときの前提になるので、ここで答える（判定シート）</li>
+      </ul>
+      <div class="ideas" style="margin-top:10px">
+      <div class="idea">
+        <div class="no">お題 A</div>
+        <h3>校則の見直しに、生徒が関われるようにする</h3>
+        <dl>
+          <dt>テーマ</dt><dd>校則の最適化（見直し）</dd>
+          <dt>千葉県の困りごと（教育）</dt><dd>県教委は2024年2月に全校へ見直しを通知し、「全校で点検した」と答弁（2025年6月）。でも何を見直したか、生徒が関われるかはPDFを読まないと分からない。下書きで「見直しに生徒が関わる」80校、書いていない29校</dd>
+          <dt>使用するデータ</dt><dd>校則データ（見直しの手続き・生徒/保護者の関わり・理由・改訂日）、外の基準との対応表</dd>
+          <dt>ターゲット</dt><dd>高校生（生徒会）、教員</dd>
+        </dl>
+        <div class="core">生徒会が、自分の学校の校則をほかの学校や国の基準と比べて、見直しを提案できるには？</div>
+      </div>
+      <div class="idea">
+        <div class="no">お題 B</div>
+        <h3>入学前に、学校の生活のルールを比べられるようにする</h3>
+        <dl>
+          <dt>テーマ</dt><dd>高校選び</dd>
+          <dt>千葉県の困りごと（教育）</dt><dd>文科省は2025年7月、入学前から校則の内容と理由を知れるよう求めた。千葉は全校公開だがPDFで比べられない。令和8年度入試で176学科のうち86学科（49%）が定員割れ</dd>
+          <dt>使用するデータ</dt><dd>校則データ（頭髪・スマホ・アルバイト・バイク・制服）、学校の基本データ（121校・21表）、学校コード</dd>
+          <dt>ターゲット</dt><dd>中学生・保護者</dd>
+        </dl>
+        <div class="core">中学生が、偏差値以外の「毎日の過ごしやすさ」で学校を比べるには？（校則が定員割れの原因とは言わない）</div>
+      </div>
+      <div class="idea">
+        <div class="no">お題 C</div>
+        <h3>公開された校則に書いていないルールを見えるようにする</h3>
+        <dl>
+          <dt>テーマ</dt><dd>透明性</dd>
+          <dt>千葉県の困りごと（教育）</dt><dd>2024年度に地毛証明書を求めた学校は53校、規程に書いていたのは14校（県の答弁）。今の公開規程に求める記述は見つからない。スマホの決まりを書いていない学校も53校（下書き）</dd>
+          <dt>使用するデータ</dt><dd>校則データの「書いていない」と根拠ページ、県議会の会議録の数字</dd>
+          <dt>ターゲット</dt><dd>中学生・保護者（入学前）、高校生（在学中）</dd>
+        </dl>
+        <div class="core">書いていないルールを、入学前に学校へ確かめやすくするには？</div>
+      </div>
+      <div class="idea">
+        <div class="no">お題 D</div>
+        <h3>性別や生まれつきの髪で分けない校則に近づける</h3>
+        <dl>
+          <dt>テーマ</dt><dd>多様性（制服・頭髪）</dd>
+          <dt>千葉県の困りごと（教育）</dt><dd>県教委の通知は、合理的な理由なく男女で分けていないかの見直しを求めた。下書きで男女で分けた決まり11校、制服を性別によらず選べる7校（選べない20、書いていない78）。若者の72.9%が「性別ごとの制服」は見直すべき</dd>
+          <dt>使用するデータ</dt><dd>校則データ（制服の選択・男女で分けた決まり・頭髪・地毛証明）、外の基準との対応表</dd>
+          <dt>ターゲット</dt><dd>中学生・高校生と保護者、教員</dd>
+        </dl>
+        <div class="core">制服や髪の決まりで困りそうな生徒が、入学前に安心して学校を選べるには？</div>
+      </div>
+      </div>
+      <p class="muted">数字の「下書き」は 12/10 の人の確認の前の暫定（全日制 111校）。守ること：アイデア方針の必須1〜10、UDC の審査（実用度・完成度・挑戦度）。お題と書き方の型は <a href="アイデアのお題.md">アイデアのお題.md（このフォルダ）</a>。</p></div>
+  </div>
+  <div class="slot star">
+    <div class="time">0:40〜0:53<small>13分</small></div>
+    <div><h3><span class="star-mark">★</span>③ 今後の進め方</h3>
+      <p class="decide">決めること：F1〜F4（判定シート）、K7・K8 の判定</p>
+      <ul>
+        <li><b>応募の形</b>：校則データを<b>データ部門で単体</b>、アプリは<b>別の作品</b>。2作品を出せるかは事務局に問い合わせる（だめなら1作品にまとめる）</li>
+        <li><b>順番</b>：A データ整備（〜12/10 v1.0）→ B アイデア出し＋モック（12/13〜17。機能・UI・UX を詰める）→ C バックエンドの要件定義（モックから逆算、〜12/20）→ 実装（12/21〜26）→ 12/27 本応募</li>
+        <li><b>切り離すこと</b>：校則が高校選びに最適か（定員割れなどを物差しに）を評価する分析は、論文の規模なので今回はやらない</li>
+        <li><b>K7・K8</b>：要件 → 機能 → システムの順に直す。決めた理由は人ではなく文章で残す</li>
+      </ul></div>
+  </div>
+
+  <div class="slot">
+    <div class="time">0:53〜1:00<small>7分</small></div>
+    <div><h3>④ 各自宿題事項</h3>
+      <p>下の判定シートの「宿題」のたたき台を読み上げ、担当と期限を確かめる。次回は 12/13（アイデア出し）。議事録の担当。</p></div>
+  </div>
+</div>
+
+<h2>分析班の成果物とパス</h2>
+<div class="card">
+  <p class="muted">リポジトリの直下からのパス。同じ表を <a href="分析班の成果物.md">分析班の成果物.md</a>（このフォルダ）にも置いた。校則の本文・PDF は置かない（値・学校番号・根拠のページだけ）。</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>成果物</th><th>パス</th><th>状態</th></tr></thead>
+    <tbody>
+          <tr><td>データの定義書（24項目・値の意味・判定の例・人の確認の進め方）</td><td><code>analysis/成果物/校則データ項目定義書.md</code></td><td class="muted">たたき台（12/6 に4回目の見直し）</td></tr>
+          <tr><td>作業表（136課程×24項目。AI の下書き・根拠ページ・要確認の印）</td><td><code>analysis/dataset/processed/chiba/kousoku_items.csv</code></td><td class="muted">12/6。人の確認はここから分けたファイルで</td></tr>
+          <tr><td>担当ごとの作業ファイル</td><td><code>analysis/成果物/work/kousoku_items_&lt;担当&gt;.csv</code></td><td class="muted">12/8 に分ける</td></tr>
+          <tr><td>3人の試行</td><td><code>analysis/成果物/trial/</code></td><td class="muted">12/7〜8</td></tr>
+          <tr><td>学校の一覧（主キー：学校番号・課程・学校コード）</td><td><code>analysis/成果物/data/kousoku_schools.csv</code></td><td class="muted">136行</td></tr>
+          <tr><td>列と値の一覧（機械で読める定義）</td><td><code>analysis/成果物/data/kousoku_items_schema.csv</code></td><td class="muted"></td></tr>
+          <tr><td>項目と外の基準の対応表</td><td><code>analysis/成果物/data/criteria_mapping.csv</code></td><td class="muted">要確認が5行</td></tr>
+          <tr><td>データの説明（版・値の読み方）</td><td><code>analysis/成果物/data/README.md</code></td><td class="muted"></td></tr>
+          <tr><td>出典と利用規約</td><td><code>analysis/成果物/出典と利用規約.md</code></td><td class="muted">データの利用条件は未決</td></tr>
+          <tr><td>整備済みのデータ v1.0</td><td><code>analysis/成果物/data/kousoku_items.csv・kousoku.json</code></td><td class="muted">12/10 に置く</td></tr>
+          <tr><td>分析レポート（定義・透明性と手続きの数字・県議会の流れ）</td><td><code>analysis/成果物/report/校則データの分析レポート.md</code></td><td class="muted">数字は古い下書きのもの。12/10 の確定値で直す</td></tr>
+          <tr><td>全項目のファクトチェック</td><td><code>analysis/kazy/ファクトチェック_全項目.md</code></td><td class="muted">12/6</td></tr>
+          <tr><td>地毛証明のファクトチェック</td><td><code>analysis/kazy/ファクトチェック_地毛証明.md</code></td><td class="muted">12/6</td></tr>
+          <tr><td>千葉県の教育の地域課題と校則（定員割れ・中退・国の動き）</td><td><code>analysis/kazy/千葉県_教育の地域課題と校則.md</code></td><td class="muted"></td></tr>
+          <tr><td>tmzwx4a-hub のたたき台（構造化・試作ページ）</td><td><code>analysis/tmzwx4a-hub/chiba-kousoku/</code></td><td class="muted"></td></tr>
+          <tr><td>学校の基本データ（121校・21表）</td><td><code>analysis/dataset/chiba-high-schools-data/</code></td><td class="muted">Maci-as</td></tr>
+          <tr><td>作業のスクリプト（分ける・まとめる・検証・JSON にする）</td><td><code>analysis/src/process/</code></td><td class="muted">chiba_kousoku_work.py・chiba_kousoku_validate.py・chiba_kousoku_to_json.py など</td></tr>
+    </tbody></table></div>
+</div>
+
+<h2>判定シート</h2>
+<div class="card sheet">
+  <p class="muted">入力するとこのブラウザに自動で保存されます。「議事録用にコピー」で Markdown の表になります。<span class="saved" id="saved"></span></p>
+  <h3>kentakodama99 の指摘（アプリの案への指摘）</h3>
+  <div class="tblwrap"><table id="kTable"><thead><tr><th>指摘</th><th>何について言ったか</th><th>アプリでの答え（案）</th><th>データ整備にも通じること</th><th>判定</th><th>残ること・次の手</th></tr></thead><tbody></tbody></table></div>
+  <h3>決めること</h3>
+  <div class="tblwrap"><table id="decTable"><thead><tr><th>決めること</th><th>たたき台</th><th>結論</th><th>理由・条件</th><th>担当・期限</th></tr></thead><tbody></tbody></table></div>
+  <h3>各自の宿題</h3>
+  <div class="tblwrap"><table id="hwTable"><thead><tr><th>担当</th><th>宿題（たたき台）</th><th>期限</th><th>確定・メモ</th></tr></thead><tbody></tbody></table></div>
+  <h3>今日の結論（ひとこと）</h3>
+  <textarea data-k="summary" placeholder="例：データは 12/10 に v1.0。12/13 は各自アイデアを持ち寄り、ターゲットとテーマを決める"></textarea>
+  <p style="margin-top:8px">記入者：<input type="text" data-k="writer" style="max-width:240px"></p>
+  <div class="btns"><button id="copy">議事録用にコピー</button><button id="dl" class="sub">ファイルに保存（.md）</button><button id="clear" class="danger">入力を消す</button></div>
+  <textarea id="copybox" readonly></textarea>
+</div>
+
+<h2>事前に用意するもの</h2>
+<div class="card"><ul>
+  <li>画面共有：<code>全体の流れ.md</code>（このフォルダ）、作業表 <code>analysis/dataset/processed/chiba/kousoku_items.csv</code>（要確認の印の例を1行見せる）</li>
+  <li>kentakodama99 の指摘（12/2 の LINE）を手元に</li>
+  <li>Google Meet の録画・文字起こしをオンにする。議事録はこのフォルダの <code>README.md</code> に書く（public なので実名・個人の事情は書かない）</li>
+</ul></div>
+
+</main>
+<script>
+(() => {
+  "use strict";
+  const KEY = "udc-review-20261206-night-v2";
+  const K = [
+      [
+          "K1 目的が学校目線に見える",
+          "アプリ案の目的「ブラック校則を見直すきっかけを作る」が、学校を直す側の目線になっている",
+          "目的は使う人の側から書く。例：中学生が入学前に生活のルールを比べられる／生徒会が見直しを提案できる。お題ごとに困りごととターゲットを書いた",
+          "データの目的は「校則を誰でも使える形で出す」。県が校則を公開した目的（進路を選ぶ情報にもなる）の延長"
+      ],
+      [
+          "K2 使う人「絞らない」は目的とずれる",
+          "アプリ案で「ターゲットは絞らない」とした。それでは誰のための目的か分からない",
+          "アプリは使う人を1つに絞る。12/13 に「誰が・何のために・どの場面で」を1行で言えるようにする",
+          "データは誰でも使える形のまま（データ部門）。使う人を絞るのはアプリだけ"
+      ],
+      [
+          "K3 黒染め 105校→54校は「悪い」という意味か",
+          "裏づけに「黒染め指導は 105校→54校に減ったが、まだ残っている」と書いた。黒染め指導が悪いと言いたいのか",
+          "指導の良し悪しは言わない。使うなら「実際の指導が、公開された規程に書かれていない」という透明性の事実として（2024年度に地毛証明書を求めた 53校、規程に書いていたのは 14校）。お題 C",
+          "「書いていない」「制限なし」「確かめられない」を分けて値にした。県の数字は会議録の原文で確かめた"
+      ],
+      [
+          "K4 教育長の答弁はチェリーピッキングでは",
+          "裏づけに教育長の答弁を1つだけ挙げた。前後の流れが無いと、都合のよい所だけ切り取ったように見える",
+          "答弁を1つ切り取らず、流れで示す：生徒指導提要の改訂（2022/12）→ 校則公開の答弁（2023/6）→ 県教委の見直し通知（2024/2）→ 全校で点検の答弁（2025/6）→ 文科省の通知（2025/7）",
+          "同じ流れを 全体の流れ.md 1章に、原文を確かめて置いた"
+      ],
+      [
+          "K5 若者の7〜8割は何を裏づけたいのか",
+          "裏づけに「若者の7〜8割が、髪型や靴下の色などの校則を見直すべきと答えた（日本財団 18歳意識調査、2024年3月）」と書いた。ほかの裏づけは学校や県の話なのに、ここだけ若者の意見で、何を示したいのか分からない",
+          "この数字は「校則が悪い」証拠ではなく、「若者がどの決まりに関心があるか」を示すもの。課題の裏づけには使わない。使うなら、生徒向けのアプリで関心の高い項目から見せる理由として（髪型の指定 80.2%、靴下 76.8%、性別ごとの制服 72.9%）",
+          "データの項目（髪型・靴下・制服など）を選ぶときの参考にした"
+      ],
+      [
+          "K6 ブラック校則の定義は何か",
+          "アプリ案で「ブラック校則」と言っているが、何を指すのか（髪の色だけか）決めていない",
+          "アプリでも学校を「ブラック」と判定しない。外の基準（生徒指導提要・県教委の通知・文科省の通知）と並べて見せ、判断は使う人にまかせる",
+          "定義書 4章に、項目と外の基準の対応表を置いた。「要確認」の行は使わない"
+      ],
+      [
+          "K7 バックエンドがなくなったのはなぜか",
+          "役割分担からバックエンドが消えた。要件 → 機能 → システムの順に決めるはずが、逆になっている",
+          "順番を直す：アイデア → モックで機能を決める → そこから逆算してバックエンドの要件定義（〜12/20）。前に決めた「API なし」も、そこで決め直す",
+          "データは 12/10 に CSV・JSON で出すので、API が要るかはアプリ側で決められる"
+      ],
+      [
+          "K8 「経験者と相談して決めた」は理由にならない",
+          "課題とデータを固定した理由を「ハッカソン経験者と相談して決めた」と説明した。人は理由にならない",
+          "決めたことは理由を文章で残す（アイデア方針の更新履歴）。課題とデータを固定した理由：公開済みの校則が全校分あり期間内に作れる、重点分野（教育・政治）、データ部門の定義（既存データの加工）に当てはまる",
+          "同じ理由でデータ部門に出す"
+      ]
+  ];
+  const DECISIONS = [
+    ["F1 応募の形", "データ部門（校則データ単体）＋アプリ（別の作品）。2作品が出せなければ1作品にまとめる（事務局の返事しだい）"],
+    ["F2 進め方の順番", "A データ整備（12/10 v1.0）→ B アイデア＋モック（12/13〜17）→ C バックエンドの要件定義（〜12/20）→ 実装（12/21〜26）"],
+    ["F3 分析班の分担", "tmzwx4a-hub：全日制 001〜068、Maci-as：全日制 069〜121＋定時制・通信制、akazuki0117-netizen：集約・精査"],
+    ["F4 データの利用条件（ライセンス）", "12/10 までに決める（出典の利用規約と合わせる）"],
+    ["F5 次回", "12/13（アイデア出し）。時間はこの場で"]
+  ];
+  const HW = [["分析班（akazuki0117-netizen・tmzwx4a-hub・Maci-as）", "12/7〜8：3人の試行。同じ3校を互いに見ずに判定して、一致を見る（analysis/成果物/trial/）\n12/8：担当ごとの作業ファイルに分ける（akazuki0117-netizen。analysis/成果物/work/kousoku_items_<担当>.csv）\n12/9〜10：人の確認\n　・tmzwx4a-hub：全日制 001〜068（66行・要確認 49セル。010・055・030・068 を含む）\n　・Maci-as：全日制 069〜121 と定時制・通信制（70行・要確認 66セル。069・087・100 を含む）\n　・順番：要確認のセル → 空けた項目 → evidence のページで見比べ → worker・review_result → 検証 ERROR 0\n12/10：まとめて v1.0（analysis/成果物/data/kousoku_items.csv・kousoku.json）、データの利用条件、お題の数字を確定値に（akazuki0117-netizen）", "12/10"], ["akazuki0117-netizen（マネジメント）", "事務局に「1つのエントリーで2作品を出せるか」を問い合わせる", "12/8"], ["k-masahiro116・yk2b0yuka-blip", "お題を選んでアイデアを1〜3案（アイデアのお題.md（このフォルダ） の書き方で）。デザインのルール", "12/13"], ["kentakodama99", "お題を選んでアイデアを1〜3案（同じ書き方で）。今日の回答で残った指摘の確認", "12/13"], ["全員", "お題を選んで 12/13 にアイデアを持ち寄る（idea/<ユーザー名>/ に1案＝1フォルダ。必須1〜10を自分で確かめておく）", "12/13"]];
+  const JUDGE = ["", "納得", "条件つきで納得", "持ち越し"];
+  const CONC = ["", "決定", "条件つきで決定", "持ち越し"];
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); document.getElementById("saved").textContent = "（保存しました）"; } catch (e) {} };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sel = (k, opts) => `<select data-k="${k}">${opts.map(o => `<option${store[k] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  const txt = k => `<textarea data-k="${k}">${esc(store[k] || "")}</textarea>`;
+  document.querySelector("#kTable tbody").innerHTML = K.map((r, i) => `<tr><td><b>${esc(r[0])}</b></td><td class="muted">${esc(r[1])}</td><td>${esc(r[2])}</td><td class="muted">${esc(r[3])}</td><td>${sel("k" + i + "j", JUDGE)}</td><td>${txt("k" + i + "n")}</td></tr>`).join("");
+  document.querySelector("#decTable tbody").innerHTML = DECISIONS.map((d, i) => `<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td><td>${sel("d" + i + "c", CONC)}${txt("d" + i + "t")}</td><td>${txt("d" + i + "r")}</td><td>${txt("d" + i + "w")}</td></tr>`).join("");
+  document.querySelector("#hwTable tbody").innerHTML = HW.map((h, i) => `<tr><td><b>${esc(h[0])}</b></td><td>${esc(h[1]).split(String.fromCharCode(10)).join("<br>")}</td><td>${esc(h[2])}</td><td>${txt("h" + i)}</td></tr>`).join("");
+  document.querySelectorAll("[data-k]").forEach(el => {
+    const k = el.dataset.k;
+    if (el.tagName !== "SELECT" && store[k] != null) el.value = store[k];
+    el.addEventListener("input", () => { store[k] = el.value; save(); });
+    el.addEventListener("change", () => { store[k] = el.value; save(); });
+  });
+  const cell = s => String(s || "").replace(/\|/g, "／").replace(/\r?\n/g, "<br>");
+  function toMd() {
+    const L = ["## 判定シート（2026/12/6 夜 レビューと今後の流れ）", "", "### kentakodama99 の指摘（アプリの案への指摘）", "", "| 指摘 | 何について言ったか | アプリでの答え | 判定 | 残ること・次の手 |", "|---|---|---|---|---|"];
+    K.forEach((r, i) => L.push(`| ${r[0]} | ${cell(r[1])} | ${cell(r[2])} | ${cell(store["k" + i + "j"])} | ${cell(store["k" + i + "n"])} |`));
+    L.push("", "### 決めること", "", "| 決めること | 結論 | 理由・条件 | 担当・期限 |", "|---|---|---|---|");
+    DECISIONS.forEach((d, i) => { const c = [store["d" + i + "c"], store["d" + i + "t"]].filter(Boolean).join("："); L.push(`| ${d[0]} | ${cell(c) || "（たたき台）" + cell(d[1])} | ${cell(store["d" + i + "r"])} | ${cell(store["d" + i + "w"])} |`); });
+    L.push("", "### 各自の宿題", "", "| 担当 | 宿題 | 期限 | 確定・メモ |", "|---|---|---|---|");
+    HW.forEach((h, i) => L.push(`| ${h[0]} | ${cell(h[1])} | ${h[2]} | ${cell(store["h" + i])} |`));
+    L.push("", "### 今日の結論", "", cell(store.summary) || "（未記入）", "", `記入者：${store.writer || ""}`);
+    return L.join("\n");
+  }
+  document.getElementById("copy").addEventListener("click", async () => {
+    const md = toMd();
+    try { await navigator.clipboard.writeText(md); alert("コピーしました。議事録に貼り付けてください。"); }
+    catch (e) { const b = document.getElementById("copybox"); b.style.display = "block"; b.value = md; b.focus(); b.select(); alert("自動でコピーできませんでした。選択されたテキストを Ctrl+C でコピーしてください。"); }
+  });
+  document.getElementById("dl").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([toMd()], { type: "text/markdown" }));
+    a.download = "判定シート_20261206_レビューと今後の流れ.md"; a.click();
+  });
+  document.getElementById("clear").addEventListener("click", () => {
+    if (!confirm("入力をすべて消します。よろしいですか？")) return;
+    store = {}; try { localStorage.removeItem(KEY); } catch (e) {} location.reload();
+  });
+})();
+</script>
+</body>
+</html>

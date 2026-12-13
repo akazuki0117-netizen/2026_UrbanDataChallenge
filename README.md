@@ -46,7 +46,7 @@
 | 前回のハッカソンからの引継ぎ | [docs/引継ぎ_前回のハッカソンから.md](docs/引継ぎ_前回のハッカソンから.md) |
 | やることと進み具合 | [プロダクトバックログ](app/planning/プロダクトバックログ.md)（ここだけで管理する）、[ガントチャート](app/planning/ガントチャート.html)（12/27 までの日程） |
 | 会議の決定と議事録 | [meeting/README.md](meeting/README.md)（一覧） |
-| アイデア | [idea/README.md](idea/README.md) |
+| アイデア | [idea/README.md](idea/README.md)。**選ぶ・見送るときの軸は [docs/アイデア方針と選定基準.md](docs/アイデア方針と選定基準.md)** |
 | 分析・調査 | [analysis/README.md](analysis/README.md)、[survey/README.md](survey/README.md) |
 | アプリの起動・コマンド | [app/README.md](app/README.md) |
 | チームのスキル | [skills/README.md](skills/README.md) |
