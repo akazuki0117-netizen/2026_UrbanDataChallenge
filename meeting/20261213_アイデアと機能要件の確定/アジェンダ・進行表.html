@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDC2026 アイデアと機能要件の確定 アジェンダ・進行表（12/13 夜）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1d232b; --sub:#5b6570; --line:#e1e5ea; --soft:#f1f4f7;
+  --accent:#2c5d9f; --accent-soft:#e3ecf8; --goal:#2f7d6d; --goal-soft:#e1f1ec;
+  --warn:#b5651d; --warn-soft:#fbeedf; --star:#c0392b;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#13171c; --card:#1b2128; --ink:#e7ebef; --sub:#9aa5b1; --line:#2c343d; --soft:#222a32;
+    --accent:#7aa8e6; --accent-soft:#1b2a3d; --goal:#5cc0a8; --goal-soft:#1b332e;
+    --warn:#e7a465; --warn-soft:#3a2b1d; --star:#f08a7e;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;font-size:15px;line-height:1.7}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:26px;margin:0 0 4px;line-height:1.4}
+h2{font-size:19px;margin:34px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:16px;margin:0 0 4px}
+p{margin:6px 0}
+a{color:var(--accent)}
+.meta{color:var(--sub);margin:0 0 14px}
+.meta b{color:var(--ink)}
+.goal{background:var(--goal-soft);border-left:5px solid var(--goal);border-radius:10px;padding:12px 16px;margin:14px 0}
+.goal b{color:var(--goal)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.card ul{margin:4px 0;padding-left:1.2em}
+.muted{color:var(--sub);font-size:13px}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:0 9px;margin-left:6px;background:var(--accent-soft);color:var(--accent);vertical-align:middle}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);white-space:nowrap}
+.tl{display:grid;gap:10px}
+.slot{display:grid;grid-template-columns:120px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;break-inside:avoid}
+.slot.star{border:2px solid var(--star)}
+.slot>div{min-width:0}
+.time{font-weight:700}
+.time small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+.star-mark{color:var(--star);margin-right:4px}
+.decide{color:var(--accent);font-weight:700}
+.slot ul{margin:4px 0 0;padding-left:1.2em}
+.slot li{margin:2px 0}
+@media (max-width:600px){ .slot{grid-template-columns:1fr;gap:4px} }
+@media print{ body{background:#fff} .slot,.card{break-inside:avoid} }
+</style>
+</head>
+<body>
+<main>
+<h1>UDC2026 アイデアと機能要件の確定 アジェンダ・進行表</h1>
+<p class="meta"><b>2026/12/13（日）18:00〜20:00</b>（2時間の枠。進行は約80分、残りは延長と相談） ／ Google Meet ／ 対象：チーム cocatrix ／ 進行：① akazuki0117-netizen、② k-masahiro116 ／ 決め方：たたき台に反対がなければ決定</p>
+
+<div class="goal">
+  <p><b>今日のゴール</b></p>
+  <p>① データ整備が<b>ほぼ完了したこと、GitHub で何を公開するか</b>を共有する。<br>
+  ② KOSOKU のたたき台をもとに、<b>目的・利用者・ユースケース・12/27 の機能要件をその場で決める</b>。あわせて、モックを作りやすくする<b>アイデアと意見をなるべく多くもらう</b>。<br>
+  ③ <b>静的な JSON か API か</b>を決め、12/14 の週からバックエンドが動けるようにする。<br>
+  ④ 来週（モックをどんどん作る週）の<b>宿題</b>を決める。</p>
+</div>
+
+<h2>前提（会議の前に触っておく）</h2>
+<div class="card"><ul>
+  <li><b>モックを触る</b>（main に入りました）：<a href="../../idea/kosoku/mock3/index.html">KOSOKU mock3</a>（12/13 17:38 の版。トップのトピックス、探すのプルダウン、分布の帯グラフ、比較で同じ値を畳む）／<a href="../../idea/kosoku-monosas/mock/index.html">校則のものさし</a></li>
+  <li>要件定義のたたき台：<a href="../../idea/kosoku/要件定義.html">KOSOKU の要件定義</a>（機能要件 F1〜F5、5角形の指標、9章 追加機能案、10章 決めること）</li>
+  <li>前回の打ち合わせ：<a href="../20261212_機能要件のすり合わせ/README.md">12/12 の議事録</a>（<a href="../20261212_機能要件のすり合わせ/README_追記済.md">照合を追記した版</a>に、要確認の点がある）</li>
+  <li>構成：<a href="../../docs/システム構成.md">システム構成</a>、<a href="../../app/design-drafts/openapi.yaml">OpenAPI のたたき台</a></li>
+  <li>守ること：<a href="../../docs/アイデア方針と選定基準.md">アイデア方針と選定基準</a>（個人情報を集めない、学校の良し悪しをチームで決めない）</li>
+</ul>
+<p class="muted">モックはどれも見本データ（架空の学校）。開き方：main を pull して、上のファイルをブラウザで開く。</p></div>
+
+<h2>進行</h2>
+<div class="tl">
+  <div class="slot">
+    <div class="time">18:00〜18:03<small>3分</small></div>
+    <div><h3>0. 今日のゴールと進め方</h3>
+      <p>①〜④ の順に進める。決まらないものは、担当と期限を決めて持ち越す。</p></div>
+  </div>
+
+  <div class="slot">
+    <div class="time">18:03〜18:13<small>10分</small></div>
+    <div><h3>① データ整備の進み具合 <span class="tag">akazuki0117-netizen</span></h3>
+      <p class="decide">伝えること：校則データの整備はほぼ完了。整えたデータは GitHub で公開する。アプリでは丸ごとでも一部でも使ってほしい</p>
+      <ul>
+        <li><b>作ったもの（3分）</b>：千葉県立高校 121校・136課程 × 24項目。学校ごとの PDF を、同じ項目・同じ値にそろえ、学校の名寄せ（文部科学省の学校コード）までしたデータセット。中身は値と根拠の場所（ページ・条）で、校則の本文は入れない</li>
+        <li><b>データカタログ（3分）</b>：<a href="../../analysis/成果物/data/README.md">data/README</a> に、どのファイルに何が入っているかと、値の読み方をまとめた。特に「書いていない」は自由という意味ではなく、空欄は「確かめられない」</li>
+        <li><b>GitHub で公開するもの（2分）</b>：
+          <ul>
+            <li>校則データ（CSV と、アプリ向けの JSON）</li>
+            <li><a href="../../analysis/成果物/校則データ項目定義書.md">校則データ項目定義書</a>（項目・値・判定の決まり）と、列・値の一覧（<a href="../../analysis/成果物/data/kousoku_items_schema.csv">kousoku_items_schema.csv</a>）</li>
+            <li>学校の一覧（<a href="../../analysis/成果物/data/kousoku_schools.csv">kousoku_schools.csv</a>）、外の基準との対応（<a href="../../analysis/成果物/data/criteria_mapping.csv">criteria_mapping.csv</a>）</li>
+            <li><a href="../../analysis/成果物/出典と利用規約.md">出典と利用規約</a></li>
+          </ul>
+          公開しないもの：校則の本文・PDF・抜き出したテキスト、作業した人の名前とメモ</li>
+        <li><b>データの範囲（1分）</b>：すでに公開されている校則だけを、そろえて使える形にするところまでにとどめる。<b>良し悪しや「あいまいさ」を判定する列は足さない</b>（客観的に決めにくいため）。「高校生らしい髪型」のような書き方は、今の値（あいまい）のまま残す</li>
+        <li><b>これからの連携（1分）</b>：アプリの開発で要る JSON や、追加で要るデータは、その都度作る。開発とクリエイティブ（アイデア班）と定期的にやり取りして対応する</li>
+      </ul></div>
+  </div>
+
+  <div class="slot star">
+    <div class="time">18:13〜19:03<small>50分</small></div>
+    <div><h3><span class="star-mark">★</span>② クリエイティブの進み具合と相談 <span class="tag">進行 k-masahiro116</span></h3>
+      <p class="decide">決めること：目的・利用者・ユースケース、12/27 の機能要件（その場で決める）</p>
+      <ul>
+        <li><b>方針の説明（10分）</b>：KOSOKU の方向（校則の見える化・検索・比較）と mock3 の流れ。12/13 の更新で、トップをトピックスに替え、比較は値が違う項目を先に出して同じ項目を畳む形にした。「こういう方針で進める予定ですが、意見はありますか？」</li>
+        <li><b>機能要件を決める（15分）</b>：要件定義の F1〜F5（学校名と校則のデータだけで作れるものに限定）を確定する。要件定義の10章「決めること」：
+          <ul>
+            <li>5角形の指標（網羅性・明確さ・多数派・許容度・新しさ）の段階の決め方。点数や順位に見えない出し方にする。12/12 に「多数派」は少数派の学校に批判が向くおそれ、「明確さ」は判定が恣意的になりやすい、と出た</li>
+            <li>F2（探す）の入力：項目をプルダウンで選ぶ形に、校則のテキストで探す入口も足すか</li>
+            <li>外の基準（生徒指導提要・県議会の答弁など）を値のとなりに出すことを、機能要件に入れるか、追加機能案に回すか</li>
+            <li>利用者が広い（高校生・中学生・保護者・教員・生徒会・教育委員会）。誰を一番に置くか</li>
+          </ul></li>
+        <li class="muted">要件定義の9章「追加機能案」（A1 トップのトピックス：ここにしかない校則、最近の改定、校内での政治活動）は、12/27 に入れるかをここで一緒に決める</li>
+        <li><b>体験（校則のものさし）をどう扱うか（10分）</b>：見える化に組み込む／別の機能として足す／いったん保留、のどれにするか。論点：既存のゲームに近い、1人では遊べない（審査員は1人で見る可能性が高い）、校則データとのつながり</li>
+        <li><b>アイデア・意見をもらう（15分）</b>：納得できないところ、足したいもの、来週のモック作りのヒント。全員から一言ずつ</li>
+      </ul>
+      <p class="muted">1エントリー1作品（事務局の回答）なので、データとアプリを1つの作品にまとめる前提で話す。口コミやチャットは、ユーザー機能や法令の確認が要るので 12/27 には入れない方向（12/12）。</p></div>
+  </div>
+
+  <div class="slot">
+    <div class="time">19:03〜19:13<small>10分</small></div>
+    <div><h3>③ 構成：静的な JSON か API か <span class="tag warn">たたき台</span></h3>
+      <p class="decide">決めること：12/27 の構成と、バックエンドが 12/14 の週にやること</p>
+      <ul>
+        <li><b>静的な JSON</b>：データは公開情報で、更新は年に数回。ファイルを画面ごとに分ければ重くならない（今の全部入りでも、配信時の圧縮で約25KB）。OpenAPI のたたき台がそのまま取り決めになる</li>
+        <li><b>API</b>：保守・セキュリティ・全国に広げるときの拡張性を考えると無難では、という意見（12/11 のチャット）</li>
+        <li>どちらでも、<b>画面から見たデータの形（OpenAPI）は同じにできる</b>。先に形を決めれば、React はモックサーバーで進められる</li>
+      </ul></div>
+  </div>
+
+  <div class="slot">
+    <div class="time">19:13〜19:20<small>7分</small></div>
+    <div><h3>④ 宿題と次回</h3>
+      <ul>
+        <li>今日決めたことの確認</li>
+        <li>宿題：来週はモックをどんどん作る。12/19〜20 ごろに良いところを取って本実装へ</li>
+        <li>12/14 の週の平日の打ち合わせを入れるか</li>
+        <li>議事録の担当</li>
+      </ul></div>
+  </div>
+
+  <div class="slot">
+    <div class="time">19:20〜20:00<small>予備</small></div>
+    <div><h3>延長・個別の相談</h3>
+      <p>② が延びたらここを使う。早く終われば解散。</p></div>
+  </div>
+</div>
+
+<h2>今日決めることの一覧</h2>
+<table>
+  <tr><th>#</th><th>決めること</th><th>たたき台</th><th>議題</th></tr>
+  <tr><td>1</td><td>校則データの公開</td><td>整えたデータと定義書などを GitHub で公開する（共有）</td><td>①</td></tr>
+  <tr><td>2</td><td>目的・利用者・ユースケース</td><td>KOSOKU の要件定義（k-masahiro116）</td><td>②</td></tr>
+  <tr><td>3</td><td>12/27 の機能要件</td><td>F1〜F5 と、10章の「決めること」3つ。追加機能案 A1 を入れるか</td><td>②</td></tr>
+  <tr><td>4</td><td>体験（ものさし）の扱い</td><td>組み込む／別の機能／保留</td><td>②</td></tr>
+  <tr><td>5</td><td>構成（静的な JSON か API か）</td><td>形は OpenAPI でそろえ、置き方を決める</td><td>③</td></tr>
+  <tr><td>6</td><td>来週の宿題と打ち合わせ</td><td>—</td><td>④</td></tr>
+</table>
+
+<h2>12/12 の議事録で「要確認」になっている点</h2>
+<div class="card"><ul>
+  <li>口コミを 12/27 の範囲から外すことを、最終的に決めたか</li>
+  <li>「あいまい」の分類は、判定の列を足さず今の値のまま残す（① で伝える。12/12 の「試す」を取り下げる）</li>
+  <li>電気通信事業法の確認の担当</li>
+  <li>校則のものさしの詰め（遊ぶ場面・独自性）を、yk2b0yuka-blip の宿題にしてよいか</li>
+</ul>
+<p class="muted">④ でまとめて確かめる。</p></div>
+
+</main>
+</body>
+</html>
