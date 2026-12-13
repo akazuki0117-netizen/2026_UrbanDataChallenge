@@ -372,12 +372,6 @@ function saveCompare(ids) {
 }
 
 const ENTRY_KEY = "kosoku-school-entry";
-const WIDE_QUERY = window.matchMedia("(min-width: 1180px)");
-
-function isWide() {
-  return WIDE_QUERY.matches;
-}
-
 function loadEntry() {
   try {
     const raw = JSON.parse(sessionStorage.getItem(ENTRY_KEY) || "null");
@@ -397,9 +391,10 @@ function saveEntry(entry) {
 
 let compareIds = loadCompare();
 let schoolEntry = loadEntry();
-let sideOpen = isWide();
+let menuOpen = false;
 let findRoute = "find";
 let findFilters = {};
+let findQuery = "";
 let findFocusId = "";
 let lastKey = "";
 let statusText = "";
@@ -411,7 +406,7 @@ function parseHash() {
   if (head === "dist" && itemById(parts[1])) {
     return { view: "dist", itemId: parts[1], openValue: parts[2] || "" };
   }
-  if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)) };
+  if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)) };
   if (head === "school" && schoolById(parts[1])) return { view: "school", schoolId: parts[1] };
   if (head === "compare") return { view: "compare" };
   return { view: "home" };
@@ -431,22 +426,31 @@ function parseFilters(parts) {
   return filters;
 }
 
-function findPath(filters) {
+function parseQuery(parts) {
+  const found = parts.find((part) => part.startsWith("q="));
+  return found ? found.slice(2).trim() : "";
+}
+
+function findPath(filters, q = findQuery) {
   const parts = ITEMS.map((item) => {
     const values = filters[item.id];
     if (!values || !values.length) return "";
     return item.id + "=" + values.map((value) => encodeURIComponent(value)).join(",");
   }).filter(Boolean);
+  if (q) parts.unshift("q=" + encodeURIComponent(q));
   return parts.length ? "find/" + parts.join("/") : "find";
 }
 
-function conditionCount(filters) {
-  return Object.keys(filters).reduce((sum, id) => sum + filters[id].length, 0);
+function keywordHit(row, q) {
+  if (!q) return true;
+  const words = q.toLowerCase().split(/[\s　]+/).filter(Boolean);
+  const text = `${row.no} ${row.name} ${row.docTitle}`.toLowerCase();
+  return words.every((word) => text.includes(word));
 }
 
-function matchingSchools(filters) {
+function matchingSchools(filters, q = "") {
   const ids = Object.keys(filters);
-  return SCHOOLS.filter((row) => ids.every((id) => filters[id].includes(row.values[id])))
+  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(row.values[id])))
     .slice()
     .sort((a, b) => a.no.localeCompare(b.no, "ja"));
 }
@@ -463,6 +467,26 @@ function go(path, options) {
     return;
   }
   location.hash = next;
+}
+
+function pageHead(eyebrow, title, lead) {
+  return `
+    <header class="page-head">
+      ${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ""}
+      <h1>${esc(title)}</h1>
+      ${lead ? `<p class="lead">${lead}</p>` : ""}
+    </header>
+  `;
+}
+
+const CHECKED_ON = SCHOOLS.reduce((last, row) => (row.checkedOn > last ? row.checkedOn : last), "");
+
+function schoolNameButton(row) {
+  return `<button type="button" class="t-link" data-open-school="${esc(row.id)}">${esc(row.name)}</button>`;
+}
+
+function pct(count, total) {
+  return total ? Math.round((count / total) * 100) : 0;
 }
 
 function valChip(value) {
@@ -483,12 +507,12 @@ function toneClass(part, index, mine) {
 function shareBar(item, mine) {
   const parts = valueShares(item);
   const total = SCHOOLS.length;
-  const label = `見本${total}校の内訳：` + parts.map((part) => `${part.value} ${part.count}校`).join("、");
+  const label = `見本${total}校の内訳：` + parts.map((part) => `${part.value} ${pct(part.count, total)}%（${part.count}校）`).join("、");
   const bar = parts.map((part, index) => `
     <span class="share-seg ${toneClass(part, index, mine)}" style="flex:${part.count} ${part.count} 0">${part.value === mine ? `<span class="share-seg-name">${esc(part.value)}</span>` : ""}</span>
   `).join("");
   const legend = parts.map((part, index) => `
-    <span class="${toneClass(part, index, mine)}"><i class="swatch" aria-hidden="true"></i>${esc(part.value)} ${part.count} / ${total}</span>
+    <span class="${toneClass(part, index, mine)}"><i class="swatch" aria-hidden="true"></i>${esc(part.value)} <b class="pct">${pct(part.count, total)}%</b>（${part.count}校）</span>
   `).join("");
   return `
     <div class="share" role="img" aria-label="${esc(label)}">
@@ -517,7 +541,7 @@ function compareButton(row, extraClass) {
   const full = compareIds.length >= 3 && !selected;
   const text = selected ? "外す" : full ? "3校まで" : "並べる";
   const label = selected ? `${row.name}を並べる対象から外す` : full ? "並べるのは3校まで。並べる一覧を開く" : `${row.name}を並べる`;
-  const attr = full ? `data-open-side="1"` : `data-toggle-compare="${esc(row.id)}"`;
+  const attr = full ? `data-open-menu="1"` : `data-toggle-compare="${esc(row.id)}"`;
   return `<button type="button" class="btn sub${extraClass || ""}${full ? " is-full" : ""}" ${attr} aria-label="${esc(label)}">${text}</button>`;
 }
 
@@ -711,8 +735,28 @@ function summaryCard(title, itemId, people, rows) {
 }
 
 function renderHome() {
+  const groupCount = findGroups().length;
+  const stats = [
+    { label: "学校（見本）", value: `${SCHOOLS.length}校` },
+    { label: "項目", value: `${ITEMS.length}項目` },
+    { label: "ジャンル", value: `${groupCount}` },
+    { label: "確認日", value: CHECKED_ON }
+  ];
   return `
     ${crumbs(trailHome())}
+    ${pageHead("千葉県立高校・全日制", "校則の全体像", "")}
+    <div class="home-top">
+      <form class="card home-search" id="home-search" role="search">
+        <label for="home-q" class="field-label">学校名</label>
+        <div class="field-row">
+          <input id="home-q" type="search" class="input" placeholder="例：あおば・見本03" autocomplete="off">
+          <button type="submit" class="btn">探す</button>
+        </div>
+      </form>
+      <dl class="stats">
+        ${stats.map((row) => `<div class="stat"><dt>${esc(row.label)}</dt><dd>${esc(row.value)}</dd></div>`).join("")}
+      </dl>
+    </div>
     <div class="facts">
       ${renderGenrePie()}
       ${summaryCard("黒染め指導", "black_dye", 672, [
@@ -738,19 +782,27 @@ function renderItems(state) {
   const current = groups.some((group) => group.name === state.group) ? state.group : "";
   const blocks = groups.map((group) => `
     <section class="item-group${group.name === current ? " is-current" : ""}" data-group="${esc(group.name)}">
-      <h2>${esc(group.name)}</h2>
-      ${group.items.map((item) => `
-        <button type="button" class="item-btn" data-item="${esc(item.id)}">
-          <strong>${esc(item.label)}</strong>
-          <small>${item.values.map(esc).join(" ／ ")}</small>
-        </button>
-      `).join("")}
+      <h2>${esc(group.name)} <span class="h-count">${group.items.length}</span></h2>
+      <div class="item-grid">
+        ${group.items.map((item) => `
+          <button type="button" class="item-btn" data-item="${esc(item.id)}" data-text="${esc([item.group, item.label, item.hint].concat(item.values).join(" ").toLowerCase())}">
+            <strong>${esc(item.label)}</strong>
+            <small>${item.values.map(esc).join(" ／ ")}</small>
+          </button>
+        `).join("")}
+      </div>
     </section>
   `).join("");
   const trail = trailItems();
   if (current) trail.push({ label: current, path: "" });
   return `
     ${crumbs(trail)}
+    ${pageHead(`${ITEMS.length}項目・${groups.length}ジャンル`, "項目", "")}
+    <div class="card item-search" role="search">
+      <label for="item-q" class="field-label">校則のことば</label>
+      <input id="item-q" type="search" class="input" placeholder="例：髪・スマホ・禁止" autocomplete="off">
+      <p class="item-search-count" id="item-q-count" aria-live="polite"></p>
+    </div>
     ${blocks}
   `;
 }
@@ -772,70 +824,92 @@ function currentFindItem(filters) {
   return ITEMS.find((item) => filters[item.id]) || ITEMS[0];
 }
 
-function countBadge(n) {
-  return n ? `<span class="choice-count" aria-hidden="true">${n}</span>` : "";
-}
-
 function renderFind(state) {
   const filters = state.filters;
-  const rows = matchingSchools(filters);
+  const q = state.q;
+  const rows = matchingSchools(filters, q);
   const focus = currentFindItem(filters);
   const groups = findGroups();
-  const group = groups.find((row) => row.items.some((item) => item.id === focus.id));
   const active = ITEMS.filter((item) => filters[item.id]);
   const picks = active.map((item) => filters[item.id].map((value) => `
     <button type="button" class="find-pick" data-filter-item="${esc(item.id)}" data-filter-value="${esc(value)}" aria-label="${esc(item.label)}の${esc(value)}を外す">${esc(item.label)} ${esc(value)}<span aria-hidden="true"> ×</span></button>
   `).join("")).join("");
-  const clear = active.length
+  const qPick = q
+    ? `<button type="button" class="find-pick" data-drop-q="1" aria-label="学校名「${esc(q)}」を外す">学校名「${esc(q)}」<span aria-hidden="true"> ×</span></button>`
+    : "";
+  const clear = active.length || q
     ? `<button type="button" class="find-clear" id="clear-find">すべて外す</button>`
     : "";
-  const multi = active.filter((item) => filters[item.id].length > 1);
   const relax = active.map((item) => {
     const rest = {};
     active.forEach((other) => { if (other.id !== item.id) rest[other.id] = filters[other.id]; });
-    return { item, count: matchingSchools(rest).length };
-  }).filter((row) => row.count > 0);
+    return { label: `${item.label}を外す`, attr: `data-drop-item="${esc(item.id)}"`, count: matchingSchools(rest, q).length };
+  });
+  if (q) relax.unshift({ label: `学校名「${q}」を外す`, attr: `data-drop-q="1"`, count: matchingSchools(filters, "").length });
+  const relaxRows = relax.filter((row) => row.count > 0);
   const list = rows.length ? `
-    <ul class="school-list">
-      ${rows.map((row) => {
-        const hits = multi.map((item) => `${esc(item.label)} ${valChip(row.values[item.id])}`).join("");
-        return `
-          <li class="school-row">
-            <div>
-              <p><span class="no">${esc(row.no)}・${esc(row.course)}</span><br><strong>${esc(row.name)}</strong></p>
-              ${hits ? `<p class="find-hits">${hits}</p>` : ""}
-            </div>
-            ${schoolRowButtons(row)}
-          </li>
-        `;
-      }).join("")}
-    </ul>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="t-no" scope="col">No</th>
+            <th scope="col">学校名</th>
+            ${active.map((item) => `<th scope="col">${esc(item.label)}</th>`).join("")}
+            <th scope="col">改訂日</th>
+            <th class="t-act" scope="col"><span class="sr-only">操作</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr class="school-row">
+              <td class="t-no">${esc(row.no)}</td>
+              <td class="t-name">${schoolNameButton(row)}<span class="t-sub">${esc(row.course)}・${esc(row.docTitle)}</span></td>
+              ${active.map((item) => `<td data-label="${esc(item.label)}">${valChip(row.values[item.id])}</td>`).join("")}
+              <td class="t-no" data-label="改訂日">${esc(/^\d/.test(row.docRevised) ? row.docRevised : "記載なし")}</td>
+              <td class="t-act">${schoolRowButtons(row)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
   ` : `
     <div class="card empty">
       <p class="meta">当てはまる学校はありません。</p>
-      ${relax.length ? `<div class="choices">${relax.map((row) => `
-        <button type="button" class="choice" data-drop-item="${esc(row.item.id)}">${esc(row.item.label)}を外す → ${row.count}校</button>
+      ${relaxRows.length ? `<div class="choices">${relaxRows.map((row) => `
+        <button type="button" class="choice" ${row.attr}>${esc(row.label)} → ${row.count}校</button>
       `).join("")}</div>` : ""}
     </div>
-  `;
-  const nav = (label, current, attrs, badge, groupLabel) => `
-    <button type="button" class="choice nav-choice" ${attrs} ${current ? `aria-current="true"` : ""} aria-label="${esc(label)}${badge ? `（条件${badge}つ）` : ""}">${esc(label)}${countBadge(badge)}</button>
   `;
   const pick = (label, pressed, attrs) => `
     <button type="button" class="choice" ${attrs} aria-pressed="${pressed ? "true" : "false"}">${esc(label)}</button>
   `;
   return `
-    ${crumbs(trailFind(findPath(filters)))}
+    ${crumbs(trailFind(findPath(filters, q)))}
+    ${pageHead(`${SCHOOLS.length}校（見本）`, "探す", "")}
     <div class="card find-setup">
+      <form class="find-q" id="find-q" role="search">
+        <label for="q" class="field-label">学校名</label>
+        <div class="field-row">
+          <input id="q" type="search" class="input" value="${esc(q)}" placeholder="例：あおば・見本03" autocomplete="off">
+          <button type="submit" class="btn btn-small">絞り込む</button>
+        </div>
+      </form>
       <div class="find-bar">
         <p class="find-total"><strong>${rows.length}</strong> / ${SCHOOLS.length}校</p>
-        <div class="find-picks">${picks}${clear}</div>
+        <div class="find-picks">${qPick}${picks}${clear}</div>
       </div>
-      <div class="choices" role="group" aria-label="グループ">
-        ${groups.map((row) => nav(row.name, row.name === group.name, `data-find-group="${esc(row.name)}"`, row.items.filter((item) => filters[item.id]).length)).join("")}
-      </div>
-      <div class="choices" role="group" aria-label="${esc(group.name)}の項目">
-        ${group.items.map((item) => nav(item.label, item.id === focus.id, `data-find-item="${esc(item.id)}"`, (filters[item.id] || []).length)).join("")}
+      <div class="find-item">
+        <label for="find-item" class="field-label">項目</label>
+        <select id="find-item" class="input select">
+          ${groups.map((row) => {
+            const n = row.items.filter((item) => filters[item.id]).length;
+            return `<optgroup label="${esc(row.name)}${n ? `（条件${n}つ）` : ""}">${row.items.map((item) => {
+              const c = (filters[item.id] || []).length;
+              return `<option value="${esc(item.id)}"${item.id === focus.id ? " selected" : ""}>${esc(item.label)}${c ? `（${c}つ選択中）` : ""}</option>`;
+            }).join("")}</optgroup>`;
+          }).join("")}
+        </select>
+        <p class="find-item-hint">${esc(focus.group)}｜${esc(focus.hint)}</p>
       </div>
       <div class="choices values" role="group" aria-label="${esc(focus.label)}の値">
         ${focus.values.map((value) => pick(value, (filters[focus.id] || []).includes(value), `data-filter-item="${esc(focus.id)}" data-filter-value="${esc(value)}"`)).join("")}
@@ -847,34 +921,54 @@ function renderFind(state) {
 
 function renderDist(state) {
   const item = itemById(state.itemId);
-  const bands = item.values.map((value) => {
-    const rows = SCHOOLS.filter((row) => row.values[item.id] === value)
+  const total = SCHOOLS.length;
+  const parts = item.values.map((value, index) => ({
+    value,
+    tone: value === "書いていない" ? "seg-none" : `seg-${index % 4}`,
+    rows: SCHOOLS.filter((row) => row.values[item.id] === value)
       .slice()
-      .sort((a, b) => a.no.localeCompare(b.no, "ja"));
-    const width = Math.round((rows.length / SCHOOLS.length) * 100);
-    const head = `
-      <span class="band-head"><span>${valChip(value)}</span><span class="band-count"><strong>${rows.length}</strong> / ${SCHOOLS.length}校</span></span>
-      <span class="band-track" aria-hidden="true"><span class="band-fill" style="width:${width}%"></span></span>
+      .sort((a, b) => a.no.localeCompare(b.no, "ja"))
+  }));
+  const openPart = parts.find((part) => part.value === state.openValue && part.rows.length);
+  const segs = parts.filter((part) => part.rows.length).map((part) => {
+    const n = part.rows.length;
+    const on = openPart && openPart.value === part.value;
+    return `
+      <button type="button" class="dist-seg ${part.tone}${openPart && !on ? " is-dim" : ""}" style="flex:${n} ${n} 0" data-value="${esc(part.value)}" data-part="seg" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(part.value)} ${pct(n, total)}%（${n}校）">
+        ${n / total >= 0.12 ? `<span class="dist-seg-name">${esc(part.value)}</span><span class="dist-seg-pct">${pct(n, total)}%</span>` : ""}
+      </button>
     `;
-    if (!rows.length) {
-      return `<div class="band is-empty">${head}</div>`;
-    }
-    const open = state.openValue === value;
-    const list = open ? `
+  }).join("");
+  const keys = parts.map((part) => {
+    const n = part.rows.length;
+    const on = openPart && openPart.value === part.value;
+    return `
+      <button type="button" class="dist-key ${part.tone}" data-value="${esc(part.value)}" data-part="key" aria-pressed="${on ? "true" : "false"}"${n ? "" : " disabled"}>
+        <i class="swatch" aria-hidden="true"></i>${esc(part.value)} <b>${pct(n, total)}%</b><span class="dist-key-n">（${n}校）</span>
+      </button>
+    `;
+  }).join("");
+  const list = openPart ? `
+    <section class="card dist-list" aria-labelledby="dist-list-h">
+      <h2 id="dist-list-h">${valChip(openPart.value)}の学校 <span class="h-count">${openPart.rows.length}</span></h2>
       <ul class="school-list">
-        ${rows.map((row) => `
+        ${openPart.rows.map((row) => `
           <li class="school-row">
             <p><span class="no">${esc(row.no)}・${esc(row.course)}</span><br><strong>${esc(row.name)}</strong></p>
             ${schoolRowButtons(row)}
           </li>
         `).join("")}
       </ul>
-    ` : "";
-    return `
-      <button type="button" class="band" data-value="${esc(value)}" aria-expanded="${open ? "true" : "false"}">${head}<span class="band-chevron" aria-hidden="true"></span></button>
-      ${list}
-    `;
-  }).join("");
+    </section>
+  ` : `<p class="dist-guide">帯か下の値を押すと、その値の学校を表示します。</p>`;
+  const bands = `
+    <div class="card dist-chart">
+      <p class="dist-total">見本${total}校の内訳</p>
+      <div class="dist-bar" role="group" aria-label="${esc(item.label)}の内訳">${segs}</div>
+      <div class="dist-keys" role="group" aria-label="値を選ぶ">${keys}</div>
+    </div>
+    ${list}
+  `;
   const index = ITEMS.findIndex((row) => row.id === item.id);
   const prev = ITEMS[index - 1];
   const next = ITEMS[index + 1];
@@ -886,8 +980,7 @@ function renderDist(state) {
   `;
   return `
     ${crumbs(trailDist(state))}
-    <h1>${esc(item.label)}</h1>
-    <p class="lead">${esc(item.group)}</p>
+    ${pageHead(item.group, item.label, esc(item.hint))}
     ${bands}
     ${pager}
   `;
@@ -900,11 +993,11 @@ function renderSchool(state) {
   const groups = findGroups();
   const jump = `
     <nav class="jump" aria-label="グループ">
-      ${groups.map((group, index) => `<button type="button" class="choice" data-jump="g-${index}">${esc(group.name)}</button>`).join("")}
+      ${groups.map((group, index) => `<button type="button" class="choice" data-jump="g-${index}"><span class="sec-no">§${index + 2}</span> ${esc(group.name)}</button>`).join("")}
     </nav>
   `;
   const body = groups.map((group, index) => `
-    <h2 id="g-${index}" class="jump-target">${esc(group.name)}</h2>
+    <h2 id="g-${index}" class="jump-target"><span class="sec-no">§${index + 2}</span> ${esc(group.name)} <span class="h-count">${group.items.length}</span></h2>
     ${group.items.map((item) => `
       <div class="item-line">
         <p class="label">${esc(item.label)} ${valChip(row.values[item.id])}</p>
@@ -925,20 +1018,37 @@ function renderSchool(state) {
   trail.push({ label: row.name, path: "" });
   const revised = /^\d/.test(row.docRevised) ? row.docRevised : "文書に記載なし";
   const compareText = selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる";
-  const compareAttr = full ? `data-open-side="1"` : `id="school-compare"`;
+  const compareAttr = full ? `data-open-menu="1"` : `id="school-compare"`;
+  const kinds = RULE_ITEMS.map((item) => ruleKind(item.id, row.values[item.id]));
+  const unwritten = ITEMS.filter((item) => row.values[item.id] === "書いていない").length;
+  const summary = `${esc(row.name)}の${esc(row.docTitle)}（改訂日：${esc(revised)}）を、${ITEMS.length}項目にそろえました。`
+    + `見直しの手続き以外の${RULE_ITEMS.length}項目のうち、制限に当たる値は<strong>${kinds.filter((k) => k === "restrict").length}</strong>項目、`
+    + `選べる値は<strong>${kinds.filter((k) => k === "choice").length}</strong>項目です。書いていない項目は<strong>${unwritten}</strong>項目です。`;
+  const back = trail.length > 2 ? trail[trail.length - 2] : null;
   return `
     ${crumbs(trail)}
-    <h1>${esc(row.name)}</h1>
-    <p class="meta">${esc(row.no)}・${esc(row.course)}</p>
-    <div class="card">
-      <p class="meta">文書の種類：${esc(row.docTitle)}</p>
-      <p class="meta">改訂日：${esc(revised)}</p>
-      <p class="meta">確認日：${esc(row.checkedOn)}</p>
-      <p class="meta">掲載先：<a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a></p>
-      <button type="button" class="btn${selected || full ? " sub" : ""}" ${compareAttr}>${compareText}</button>
+    ${pageHead(`${row.no}・${row.course}`, row.name, summary)}
+    <div class="school-layout">
+      <aside class="school-side">
+        <section class="card">
+          <h2 class="side-h"><span class="sec-no">§1</span> 基本情報</h2>
+          <dl class="info">
+            <div><dt>文書の種類</dt><dd>${esc(row.docTitle)}</dd></div>
+            <div><dt>改訂日</dt><dd>${esc(revised)}</dd></div>
+            <div><dt>確認日</dt><dd>${esc(row.checkedOn)}</dd></div>
+            <div><dt>掲載先</dt><dd><a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a></dd></div>
+          </dl>
+          <div class="side-actions">
+            <button type="button" class="btn${selected || full ? " sub" : ""}" ${compareAttr}>${compareText}</button>
+          </div>
+        </section>
+        ${jump}
+      </aside>
+      <div class="school-main">
+        ${body}
+        ${back ? `<p class="back"><button type="button" class="btn sub" data-crumb="${esc(back.path)}"><span aria-hidden="true">← </span>${esc(back.label)}に戻る</button></p>` : ""}
+      </div>
     </div>
-    ${jump}
-    ${body}
   `;
 }
 
@@ -969,78 +1079,71 @@ function monthsBetween(from, to) {
 
 const INDICATORS = [
   {
-    id: "procedure",
+    id: "coverage",
     letter: "A",
-    label: "充実度",
-    rule: "見直しの手続きの4項目で、「あり」を1、「一部」を0.5、「なし」を0として足す。4項目中の割合を5段階にする。",
+    label: "網羅性",
     measure(row) {
       const point = { あり: 1, 一部: 0.5 };
-      const parts = PROCEDURE_IDS.map((id) => {
-        const value = row.values[id];
-        const got = point[value] || 0;
-        return { label: itemById(id).label, value, note: `+${got}`, counted: got > 0 };
+      const parts = ITEMS.map((item) => {
+        const value = row.values[item.id];
+        const got = PROCEDURE_IDS.includes(item.id) ? (point[value] || 0) : (value === "書いていない" ? 0 : 1);
+        return { label: item.label, value, note: "", counted: got > 0, got };
       });
-      const sum = parts.reduce((total, part) => total + Number(part.note.slice(1)), 0);
-      return { score: sum / PROCEDURE_IDS.length, text: `${sum} / ${PROCEDURE_IDS.length}`, parts };
+      const sum = parts.reduce((total, part) => total + part.got, 0);
+      return { score: sum / ITEMS.length, text: `${sum} / ${ITEMS.length}`, parts };
     }
   },
   {
     id: "clarity",
     letter: "B",
     label: "明確さ",
-    rule: "「あいまい」の値をとりうる6項目で、「あいまい」でない項目を数える。6項目中の割合を5段階にする。",
-    measure(row) {
+    measure(row, rows) {
+      const shared = VAGUE_ITEMS.filter((item) => rows.every((other) => other.values[item.id] !== "書いていない"));
       const parts = VAGUE_ITEMS.map((item) => {
         const value = row.values[item.id];
-        const counted = value !== "あいまい";
-        return { label: item.label, value, note: counted ? "+1" : "0", counted };
+        if (!shared.includes(item)) return { label: item.label, value, note: "", counted: false };
+        const clear = value !== "あいまい";
+        return { label: item.label, value, note: "", counted: true, clear };
       });
-      const clear = parts.filter((part) => part.counted).length;
-      return { score: clear / VAGUE_ITEMS.length, text: `${clear} / ${VAGUE_ITEMS.length}`, parts };
-    }
-  },
-  {
-    id: "choice",
-    letter: "C",
-    label: "選べる数",
-    rule: "見直しの手続き以外の14項目で、「自由」「一部可」「許可制」「選べる」「求めない」を数える。黒く染め直す指導、髪型、下着、靴下・靴、防寒着、部活動の全員加入では「なし」も数える。「あいまい」「書いていない」は数えない。14項目中の割合を5段階にする。",
-    measure(row) {
-      const parts = RULE_ITEMS.filter((item) => ruleKind(item.id, row.values[item.id]) === "choice")
-        .map((item) => ({ label: item.label, value: row.values[item.id], note: "+1", counted: true }));
-      return { score: parts.length / RULE_ITEMS.length, text: `${parts.length} / ${RULE_ITEMS.length}`, parts };
+      if (!shared.length) return { score: null, text: "比べられる項目なし", parts };
+      const clear = parts.filter((part) => part.clear).length;
+      return { score: clear / shared.length, text: `${clear} / ${shared.length}`, parts };
     }
   },
   {
     id: "majority",
-    letter: "D",
-    label: "多数派度",
-    rule: `18項目それぞれで、その学校と同じ値の学校が全${SCHOOLS.length}校のうち何校かを出し、割合を平均する。平均の割合を5段階にする。`,
+    letter: "C",
+    label: "多数派",
     measure(row) {
       const parts = ITEMS.map((item) => {
         const value = row.values[item.id];
         const count = countOf(item.id, value);
-        return { label: item.label, value, note: `同じ値 ${count} / ${SCHOOLS.length}`, counted: true };
+        return { label: item.label, value, note: `${pct(count, SCHOOLS.length)}%`, counted: true };
       });
       const share = ITEMS.reduce((total, item) => total + countOf(item.id, row.values[item.id]) / SCHOOLS.length, 0) / ITEMS.length;
       return { score: share, text: `${Math.round(share * 100)}%`, parts };
     }
   },
   {
-    id: "restrict",
-    letter: "E",
-    label: "制限の数",
-    rule: "見直しの手続き以外の14項目で、「禁止」「求める」「選べない」を数える。黒く染め直す指導、髪型、下着、靴下・靴、防寒着、部活動の全員加入では「あり」も数える。「あいまい」「書いていない」は数えない。14項目中の割合を5段階にする。",
+    id: "allow",
+    letter: "D",
+    label: "許容度",
     measure(row) {
-      const parts = RULE_ITEMS.filter((item) => ruleKind(item.id, row.values[item.id]) === "restrict")
-        .map((item) => ({ label: item.label, value: row.values[item.id], note: "+1", counted: true }));
-      return { score: parts.length / RULE_ITEMS.length, text: `${parts.length} / ${RULE_ITEMS.length}`, parts };
+      const parts = RULE_ITEMS.map((item) => {
+        const value = row.values[item.id];
+        const kind = ruleKind(item.id, value);
+        return { label: item.label, value, note: "", counted: Boolean(kind), kind };
+      });
+      const choice = parts.filter((part) => part.kind === "choice").length;
+      const total = parts.filter((part) => part.kind).length;
+      if (!total) return { score: null, text: "数える項目なし", parts };
+      return { score: choice / total, text: `${choice} / ${total}`, parts };
     }
   },
   {
     id: "fresh",
-    letter: "F",
+    letter: "E",
     label: "新しさ",
-    rule: "文書に書いてある改訂日から確認日までの年数。1年未満で5、1年以上2年未満で4、2年以上3年未満で3、3年以上4年未満で2、4年以上で1。改訂日が書いていなければ段階をつけず、中心に置く。",
     measure(row) {
       const months = monthsBetween(row.docRevised, row.checkedOn);
       if (months === null) {
@@ -1061,7 +1164,6 @@ const INDICATORS = [
 
 const RADAR_LINES = ["", "6 4", "1.5 3"];
 const LEVELS = 5;
-const LEVEL_RULE = "各指標は割合を5段階にする。0%以上20%未満で1、20%以上40%未満で2、40%以上60%未満で3、60%以上80%未満で4、80%以上で5。F 新しさだけは年数で決める。";
 
 function levelOf(score) {
   if (score === null || score === undefined) return null;
@@ -1115,7 +1217,7 @@ function radarChart(rows) {
       <text class="radar-label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle"><tspan class="radar-letter">${ind.letter}</tspan> ${esc(ind.label)}</text>
     `;
   }).join("");
-  const measured = rows.map((row) => INDICATORS.map((ind) => ind.measure(row)));
+  const measured = rows.map((row) => INDICATORS.map((ind) => ind.measure(row, rows)));
   const shapes = measured.map((values, rowIndex) => {
     const pts = values.map((value, index) => point(index, radius * ((levelOf(value.score) || 0) / LEVELS)));
     return `
@@ -1147,7 +1249,6 @@ function radarChart(rows) {
         `).join("")}
       </summary>
       <div class="ind-body">
-        <p class="why-rule">${esc(ind.rule)}</p>
         <div class="compare-grid cols-${rows.length}">
           ${rows.map((row, rowIndex) => `
             <div class="cell why-cell radar-${rowIndex}">
@@ -1160,18 +1261,21 @@ function radarChart(rows) {
     </details>
   `).join("");
   return `
-    <section class="card radar-card" aria-label="6つの指標">
-      <svg class="radar" viewBox="-18 18 396 282" aria-hidden="true">
-        ${rings}
-        ${axes}
-        ${shapes}
-      </svg>
-      <p class="radar-legend">${legend}</p>
-      <div class="ind-list">
-        ${head}
-        ${list}
+    <section class="card radar-card" aria-label="5つの指標">
+      <div class="radar-figure">
+        <svg class="radar" viewBox="-18 18 396 282" aria-hidden="true">
+          ${rings}
+          ${axes}
+          ${shapes}
+        </svg>
+        <p class="radar-legend">${legend}</p>
       </div>
-      <p class="why-rule">${esc(LEVEL_RULE)}</p>
+      <div class="radar-table">
+        <div class="ind-list">
+          ${head}
+          ${list}
+        </div>
+      </div>
     </section>
   `;
 }
@@ -1187,7 +1291,8 @@ function compareGo() {
 
 function renderCompare() {
   const rows = compareIds.map(schoolById);
-  const head = crumbs(trailHome().concat({ label: "並べる", path: "compare" }));
+  const head = crumbs(trailHome().concat({ label: "並べる", path: "compare" }))
+    + pageHead(`${rows.length} / 3校`, "並べる", "");
   if (rows.length < 2) {
     return `
       ${head}
@@ -1218,7 +1323,7 @@ function renderCompare() {
               <div class="cell">
                 <span class="sr-only">${esc(row.name)}</span>
                 ${valChip(value)}
-                <span class="cell-count">${countOf(item.id, value)} / ${SCHOOLS.length}校</span>
+                <span class="cell-count">${pct(countOf(item.id, value), SCHOOLS.length)}%（${countOf(item.id, value)} / ${SCHOOLS.length}校）</span>
                 <p class="where">根拠：${esc(row.evidence[item.id] || "記述なし")}</p>
               </div>
             `;
@@ -1243,39 +1348,50 @@ function markCurrent(id, on) {
   else el.removeAttribute("aria-current");
 }
 
-function renderCompareSide() {
+function renderCompareMenu() {
   const rows = compareIds.map(schoolById);
   const items = rows.map((row) => `
-    <li class="side-row">
-      <button type="button" class="side-name" data-open-school="${esc(row.id)}">${esc(row.name)}</button>
-      <button type="button" class="side-remove" data-toggle-compare="${esc(row.id)}" aria-label="${esc(row.name)}を外す">外す</button>
+    <li class="menu-row">
+      <button type="button" class="menu-name" data-open-school="${esc(row.id)}">${esc(row.name)}</button>
+      <button type="button" class="menu-remove" data-toggle-compare="${esc(row.id)}" aria-label="${esc(row.name)}を外す">外す</button>
     </li>
   `).join("");
-  document.getElementById("compare-side").innerHTML = `
-    <div class="side-head">
-      <button type="button" class="side-toggle" id="side-toggle" aria-expanded="${sideOpen ? "true" : "false"}" aria-controls="compare-side">
-        <span class="side-chevron" aria-hidden="true"></span>
-        <span class="side-toggle-count">${rows.length}</span>
-      </button>
-      <button type="button" class="side-title" id="side-go"><span class="side-title-label">並べる</span><span>${rows.length} / 3</span></button>
-    </div>
-    <ul class="side-list">${items}</ul>
+  const view = rows.length >= 2
+    ? `<button type="button" class="btn" data-go="compare">並べて見る</button>`
+    : "";
+  const add = rows.length < 3
+    ? `<div class="row">
+        <button type="button" class="btn sub" data-go="items">項目から選ぶ</button>
+        <button type="button" class="btn sub" data-go="${esc(findRoute)}">条件で探す</button>
+      </div>`
+    : "";
+  document.getElementById("compare-menu").innerHTML = `
+    <p class="menu-head"><span>並べる</span><span>${rows.length} / 3</span></p>
+    ${rows.length ? `<ul class="menu-list">${items}</ul>` : `<p class="menu-empty">0校</p>`}
+    <div class="menu-foot">${view}${add}</div>
   `;
-  applySide();
+  applyMenu();
 }
 
-function applySide() {
-  document.body.classList.toggle("side-closed", !sideOpen);
-  const toggle = document.getElementById("side-toggle");
-  if (toggle) {
-    toggle.setAttribute("aria-expanded", sideOpen ? "true" : "false");
-    toggle.setAttribute("aria-label", (sideOpen ? "並べる一覧を閉じる" : "並べる一覧を開く") + `（${compareIds.length}校）`);
-  }
+function applyMenu() {
+  const menu = document.getElementById("compare-menu");
+  const button = document.getElementById("go-compare");
+  menu.hidden = !menuOpen;
+  button.setAttribute("aria-expanded", menuOpen ? "true" : "false");
   const bar = document.querySelector(".bar");
   if (bar) document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
 }
 
-const FOCUS_ATTRS = ["data-filter-item", "data-filter-value", "data-find-group", "data-find-item", "data-toggle-compare", "data-open-side", "data-value", "data-item", "data-jump", "data-drop-item"];
+function setMenu(open, focusTarget) {
+  menuOpen = open;
+  applyMenu();
+  if (open) {
+    const target = focusTarget || document.querySelector("#compare-menu button");
+    if (target) target.focus();
+  }
+}
+
+const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item"];
 
 function focusKey(el) {
   if (!el || el === document.body) return null;
@@ -1283,7 +1399,7 @@ function focusKey(el) {
   const parts = FOCUS_ATTRS.filter((name) => el.hasAttribute(name))
     .map((name) => `[${name}="${CSS.escape(el.getAttribute(name))}"]`);
   if (!parts.length) return null;
-  const scope = el.closest("#compare-side") ? "#compare-side " : "#app ";
+  const scope = el.closest("#compare-menu") ? "#compare-menu " : "#app ";
   return scope + parts.join("");
 }
 
@@ -1315,17 +1431,16 @@ function render() {
     school: () => renderSchool(state),
     compare: renderCompare
   }[state.view];
+  if (!sameView) menuOpen = false;
   app.innerHTML = view();
-  renderCompareSide();
+  renderCompareMenu();
   if (state.view === "find") {
+    findQuery = state.q;
     findRoute = findPath(state.filters);
     findFilters = state.filters;
-    if (sameView && !statusText) announce(`${matchingSchools(state.filters).length} / ${SCHOOLS.length}校`);
+    if (sameView && !statusText) announce(`${matchingSchools(state.filters, state.q).length} / ${SCHOOLS.length}校`);
   }
-  const findCount = conditionCount(state.view === "find" ? state.filters : findFilters);
   document.getElementById("compare-count").textContent = String(compareIds.length);
-  document.getElementById("find-count").textContent = String(findCount);
-  document.getElementById("go-find").setAttribute("aria-label", `探す（条件${findCount}つ）`);
   document.getElementById("go-compare").setAttribute("aria-label", `並べる（${compareIds.length}校）`);
   markCurrent("go-items", state.view === "items" || state.view === "dist");
   markCurrent("go-find", state.view === "find");
@@ -1375,7 +1490,6 @@ function dropFilter(filters, itemId) {
   go(findPath(next), { replace: true });
 }
 
-let pulseSide = false;
 
 function toggleCompare(id) {
   const adding = !compareIds.includes(id);
@@ -1383,8 +1497,6 @@ function toggleCompare(id) {
   if (adding) {
     if (compareIds.length >= 3) return;
     compareIds = compareIds.concat(id);
-    if (isWide()) sideOpen = true;
-    else pulseSide = true;
     announce(`${row.name}を並べる対象に入れました（${compareIds.length} / 3）`);
   } else {
     compareIds = compareIds.filter((other) => other !== id);
@@ -1392,38 +1504,63 @@ function toggleCompare(id) {
   }
   saveCompare(compareIds);
   render();
-  if (pulseSide) {
-    pulseSide = false;
-    const toggle = document.getElementById("side-toggle");
-    if (toggle) {
-      toggle.classList.remove("pulse");
-      void toggle.offsetWidth;
-      toggle.classList.add("pulse");
-    }
+  if (adding && !menuOpen) {
+    const button = document.getElementById("go-compare");
+    button.classList.remove("pulse");
+    void button.offsetWidth;
+    button.classList.add("pulse");
   }
 }
 
-function openSide() {
-  sideOpen = true;
-  applySide();
-  const first = document.querySelector("#compare-side .side-remove") || document.getElementById("side-toggle");
-  if (first) first.focus();
+function openMenu() {
+  setMenu(true, document.querySelector("#compare-menu .menu-remove"));
 }
 
 function bind(state) {
-  const sideGo = document.getElementById("side-go");
-  if (sideGo) sideGo.addEventListener("click", () => go("compare"));
-  const sideToggle = document.getElementById("side-toggle");
-  if (sideToggle) sideToggle.addEventListener("click", () => {
-    sideOpen = !sideOpen;
-    applySide();
-  });
   const schoolCompare = document.getElementById("school-compare");
   if (schoolCompare) schoolCompare.addEventListener("click", () => toggleCompare(state.schoolId));
   const clearFind = document.getElementById("clear-find");
   if (clearFind) clearFind.addEventListener("click", () => go("find", { replace: true }));
-  document.querySelectorAll("[data-open-side]").forEach((button) => {
-    button.addEventListener("click", openSide);
+  const itemSearch = document.getElementById("item-q");
+  if (itemSearch) {
+    itemSearch.addEventListener("input", () => {
+      const words = itemSearch.value.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+      let shown = 0;
+      document.querySelectorAll(".item-group").forEach((section) => {
+        let inGroup = 0;
+        section.querySelectorAll(".item-btn").forEach((button) => {
+          const hit = words.every((word) => button.dataset.text.includes(word));
+          button.hidden = !hit;
+          if (hit) inGroup += 1;
+        });
+        section.hidden = inGroup === 0;
+        shown += inGroup;
+      });
+      document.getElementById("item-q-count").textContent = words.length ? `${shown} / ${ITEMS.length}項目` : "";
+    });
+  }
+  const homeSearch = document.getElementById("home-search");
+  if (homeSearch) {
+    homeSearch.addEventListener("submit", (event) => {
+      event.preventDefault();
+      go(findPath({}, document.getElementById("home-q").value.trim()));
+    });
+  }
+  const findForm = document.getElementById("find-q");
+  if (findForm) {
+    findForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      go(findPath(state.filters, document.getElementById("q").value.trim()), { replace: true });
+    });
+  }
+  document.querySelectorAll("[data-drop-q]").forEach((button) => {
+    button.addEventListener("click", () => go(findPath(state.filters, ""), { replace: true }));
+  });
+  document.querySelectorAll("[data-open-menu]").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openMenu();
+    });
   });
   document.querySelectorAll("[data-go]").forEach((button) => {
     button.addEventListener("click", () => go(button.dataset.go));
@@ -1441,16 +1578,10 @@ function bind(state) {
   document.querySelectorAll("[data-drop-item]").forEach((button) => {
     button.addEventListener("click", () => dropFilter(state.filters, button.dataset.dropItem));
   });
-  document.querySelectorAll("[data-find-group]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const items = ITEMS.filter((item) => item.group === button.dataset.findGroup);
-      const picked = items.find((item) => state.filters[item.id]) || items[0];
-      if (picked) showFindItem(picked.id);
-    });
-  });
-  document.querySelectorAll("[data-find-item]").forEach((button) => {
-    button.addEventListener("click", () => showFindItem(button.dataset.findItem));
-  });
+  const findItem = document.getElementById("find-item");
+  if (findItem) {
+    findItem.addEventListener("change", () => showFindItem(findItem.value));
+  }
   document.querySelectorAll("[data-filter-item]").forEach((button) => {
     button.addEventListener("click", () => {
       findFocusId = button.dataset.filterItem;
@@ -1460,7 +1591,7 @@ function bind(state) {
   document.querySelectorAll("[data-item]").forEach((button) => {
     button.addEventListener("click", () => go("dist/" + button.dataset.item));
   });
-  document.querySelectorAll("button.band").forEach((button) => {
+  document.querySelectorAll("[data-part]").forEach((button) => {
     button.addEventListener("click", () => {
       const value = button.dataset.value;
       const next = state.openValue === value ? "" : "/" + encodeURIComponent(value);
@@ -1472,10 +1603,10 @@ function bind(state) {
   });
   document.querySelectorAll("[data-open-school]").forEach((button) => {
     button.addEventListener("click", () => {
-      const fromSide = Boolean(button.closest("#compare-side"));
-      if (!fromSide && state.view === "dist") {
+      const fromMenu = Boolean(button.closest("#compare-menu"));
+      if (!fromMenu && state.view === "dist") {
         schoolEntry = { id: button.dataset.openSchool, kind: "dist", itemId: state.itemId, openValue: state.openValue || "" };
-      } else if (!fromSide && state.view === "find") {
+      } else if (!fromMenu && state.view === "find") {
         schoolEntry = { id: button.dataset.openSchool, kind: "find", path: findPath(state.filters) };
       } else {
         schoolEntry = { id: button.dataset.openSchool, kind: "compare" };
@@ -1492,8 +1623,19 @@ function bind(state) {
 document.getElementById("go-home").addEventListener("click", () => go(""));
 document.getElementById("go-items").addEventListener("click", () => go("items"));
 document.getElementById("go-find").addEventListener("click", () => go(findRoute));
-document.getElementById("go-compare").addEventListener("click", () => go("compare"));
-window.addEventListener("resize", applySide);
+document.getElementById("go-compare").addEventListener("click", () => setMenu(!menuOpen));
+document.addEventListener("click", (event) => {
+  if (!menuOpen) return;
+  if (event.target.closest("#compare-menu, #go-compare")) return;
+  if (!document.contains(event.target)) return;
+  setMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !menuOpen) return;
+  setMenu(false);
+  document.getElementById("go-compare").focus();
+});
+window.addEventListener("resize", applyMenu);
 window.addEventListener("hashchange", render);
 
 ITEMS.forEach((item) => {
