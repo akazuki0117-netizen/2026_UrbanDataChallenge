@@ -1,10 +1,6 @@
 const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
 const STORAGE_KEY = "kosoku-compare";
 
-const STANDARD_PROCEDURE = {
-  source: "生徒指導提要（2022年12月改訂）・文部科学省の通知（2025年7月）",
-  text: "生徒指導提要は、校則の意義を説明できるようにすること、絶えず見直すこと、生徒・保護者の意見を聴くこと、見直しの手続きを示すことを求めています。文部科学省の通知は、入学前を含め、内容と背景を知れるようにすることを求めています。"
-};
 const STANDARD_HAIR = {
   source: "千葉県議会での県教委の答弁（2025年11月）",
   text: "2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。"
@@ -16,24 +12,21 @@ const ITEMS = [
     group: "見直しの手続き",
     label: "決まりの理由・背景",
     values: ["あり", "一部", "なし"],
-    hint: "ありは、ほとんどの決まりに理由が書いてある場合です。",
-    standard: STANDARD_PROCEDURE
+    hint: "ありは、ほとんどの決まりに理由が書いてある場合です。"
   },
   {
     id: "revision_procedure",
     group: "見直しの手続き",
     label: "見直す手続き",
     values: ["あり", "なし"],
-    hint: "校則を見直す手続きが文書に書いてあるかです。",
-    standard: STANDARD_PROCEDURE
+    hint: "校則を見直す手続きが文書に書いてあるかです。"
   },
   {
     id: "student_voice",
     group: "見直しの手続き",
     label: "見直しに生徒が関わる仕組み",
     values: ["あり", "なし"],
-    hint: "生徒会の提案など、生徒が関わる仕組みが書いてあるかです。",
-    standard: STANDARD_PROCEDURE
+    hint: "生徒会の提案など、生徒が関わる仕組みが書いてあるかです。"
   },
   {
     id: "penalty_stated",
@@ -554,11 +547,6 @@ function schoolRowButtons(row) {
   `;
 }
 
-function evidenceText(place) {
-  if (!place) return "根拠の場所：記述なし";
-  return `根拠の場所：${esc(place)}`;
-}
-
 function crumbs(items) {
   const parts = items.map((item, index) => {
     const current = index === items.length - 1;
@@ -720,16 +708,74 @@ function renderGenrePie() {
   `;
 }
 
-function summaryCard(title, itemId, people, rows) {
-  const max = Math.max.apply(null, rows.map((row) => row.value));
+const RARE_SKIP = ["書いていない", "あいまい"];
+const RARE_RULES = ITEMS.flatMap((item) => item.values
+  .filter((value) => !RARE_SKIP.includes(value))
+  .map((value) => ({ item, value, schools: SCHOOLS.filter((row) => row.values[item.id] === value) }))
+  .filter((rule) => rule.schools.length === 1));
+let rareIndex = 0;
+
+const POLITICS = {
+  total: 105,
+  rows: [
+    { label: "禁止", value: 21 },
+    { label: "届出・不明", value: 2 },
+    { label: "書いていない", value: 82 }
+  ],
+  source: "全日制105校の校則を AI で判定した暫定値（2026-11-28）"
+};
+
+function rareCard() {
+  const rule = RARE_RULES.length ? RARE_RULES[rareIndex % RARE_RULES.length] : null;
+  if (!rule) return "";
+  const row = rule.schools[0];
   return `
-    <section class="card summary">
+    <section class="card summary side-card tile-rare">
       <div class="sum-head">
-        <button type="button" class="sum-title" data-item="${esc(itemId)}">${esc(title)}<span class="sum-arrow" aria-hidden="true">›</span></button>
-        <span class="sum-people"><span class="sum-people-label">生徒</span>${people.toLocaleString("ja-JP")}人</span>
+        <h2 class="sum-label">ここにしかない校則</h2>
+        <span class="sum-people">${rareIndex % RARE_RULES.length + 1} / ${RARE_RULES.length}</span>
       </div>
-      ${rows.map((row) => summaryBar(row.label, row.value, max, "校")).join("")}
-      <p class="sum-source">2024年度・県立高校。${esc(STANDARD_HAIR.source)}</p>
+      <button type="button" class="rare-rule" data-item="${esc(rule.item.id)}">
+        <span class="rare-item">${esc(rule.item.label)}</span>
+        <span class="rare-value">${esc(rule.value)}</span>
+      </button>
+      <p class="rare-school">${schoolNameButton(row)}<span>${SCHOOLS.length}校のうち、この値はこの1校だけ</span></p>
+      <button type="button" class="btn sub rare-next" data-rare-next="1">ほかの「1校だけ」を見る<span aria-hidden="true"> ⟳</span></button>
+    </section>
+  `;
+}
+
+function revisedCard() {
+  const dated = SCHOOLS.filter((row) => /^\d/.test(row.docRevised))
+    .sort((a, b) => b.docRevised.localeCompare(a.docRevised));
+  const undated = SCHOOLS.length - dated.length;
+  return `
+    <section class="card summary side-card tile-rev">
+      <div class="sum-head">
+        <h2 class="sum-label">最近の改定</h2>
+        <span class="sum-people">確認日 ${esc(CHECKED_ON)}</span>
+      </div>
+      <ol class="rev-list">
+        ${dated.slice(0, 3).map((row) => `
+          <li><span class="rev-date">${esc(row.docRevised)}</span>${schoolNameButton(row)}<span class="rev-doc">${esc(row.docTitle)}</span></li>
+        `).join("")}
+      </ol>
+      ${summaryBar("改定日を書いていない", undated, SCHOOLS.length, "校")}
+      <p class="sum-source">${SCHOOLS.length}校のうち。改定日は校則の文書に書いてある日付です。</p>
+    </section>
+  `;
+}
+
+function politicsCard() {
+  return `
+    <section class="card summary side-card tile-pol">
+      <div class="sum-head">
+        <h2 class="sum-label">校内での政治活動</h2>
+        <span class="sum-people">${POLITICS.total}校</span>
+      </div>
+      <p class="sum-lead">18歳で選挙権。校内では？</p>
+      ${POLITICS.rows.map((row) => summaryBar(row.label, row.value, POLITICS.total, "校")).join("")}
+      <p class="sum-source">${esc(POLITICS.source)}</p>
     </section>
   `;
 }
@@ -745,7 +791,7 @@ function renderHome() {
   return `
     ${crumbs(trailHome())}
     ${pageHead("千葉県立高校・全日制", "校則の全体像", "")}
-    <div class="home-top">
+    <div class="bento">
       <form class="card home-search" id="home-search" role="search">
         <label for="home-q" class="field-label">学校名</label>
         <div class="field-row">
@@ -754,19 +800,12 @@ function renderHome() {
         </div>
       </form>
       <dl class="stats">
-        ${stats.map((row) => `<div class="stat"><dt>${esc(row.label)}</dt><dd>${esc(row.value)}</dd></div>`).join("")}
+        ${stats.map((row, index) => `<div class="stat stat-${index + 1}"><dt>${esc(row.label)}</dt><dd>${esc(row.value)}</dd></div>`).join("")}
       </dl>
-    </div>
-    <div class="facts">
       ${renderGenrePie()}
-      ${summaryCard("黒染め指導", "black_dye", 672, [
-        { label: "指導あり", value: 54 },
-        { label: "校則に記載", value: 12 }
-      ])}
-      ${summaryCard("地毛証明", "jige_shomei", 1461, [
-        { label: "指導あり", value: 53 },
-        { label: "校則に記載", value: 14 }
-      ])}
+      ${rareCard()}
+      ${revisedCard()}
+      ${politicsCard()}
     </div>
   `;
 }
@@ -1002,7 +1041,6 @@ function renderSchool(state) {
       <div class="item-line">
         <p class="label">${esc(item.label)} ${valChip(row.values[item.id])}</p>
         ${shareBar(item, row.values[item.id])}
-        <p class="where">${evidenceText(row.evidence[item.id])}</p>
         ${standardBlock(item)}
       </div>
     `).join("")}
@@ -1241,7 +1279,7 @@ function radarChart(rows) {
     </div>
   `;
   const list = INDICATORS.map((ind, i) => `
-    <details class="ind">
+    <details class="ind" name="ind">
       <summary class="ind-row" ${cols}>
         <span class="ind-name"><span class="radar-letter">${ind.letter}</span> ${esc(ind.label)}</span>
         ${rows.map((row, rowIndex) => `
@@ -1311,34 +1349,67 @@ function renderCompare() {
       ${rows.map((row) => `<span>${esc(row.name.replace(/^見本高校\s*/, ""))}</span>`).join("")}
     </div>
   `;
-  const block = (list, title, differ) => list.length ? `
-    <h2>${title} <span class="h-count">${list.length}</span></h2>
-    ${list.map(({ item }) => `
+  const cellHtml = (item, row, odd) => {
+    const value = row.values[item.id];
+    const kind = value === "書いていない" ? "none" : ruleKind(item.id, value);
+    const place = value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
+    const count = countOf(item.id, value);
+    return `
+      <details class="cell${odd ? " is-odd" : ""}">
+        <summary>
+          <span class="sr-only">${esc(row.name)}</span>
+          <span class="val${kind ? " val-" + kind : ""}">${esc(value)}</span>
+          ${odd ? `<span class="odd-mark" aria-label="ほかの学校と違う">●</span>` : ""}
+        </summary>
+        <p class="where">根拠：${esc(place)}</p>
+        <p class="where">県内：${pct(count, SCHOOLS.length)}%（${count} / ${SCHOOLS.length}校）</p>
+      </details>
+    `;
+  };
+  const oddFlags = (item) => {
+    const vals = rows.map((row) => row.values[item.id]);
+    const tally = {};
+    vals.forEach((value) => { tally[value] = (tally[value] || 0) + 1; });
+    const max = Math.max.apply(null, Object.values(tally));
+    const allSplit = Object.keys(tally).length === vals.length;
+    return {
+      allSplit: vals.length > 2 && allSplit,
+      flags: vals.map((value) => !allSplit && tally[value] < max)
+    };
+  };
+  const cards = (list, differ) => list.map(({ item }) => {
+    const odd = differ ? oddFlags(item) : { allSplit: false, flags: rows.map(() => false) };
+    return `
       <article class="card compare-card${differ ? " is-differ" : ""}">
-        <h3>${esc(item.label)}</h3>
+        <h3 class="compare-head">
+          <span>${esc(item.label)}${odd.allSplit ? `<span class="split-tag">${rows.length}校とも違う</span>` : ""}</span>
+          <span class="card-toggle" aria-hidden="true"></span>
+        </h3>
         <div class="compare-grid cols-${rows.length}">
-          ${rows.map((row) => {
-            const value = row.values[item.id];
-            return `
-              <div class="cell">
-                <span class="sr-only">${esc(row.name)}</span>
-                ${valChip(value)}
-                <span class="cell-count">${pct(countOf(item.id, value), SCHOOLS.length)}%（${countOf(item.id, value)} / ${SCHOOLS.length}校）</span>
-                <p class="where">根拠：${esc(row.evidence[item.id] || "記述なし")}</p>
-              </div>
-            `;
-          }).join("")}
+          ${rows.map((row, index) => cellHtml(item, row, odd.flags[index])).join("")}
         </div>
-        ${standardBlock(item)}
       </article>
-    `).join("")}
+    `;
+  }).join("");
+  const differ = line.filter((row) => row.differ);
+  const same = line.filter((row) => !row.differ);
+  const differBlock = differ.length ? `
+    <h2>値が違う項目 <span class="h-count">${differ.length}</span></h2>
+    <p class="compare-hint">● は、ほかの学校と違う値です。カードを押すと、並べた学校すべての根拠の場所と県内の割合が出ます。</p>
+    ${cards(differ, true)}
+  ` : "";
+  const sameBlock = same.length ? `
+    <details class="same-block">
+      <summary><h2>値が同じ項目 <span class="h-count">${same.length}</span></h2></summary>
+      ${cards(same, false)}
+    </details>
   ` : "";
   return `
     ${head}
     ${radarChart(rows)}
     ${names}
-    ${block(line.filter((row) => row.differ), "値が違う項目", true)}
-    ${block(line.filter((row) => !row.differ), "値が同じ項目", false)}
+    ${differBlock}
+    ${sameBlock}
   `;
 }
 
@@ -1391,7 +1462,7 @@ function setMenu(open, focusTarget) {
   }
 }
 
-const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item"];
+const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item", "data-rare-next"];
 
 function focusKey(el) {
   if (!el || el === document.body) return null;
@@ -1586,6 +1657,22 @@ function bind(state) {
     button.addEventListener("click", () => {
       findFocusId = button.dataset.filterItem;
       toggleFilter(state.filters, button.dataset.filterItem, button.dataset.filterValue);
+    });
+  });
+  document.querySelectorAll(".compare-card").forEach((card) => {
+    const cells = [...card.querySelectorAll("details.cell")];
+    card.addEventListener("click", (event) => {
+      if (event.target.closest("a, button")) return;
+      event.preventDefault();
+      const open = !cells.every((cell) => cell.open);
+      cells.forEach((cell) => { cell.open = open; });
+      card.classList.toggle("is-open", open);
+    });
+  });
+  document.querySelectorAll("[data-rare-next]").forEach((button) => {
+    button.addEventListener("click", () => {
+      rareIndex += 1;
+      render();
     });
   });
   document.querySelectorAll("[data-item]").forEach((button) => {
