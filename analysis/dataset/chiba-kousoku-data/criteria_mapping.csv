@@ -1,0 +1,26 @@
+﻿item_id,criteria_id,kind,criteria_name,section,source_url,source_date,applies_to_values,summary,verification_status,note
+link_direct,C01a,基準,生徒指導提要（改訂版）,3.6.1 ア,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,すべて,校則を学校のホームページなどに公開しておく,確認済み,提要の本体は文字が取れないため、C02 の別添の抜粋で確認
+link_direct,C02a,基準,文部科学省「校則等の見直し状況調査結果及びこれを踏まえた対応について（通知）」,通知の本文,https://www.mext.go.jp/content/20250702-mxt_jidou01-000043523_1.pdf,2025-07-02,すべて,入学前を含め、校則の内容を知ることができるようにする,確認済み,
+reason_stated,C01b,基準,生徒指導提要（改訂版）,3.6.1 イ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,すべて,それぞれのきまりの意義・制定の背景を示しておく,確認済み,C02 の別添の抜粋で確認
+reason_stated,C02b,基準,文部科学省「校則等の見直し状況調査結果及びこれを踏まえた対応について（通知）」,通知の本文,https://www.mext.go.jp/content/20250702-mxt_jidou01-000043523_1.pdf,2025-07-02,すべて,校則の背景や理由を知ることができるようにする,確認済み,
+hair_dye,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+hairstyle,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+underwear_color,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+socks_shoes,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+cold_wear,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+makeup,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+accessories,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+off_campus,C01c,基準,生徒指導提要（改訂版）,3.6.1 ウ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,あいまい,意義を適切に説明できない校則は、本当に必要か絶えず見直す,確認済み,値が「あいまい」のときに並べる
+revision_procedure,C01d,基準,生徒指導提要（改訂版）,3.6.1 カ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,すべて,校則を定める・見直す手続きを示しておく,確認済み,C02 の別添の抜粋で確認
+student_voice,C01e,基準,生徒指導提要（改訂版）,3.6.1 オ・キ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,すべて,見直すときは生徒の意見を聴き、見直しに生徒が参画する,確認済み,C02 の別添の抜粋で確認
+guardian_voice,C01f,基準,生徒指導提要（改訂版）,3.6.1 オ,https://www.mext.go.jp/a_menu/shotou/seitoshidou/1404008_00001.htm,2022-12,すべて,見直すときは保護者の意見を聴く,確認済み,C02 の別添の抜粋で確認
+gender_split,C03a,基準,千葉県教育委員会「校則の点検及び見直しについて」（教児安第874号）,通知が見直しを求めた規定（内容は県議会の答弁で確認。答弁の日付は analysis/kazy/千葉県_教育の地域課題と校則.md 3-1）,https://pref-chiba.gijiroku.com/kaigiroku/,2024-02-29,すべて,合理性なく男女で分けている規定を見直す,確認済み,県議会の答弁で内容を確認。通知の本文は未確認（公表されているか不明）
+off_campus,C03b,基準,千葉県教育委員会「校則の点検及び見直しについて」（教児安第874号）,通知が見直しを求めた規定（内容は県議会の答弁で確認。答弁の日付は analysis/kazy/千葉県_教育の地域課題と校則.md 3-1）,https://pref-chiba.gijiroku.com/kaigiroku/,2024-02-29,すべて,学校外の行動を過度に規制する規定を見直す,確認済み,県議会の答弁で内容を確認。通知の本文は未確認
+revised_after_notice,C03c,基準,千葉県教育委員会「校則の点検及び見直しについて」（教児安第874号）,改定の期限（内容は県議会の答弁で確認。答弁の日付は analysis/kazy/千葉県_教育の地域課題と校則.md 3-1）,https://pref-chiba.gijiroku.com/kaigiroku/,2024-02-29,すべて,2024年度末までに点検・改定する,確認済み,県議会の答弁で内容を確認。通知の本文は未確認
+jige_shomei,C04a,参考,千葉県議会での県教委の答弁（頭髪指導の学校数・人数）,2025年11月の県議会の答弁（analysis/kazy/千葉県_教育の地域課題と校則.md 3-2）,https://pref-chiba.gijiroku.com/kaigiroku/,2025-11,すべて,2024年度に地毛証明を求めた学校 53校、そのうち校則に書いてある学校 14校,確認済み,基準ではなく、県の数字との比べ（分析レポート 3章）
+black_dye,C04b,参考,千葉県議会での県教委の答弁（頭髪指導の学校数・人数）,2025年11月の県議会の答弁（analysis/kazy/千葉県_教育の地域課題と校則.md 3-2）,https://pref-chiba.gijiroku.com/kaigiroku/,2025-11,すべて,2024年度に黒染め指導をした学校 54校、そのうち校則に書いてある学校 12校,確認済み,基準ではなく、県の数字との比べ（分析レポート 3章）
+hairstyle,C05,参考,日本財団 18歳意識調査（2024年3月）,校則の項目別の回答,https://www.nippon-foundation.or.jp/app/uploads/2024/03/new_pr_20240306_04.pdf,2024-03,すべて,若者が見直すべきと考える項目,要確認,項目ごとの対応を確かめていない
+uniform_choice,C06,基準,文部科学省の性的マイノリティの児童生徒への対応の通知・生徒指導提要の該当の章,,,,すべて,,要確認,元の文書を読んで埋める
+smartphone,C07,基準,文部科学省の学校での携帯電話の取扱いの通知,,,,すべて,,要確認,元の文書を読んで埋める
+club_required,C08,基準,部活動のガイドライン（自主的・自発的な参加）,,,,すべて,,要確認,元の文書を読んで埋める
+political_activity,C09,基準,文部科学省「高等学校等における政治的教養の教育と高等学校等の生徒による政治的活動等について（通知）」,,,2015-10,すべて,校外の政治的活動は家庭の理解のもとで生徒が判断する。届出制は学校の判断（2016年の Q&A）,要確認,元の文書を読んで埋める
