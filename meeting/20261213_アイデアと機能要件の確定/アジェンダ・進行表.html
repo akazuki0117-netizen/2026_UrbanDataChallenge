@@ -71,6 +71,7 @@ th{background:var(--soft);white-space:nowrap}
   <li><b>モックを触る</b>（main に入りました）：<a href="../../idea/kosoku/mock3/index.html">KOSOKU mock3</a>（12/13 17:38 の版。トップのトピックス、探すのプルダウン、分布の帯グラフ、比較で同じ値を畳む）／<a href="../../idea/kosoku-monosas/mock/index.html">校則のものさし</a></li>
   <li>要件定義のたたき台：<a href="../../idea/kosoku/要件定義.html">KOSOKU の要件定義</a>（機能要件 F1〜F5、5角形の指標、9章 追加機能案、10章 決めること）</li>
   <li>前回の打ち合わせ：<a href="../20261212_機能要件のすり合わせ/README.md">12/12 の議事録</a>（<a href="../20261212_機能要件のすり合わせ/README_追記済.md">照合を追記した版</a>に、要確認の点がある）</li>
+  <li>校則データ：<a href="../../analysis/dataset/chiba-kousoku-data/README.md">公開用のデータセット v1.0</a>（12/13 に置いた）</li>
   <li>構成：<a href="../../docs/システム構成.md">システム構成</a>、<a href="../../app/design-drafts/openapi.yaml">OpenAPI のたたき台</a></li>
   <li>守ること：<a href="../../docs/アイデア方針と選定基準.md">アイデア方針と選定基準</a>（個人情報を集めない、学校の良し悪しをチームで決めない）</li>
 </ul>
@@ -87,18 +88,18 @@ th{background:var(--soft);white-space:nowrap}
   <div class="slot">
     <div class="time">18:03〜18:13<small>10分</small></div>
     <div><h3>① データ整備の進み具合 <span class="tag">akazuki0117-netizen</span></h3>
-      <p class="decide">伝えること：校則データの整備はほぼ完了。整えたデータは GitHub で公開する。アプリでは丸ごとでも一部でも使ってほしい</p>
+      <p class="decide">伝えること：校則データの整備はほぼ完了。公開用のデータセット v1.0 を <a href="../../analysis/dataset/chiba-kousoku-data/README.md">analysis/dataset/chiba-kousoku-data/</a> に置いた。アプリでは丸ごとでも一部でも使ってほしい</p>
       <ul>
-        <li><b>作ったもの（3分）</b>：千葉県立高校 121校・136課程 × 24項目。学校ごとの PDF を、同じ項目・同じ値にそろえ、学校の名寄せ（文部科学省の学校コード）までしたデータセット。中身は値と根拠の場所（ページ・条）で、校則の本文は入れない</li>
-        <li><b>データカタログ（3分）</b>：<a href="../../analysis/成果物/data/README.md">data/README</a> に、どのファイルに何が入っているかと、値の読み方をまとめた。特に「書いていない」は自由という意味ではなく、空欄は「確かめられない」</li>
-        <li><b>GitHub で公開するもの（2分）</b>：
+        <li><b>作ったもの（3分）</b>：千葉県立高校 121校・136課程 × 24項目。学校ごとの PDF を、同じ項目・同じ値にそろえ、学校の名寄せ（文部科学省の学校コード）までしたデータセット。中身は値と根拠の場所（ページ・条）で、校則の本文は入れない。作り方は「AI の下書きを公開文書と照らし合わせ、検証で ERROR 0」まで（人が全セルを読み直す確認はしていない）</li>
+        <li><b>データカタログ（3分）</b>：<a href="../../analysis/dataset/chiba-kousoku-data/README.md">データセットの README</a> に、ファイルごとの中身、列の一覧、値の読み方、作り方、出典をまとめた。特に「書いていない」は自由という意味ではなく、空欄は「確かめられない」</li>
+        <li><b>GitHub で公開するもの（2分）</b>：<code>analysis/dataset/chiba-kousoku-data/</code> の中身
           <ul>
-            <li>校則データ（CSV と、アプリ向けの JSON）</li>
-            <li><a href="../../analysis/成果物/校則データ項目定義書.md">校則データ項目定義書</a>（項目・値・判定の決まり）と、列・値の一覧（<a href="../../analysis/成果物/data/kousoku_items_schema.csv">kousoku_items_schema.csv</a>）</li>
-            <li>学校の一覧（<a href="../../analysis/成果物/data/kousoku_schools.csv">kousoku_schools.csv</a>）、外の基準との対応（<a href="../../analysis/成果物/data/criteria_mapping.csv">criteria_mapping.csv</a>）</li>
-            <li><a href="../../analysis/成果物/出典と利用規約.md">出典と利用規約</a></li>
+            <li><a href="../../analysis/dataset/chiba-kousoku-data/kousoku_items.csv">kousoku_items.csv</a>：本体（136行 × 39列）</li>
+            <li><a href="../../analysis/dataset/chiba-kousoku-data/kousoku.json">kousoku.json</a>：アプリ向け（値の区分・項目の一覧・確認済みの外の基準つき。形は OpenAPI のたたき台）</li>
+            <li><a href="../../analysis/dataset/chiba-kousoku-data/kousoku_items_schema.csv">kousoku_items_schema.csv</a>（列・値の一覧）、<a href="../../analysis/dataset/chiba-kousoku-data/criteria_mapping.csv">criteria_mapping.csv</a>（外の基準との対応）</li>
+            <li>あわせて <a href="../../analysis/成果物/校則データ項目定義書.md">校則データ項目定義書</a>（項目・値・判定の決まり）と <a href="../../analysis/成果物/出典と利用規約.md">出典と利用規約</a></li>
           </ul>
-          公開しないもの：校則の本文・PDF・抜き出したテキスト、作業した人の名前とメモ</li>
+          公開しないもの：校則の本文・PDF・抜き出したテキスト、作業した人の名前とメモ（作業表にだけある）。データが直ったら、作業表を直して <code>chiba_kousoku_release.py</code> で作り直し、版を上げる（v1.1 …）</li>
         <li><b>データの範囲（1分）</b>：すでに公開されている校則だけを、そろえて使える形にするところまでにとどめる。<b>良し悪しや「あいまいさ」を判定する列は足さない</b>（客観的に決めにくいため）。「高校生らしい髪型」のような書き方は、今の値（あいまい）のまま残す</li>
         <li><b>これからの連携（1分）</b>：アプリの開発で要る JSON や、追加で要るデータは、その都度作る。開発とクリエイティブ（アイデア班）と定期的にやり取りして対応する</li>
       </ul></div>
@@ -156,7 +157,7 @@ th{background:var(--soft);white-space:nowrap}
 <h2>今日決めることの一覧</h2>
 <table>
   <tr><th>#</th><th>決めること</th><th>たたき台</th><th>議題</th></tr>
-  <tr><td>1</td><td>校則データの公開</td><td>整えたデータと定義書などを GitHub で公開する（共有）</td><td>①</td></tr>
+  <tr><td>1</td><td>校則データの公開</td><td>公開用のデータセット v1.0 を analysis/dataset/chiba-kousoku-data/ に置いた（共有）</td><td>①</td></tr>
   <tr><td>2</td><td>目的・利用者・ユースケース</td><td>KOSOKU の要件定義（k-masahiro116）</td><td>②</td></tr>
   <tr><td>3</td><td>12/27 の機能要件</td><td>F1〜F5 と、10章の「決めること」3つ。追加機能案 A1 を入れるか</td><td>②</td></tr>
   <tr><td>4</td><td>体験（ものさし）の扱い</td><td>組み込む／別の機能／保留</td><td>②</td></tr>
