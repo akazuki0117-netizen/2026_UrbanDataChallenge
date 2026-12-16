@@ -1021,6 +1021,7 @@ function renderDist(state) {
     ${crumbs(trailDist(state))}
     ${pageHead(item.group, item.label, esc(item.hint))}
     ${bands}
+    ${reactionCard(item)}
     ${pager}
   `;
 }
@@ -1041,6 +1042,7 @@ function renderSchool(state) {
       <div class="item-line">
         <p class="label">${esc(item.label)} ${valChip(row.values[item.id])}</p>
         ${shareBar(item, row.values[item.id])}
+        ${reactionBlock(item, row.values[item.id], true)}
         ${standardBlock(item)}
       </div>
     `).join("")}
@@ -1095,8 +1097,6 @@ const RULE_ITEMS = ITEMS.filter((item) => !PROCEDURE_IDS.includes(item.id));
 const RESTRICT_ON_ARI = ["black_dye", "hairstyle", "underwear_color", "socks_shoes", "cold_wear", "club_required"];
 const RESTRICT_VALUES = ["禁止", "求める", "選べない"];
 const CHOICE_VALUES = ["自由", "一部可", "許可制", "選べる", "求めない"];
-const VAGUE_ITEMS = ITEMS.filter((item) => item.values.includes("あいまい"));
-const FRESH_YEARS = 5;
 
 function ruleKind(itemId, value) {
   if (RESTRICT_VALUES.includes(value)) return "restrict";
@@ -1108,210 +1108,279 @@ function ruleKind(itemId, value) {
   return "";
 }
 
-function monthsBetween(from, to) {
-  const a = /^(\d{4})-(\d{2})/.exec(from);
-  const b = /^(\d{4})-(\d{2})/.exec(to);
-  if (!a || !b) return null;
-  return (Number(b[1]) - Number(a[1])) * 12 + (Number(b[2]) - Number(a[2]));
-}
-
-const INDICATORS = [
-  {
-    id: "coverage",
-    letter: "A",
-    label: "網羅性",
-    measure(row) {
-      const point = { あり: 1, 一部: 0.5 };
-      const parts = ITEMS.map((item) => {
-        const value = row.values[item.id];
-        const got = PROCEDURE_IDS.includes(item.id) ? (point[value] || 0) : (value === "書いていない" ? 0 : 1);
-        return { label: item.label, value, note: "", counted: got > 0, got };
-      });
-      const sum = parts.reduce((total, part) => total + part.got, 0);
-      return { score: sum / ITEMS.length, text: `${sum} / ${ITEMS.length}`, parts };
-    }
-  },
-  {
-    id: "clarity",
-    letter: "B",
-    label: "明確さ",
-    measure(row, rows) {
-      const shared = VAGUE_ITEMS.filter((item) => rows.every((other) => other.values[item.id] !== "書いていない"));
-      const parts = VAGUE_ITEMS.map((item) => {
-        const value = row.values[item.id];
-        if (!shared.includes(item)) return { label: item.label, value, note: "", counted: false };
-        const clear = value !== "あいまい";
-        return { label: item.label, value, note: "", counted: true, clear };
-      });
-      if (!shared.length) return { score: null, text: "比べられる項目なし", parts };
-      const clear = parts.filter((part) => part.clear).length;
-      return { score: clear / shared.length, text: `${clear} / ${shared.length}`, parts };
-    }
-  },
-  {
-    id: "majority",
-    letter: "C",
-    label: "多数派",
-    measure(row) {
-      const parts = ITEMS.map((item) => {
-        const value = row.values[item.id];
-        const count = countOf(item.id, value);
-        return { label: item.label, value, note: `${pct(count, SCHOOLS.length)}%`, counted: true };
-      });
-      const share = ITEMS.reduce((total, item) => total + countOf(item.id, row.values[item.id]) / SCHOOLS.length, 0) / ITEMS.length;
-      return { score: share, text: `${Math.round(share * 100)}%`, parts };
-    }
-  },
-  {
-    id: "allow",
-    letter: "D",
-    label: "許容度",
-    measure(row) {
-      const parts = RULE_ITEMS.map((item) => {
-        const value = row.values[item.id];
-        const kind = ruleKind(item.id, value);
-        return { label: item.label, value, note: "", counted: Boolean(kind), kind };
-      });
-      const choice = parts.filter((part) => part.kind === "choice").length;
-      const total = parts.filter((part) => part.kind).length;
-      if (!total) return { score: null, text: "数える項目なし", parts };
-      return { score: choice / total, text: `${choice} / ${total}`, parts };
-    }
-  },
-  {
-    id: "fresh",
-    letter: "E",
-    label: "新しさ",
-    measure(row) {
-      const months = monthsBetween(row.docRevised, row.checkedOn);
-      if (months === null) {
-        return { score: null, text: "改訂日の記載なし", parts: [{ label: "改訂日", value: "記載なし", note: "", counted: false }] };
-      }
-      const years = months / 12;
-      return {
-        score: Math.max(0, 1 - years / FRESH_YEARS),
-        text: `改訂から${years.toFixed(1)}年`,
-        parts: [
-          { label: "改訂日", value: row.docRevised, note: "", counted: true },
-          { label: "確認日", value: row.checkedOn, note: "", counted: true }
-        ]
-      };
-    }
-  }
+// 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
+const VALUE_CODES = {
+  あり: "yes",
+  一部: "partial",
+  なし: "no",
+  求める: "require",
+  求めない: "not_require",
+  禁止: "ban",
+  一部可: "partly",
+  自由: "free",
+  許可制: "permit",
+  選べる: "choosable",
+  選べない: "not_choosable",
+  あいまい: "vague",
+  書いていない: "unwritten"
+};
+const REACTION_KEY = "kosoku-reactions";
+const REACTION_KINDS = [
+  { id: "keep", label: "このままでいい" },
+  { id: "revisit", label: "見直したい" }
 ];
+const REACTION_MIN = 10;
 
-const RADAR_LINES = ["", "6 4", "1.5 3"];
-const LEVELS = 5;
-
-function levelOf(score) {
-  if (score === null || score === undefined) return null;
-  return Math.min(LEVELS, Math.floor(score * LEVELS + 1e-9) + 1);
+function valueId(itemId, value) {
+  return `${itemId}.${VALUE_CODES[value]}`;
 }
 
-function levelCell(result) {
-  const level = levelOf(result.score);
-  const pct = result.score === null || !result.text.includes(" / ") ? "" : `<span class="level-pct">・${Math.round(result.score * 100)}%</span>`;
-  const head = level === null ? `<span class="level-none">段階なし</span>` : `<strong class="level">${level}</strong><span class="level-of"> / ${LEVELS}</span>`;
-  return `${head}<span class="level-raw">${esc(result.text)}${pct}</span>`;
+function reactable(value) {
+  return value !== "書いていない";
 }
 
-function indicatorName(ind) {
-  return `${ind.letter} ${ind.label}`;
+function loadReactions() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(REACTION_KEY) || "{}");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const kinds = REACTION_KINDS.map((kind) => kind.id);
+    return Object.fromEntries(Object.entries(raw).filter(([, kind]) => kinds.includes(kind)));
+  } catch (error) {
+    return {};
+  }
 }
 
-function breakdownList(result) {
-  if (!result.parts.length) return `<p class="meta">当てはまる項目なし</p>`;
+function saveReactions() {
+  try {
+    localStorage.setItem(REACTION_KEY, JSON.stringify(myReactions));
+  } catch (error) {
+    // 保存できなくても、この画面の間は動く
+  }
+}
+
+let myReactions = loadReactions();
+
+function hashOf(text) {
+  let h = 2166136261;
+  for (const ch of text) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+// 見本の集計。本番では value_id ごとの件数を受け取る。
+function reactionSeed(itemId, value) {
+  const h = hashOf(valueId(itemId, value));
+  let rate;
+  if (PROCEDURE_IDS.includes(itemId)) rate = value === "なし" ? 0.66 : value === "一部" ? 0.42 : 0.2;
+  else if (value === "あいまい") rate = 0.62;
+  else rate = { restrict: 0.74, choice: 0.24 }[ruleKind(itemId, value)] ?? 0.5;
+  rate = Math.min(0.95, Math.max(0.05, rate + ((h % 17) - 8) / 100));
+  const total = h % 29 === 0 ? 2 + (h % 7) : 30 + (h % 230);
+  const revisit = Math.round(total * rate);
+  return { keep: total - revisit, revisit };
+}
+
+function reactionCounts(itemId, value) {
+  const id = valueId(itemId, value);
+  const counts = reactionSeed(itemId, value);
+  const mine = myReactions[id] || "";
+  if (mine) counts[mine] += 1;
+  const total = counts.keep + counts.revisit;
+  return {
+    id,
+    mine,
+    keep: counts.keep,
+    revisit: counts.revisit,
+    total,
+    enough: total >= REACTION_MIN,
+    share: total ? Math.round((counts.revisit / total) * 100) : 0
+  };
+}
+
+function reactionText(counts) {
+  if (!counts.enough) return `まだ少ない（${counts.total}人）`;
+  return `このままでいい ${100 - counts.share}%・見直したい ${counts.share}%（${counts.total}人）`;
+}
+
+function reactionResult(counts) {
+  if (!counts.enough) return `<p class="react-result is-few">まだ少ない（${counts.total}人）</p>`;
+  const keep = 100 - counts.share;
   return `
-    <ul class="why-list">
-      ${result.parts.map((part) => `
-        <li class="${part.counted ? "is-counted" : ""}">
-          <span class="why-item">${esc(part.label)}</span>
-          <span class="why-value">${esc(part.value)}</span>
-          ${part.note ? `<span class="why-note">${esc(part.note)}</span>` : ""}
-        </li>
-      `).join("")}
-    </ul>
-  `;
-}
-
-function radarChart(rows) {
-  const cx = 180;
-  const cy = 158;
-  const radius = 104;
-  const n = INDICATORS.length;
-  const angle = (index) => (-90 + (360 / n) * index) * (Math.PI / 180);
-  const point = (index, r) => [cx + r * Math.cos(angle(index)), cy + r * Math.sin(angle(index))];
-  const poly = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const rings = Array.from({ length: LEVELS }, (_, i) => i + 1).map((level) => `
-    <polygon class="radar-ring${level === LEVELS ? " is-outer" : ""}" points="${poly(INDICATORS.map((_, index) => point(index, radius * (level / LEVELS))))}"></polygon>
-    <text class="radar-tick" x="${((point(0, radius * (level / LEVELS))[0] + point(1, radius * (level / LEVELS))[0]) / 2).toFixed(1)}" y="${((point(0, radius * (level / LEVELS))[1] + point(1, radius * (level / LEVELS))[1]) / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${level}</text>
-  `).join("");
-  const axes = INDICATORS.map((ind, index) => {
-    const [x, y] = point(index, radius);
-    const [lx, ly] = point(index, radius + 16);
-    const anchor = Math.abs(lx - cx) < 4 ? "middle" : lx > cx ? "start" : "end";
-    return `
-      <line class="radar-axis" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"></line>
-      <text class="radar-label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle"><tspan class="radar-letter">${ind.letter}</tspan> ${esc(ind.label)}</text>
-    `;
-  }).join("");
-  const measured = rows.map((row) => INDICATORS.map((ind) => ind.measure(row, rows)));
-  const shapes = measured.map((values, rowIndex) => {
-    const pts = values.map((value, index) => point(index, radius * ((levelOf(value.score) || 0) / LEVELS)));
-    return `
-      <g class="radar-school radar-${rowIndex}">
-        <polygon class="radar-shape" points="${poly(pts)}" stroke-dasharray="${RADAR_LINES[rowIndex]}"></polygon>
-        ${pts.map(([x, y], index) => values[index].score === null ? "" : `<circle class="radar-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"></circle>`).join("")}
-      </g>
-    `;
-  }).join("");
-  const short = (row) => row.name.replace(/^見本高校\s*/, "");
-  const legend = rows.map((row, index) => `
-    <span class="radar-key radar-${index}">
-      <svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke-dasharray="${RADAR_LINES[index]}"></line></svg>${esc(row.name)}
-    </span>
-  `).join("");
-  const cols = `style="--ind-cols:${rows.length}"`;
-  const head = `
-    <div class="ind-row ind-head" ${cols} aria-hidden="true">
-      <span></span>
-      ${rows.map((row, index) => `<span class="ind-school radar-${index}">${esc(short(row))}</span>`).join("")}
+    <div class="react-result" role="img" aria-label="${esc(reactionText(counts))}">
+      <div class="react-bar" aria-hidden="true">
+        <span class="react-seg is-keep" style="flex:${keep} ${keep} 0"></span>
+        <span class="react-seg is-revisit" style="flex:${counts.share} ${counts.share} 0"></span>
+      </div>
+      <p class="react-legend" aria-hidden="true">
+        <span class="is-keep"><i class="swatch"></i>このままでいい <b class="pct">${keep}%</b></span>
+        <span class="is-revisit"><i class="swatch"></i>見直したい <b class="pct">${counts.share}%</b></span>
+        <span class="react-n">${counts.total}人</span>
+      </p>
     </div>
   `;
-  const list = INDICATORS.map((ind, i) => `
-    <details class="ind" name="ind">
-      <summary class="ind-row" ${cols}>
-        <span class="ind-name"><span class="radar-letter">${ind.letter}</span> ${esc(ind.label)}</span>
-        ${rows.map((row, rowIndex) => `
-          <span class="ind-cell"><span class="sr-only">${esc(row.name)}</span>${levelCell(measured[rowIndex][i])}</span>
-        `).join("")}
-      </summary>
-      <div class="ind-body">
-        <div class="compare-grid cols-${rows.length}">
-          ${rows.map((row, rowIndex) => `
-            <div class="cell why-cell radar-${rowIndex}">
-              <b>${esc(short(row))}</b>
-              ${breakdownList(measured[rowIndex][i])}
-            </div>
-          `).join("")}
-        </div>
-      </div>
-    </details>
+}
+
+function reactionBlock(item, value, compact) {
+  if (!reactable(value)) return "";
+  const counts = reactionCounts(item.id, value);
+  const buttons = REACTION_KINDS.map((kind) => `
+    <button type="button" class="react-btn is-${kind.id}" data-react="${esc(counts.id)}:${kind.id}" aria-pressed="${counts.mine === kind.id ? "true" : "false"}">${kind.label}</button>
   `).join("");
   return `
-    <section class="card radar-card" aria-label="5つの指標">
-      <div class="radar-figure">
-        <svg class="radar" viewBox="-18 18 396 282" aria-hidden="true">
-          ${rings}
-          ${axes}
-          ${shapes}
-        </svg>
-        <p class="radar-legend">${legend}</p>
+    <div class="react${compact ? " is-compact" : ""}">
+      <div class="react-ask">
+        <p class="react-q">${compact ? `「${esc(value)}」という決まりを` : valChip(value)}</p>
+        <div class="react-btns" role="group" aria-label="${esc(item.label)}が「${esc(value)}」という決まりを">${buttons}</div>
       </div>
-      <div class="radar-table">
-        <div class="ind-list">
-          ${head}
-          ${list}
+      ${counts.mine ? reactionResult(counts) : ""}
+    </div>
+  `;
+}
+
+function reactionCard(item) {
+  const values = item.values.filter(reactable);
+  return `
+    <section class="card react-card" aria-labelledby="react-h">
+      <h2 id="react-h">決まりへの反応</h2>
+      ${values.map((value) => reactionBlock(item, value, false)).join("")}
+    </section>
+  `;
+}
+
+// 並べた学校ごとに、その学校に割り当てられた校則（値）への反応を足し、割合にする。
+function schoolReaction(row, items) {
+  const sum = { keep: 0, revisit: 0, rules: 0 };
+  items.forEach((item) => {
+    const value = row.values[item.id];
+    if (!reactable(value)) return;
+    const counts = reactionCounts(item.id, value);
+    sum.keep += counts.keep;
+    sum.revisit += counts.revisit;
+    sum.rules += 1;
+  });
+  const total = sum.keep + sum.revisit;
+  const revisit = total ? Math.round((sum.revisit / total) * 100) : 0;
+  return { ...sum, total, revisit, keep: total ? 100 - revisit : 0, keepN: sum.keep, revisitN: sum.revisit };
+}
+
+function aggBar(row, items) {
+  const agg = schoolReaction(row, items);
+  const text = agg.total
+    ? `${row.name}：このままでいい ${agg.keep}%・見直したい ${agg.revisit}%（${agg.rules}項目・${agg.total}人）`
+    : `${row.name}：反応の対象になる決まりなし`;
+  const seg = (kind, pctValue, label) => pctValue ? `
+    <span class="agg-seg is-${kind}" style="flex:${pctValue} ${pctValue} 0" title="${esc(text)}">${pctValue >= 10 ? `<span>${pctValue >= 32 ? `<span class="agg-word">${label} </span>` : ""}${pctValue}%</span>` : ""}</span>
+  ` : "";
+  const bar = agg.total
+    ? `<div class="agg-bar" aria-hidden="true">${seg("keep", agg.keep, "このままでいい")}${seg("revisit", agg.revisit, "見直したい")}</div>`
+    : `<div class="agg-bar is-empty" aria-hidden="true"><span>対象なし</span></div>`;
+  return `
+    <div class="agg-row" role="img" aria-label="${esc(text)}">
+      <span class="agg-name" aria-hidden="true">${esc(row.name.replace(/^見本高校\s*/, ""))}</span>
+      ${bar}
+      <span class="agg-n" aria-hidden="true">${agg.rules}項目・${agg.total.toLocaleString("ja-JP")}人</span>
+    </div>
+  `;
+}
+
+function shortName(row) {
+  return row.name.replace(/^見本高校\s*/, "");
+}
+
+function differItems(rows) {
+  return ITEMS.filter((item) => new Set(rows.map((row) => row.values[item.id])).size > 1);
+}
+
+function secHead(no, title, id) {
+  return `<h2 class="sec-h" id="${id}"><span class="sec-no">§${no}</span> ${esc(title)}</h2>`;
+}
+
+// 見どころ：並べた学校の違いから、見出しを3つまで作る。押すと§3の表の行へ移る。
+function compareFacts(rows) {
+  const differ = differItems(rows);
+  const groups = findGroups().map((group, index) => ({ ...group, index, n: group.items.filter((item) => differ.includes(item)).length }));
+  const most = Math.max(...groups.map((group) => group.n));
+  const tops = groups.filter((group) => group.n === most);
+  const topText = tops.length === groups.length
+    ? `${groups.length}つのジャンルに${most}項目ずつ`
+    : tops.length > 1
+      ? `多いのは${tops.map((group) => esc(group.name)).join("と")}（${most}項目ずつ）`
+      : `いちばん多いのは${esc(tops[0].name)}（${most}項目）`;
+  let gap = null;
+  differ.forEach((item) => {
+    const list = rows.map((row) => {
+      const value = row.values[item.id];
+      return reactable(value) ? { row, value, counts: reactionCounts(item.id, value) } : null;
+    });
+    if (list.some((entry) => !entry || !entry.counts.enough)) return;
+    const shares = list.map((entry) => entry.counts.share);
+    const d = Math.max(...shares) - Math.min(...shares);
+    if (!gap || d > gap.d) gap = { item, list, d };
+  });
+  const unwritten = rows
+    .map((row) => ({ row, items: differ.filter((item) => row.values[item.id] === "書いていない") }))
+    .reduce((best, entry) => (entry.items.length > (best ? best.items.length : 0) ? entry : best), null);
+  const facts = [];
+  facts.push(differ.length ? {
+    head: "決まりが違う項目",
+    big: `${differ.length}<small> / ${ITEMS.length}項目</small>`,
+    sub: topText,
+    attr: `data-jump="cmp-g-${tops[0].index}"`
+  } : {
+    head: "決まりが違う項目",
+    big: `0<small> / ${ITEMS.length}項目</small>`,
+    sub: "すべての項目で同じ値です",
+    attr: `data-jump="sec-3"`
+  });
+  if (gap) {
+    facts.push({
+      head: "反応の差がいちばん大きい決まり",
+      big: esc(gap.item.label),
+      sub: gap.list.map((entry) => `${esc(shortName(entry.row))} ${esc(entry.value)}：見直したい <b>${entry.counts.share}%</b>`).join("<br>"),
+      attr: `data-fact-row="${esc(gap.item.id)}"`
+    });
+  }
+  if (unwritten) {
+    facts.push({
+      head: rows.length > 2 ? "ほかの学校は書いている決まり" : "片方だけが書いている決まり",
+      big: `${esc(shortName(unwritten.row))}は${unwritten.items.length}<small>項目を書いていない</small>`,
+      sub: unwritten.items.slice(0, 3).map((item) => esc(item.label)).join("、") + (unwritten.items.length > 3 ? " ほか" : ""),
+      attr: `data-fact-row="${esc(unwritten.items[0].id)}"`
+    });
+  }
+  return `
+    <section aria-labelledby="sec-1">
+      ${secHead(1, "見どころ", "sec-1")}
+      <div class="facts">
+        ${facts.map((fact) => `
+          <button type="button" class="fact" ${fact.attr}>
+            <span class="fact-head">${fact.head}</span>
+            <span class="fact-big">${fact.big}</span>
+            <span class="fact-sub">${fact.sub}</span>
+            <span class="fact-go" aria-hidden="true">比べる ↓</span>
+          </button>
+        `).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function reactionCompare(rows) {
+  return `
+    <section aria-labelledby="sec-2">
+      ${secHead(2, "反応の全体", "sec-2")}
+      <div class="card agg-card">
+        <div class="agg-head">
+          <p class="agg-lead">学校ごとに、書いてある決まりへの反応を足した割合</p>
+          <p class="react-legend agg-legend">
+            <span class="is-keep"><i class="swatch" aria-hidden="true"></i>このままでいい</span>
+            <span class="is-revisit"><i class="swatch" aria-hidden="true"></i>見直したい</span>
+          </p>
+        </div>
+        <div class="agg-block is-main">
+          ${rows.map((row) => aggBar(row, ITEMS)).join("")}
         </div>
       </div>
     </section>
@@ -1327,10 +1396,113 @@ function compareGo() {
   `;
 }
 
+let compareAll = false;
+const compareOpen = new Set();
+
+function miniReaction(counts, title) {
+  if (!counts) return `<span class="mini is-none" aria-hidden="true">—</span>`;
+  if (!counts.enough) return `<span class="mini is-few">まだ少ない</span>`;
+  const keep = 100 - counts.share;
+  return `
+    <span class="mini" title="${esc(title || reactionText(counts))}">
+      <span class="mini-bar" aria-hidden="true"><i class="is-keep" style="flex:${keep} ${keep} 0"></i><i class="is-revisit" style="flex:${counts.share} ${counts.share} 0"></i></span>
+      <b>${counts.share}%</b>
+    </span>
+  `;
+}
+
+function compareTable(rows) {
+  const groups = findGroups();
+  const differ = (item) => new Set(rows.map((row) => row.values[item.id])).size > 1;
+  const differCount = ITEMS.filter(differ).length;
+  const cols = `style="--cmp-cols:${rows.length}"`;
+  const headCells = rows.map((row) => `
+    <th scope="col"><button type="button" class="t-link" data-open-school="${esc(row.id)}">${esc(row.name.replace(/^見本高校\s*/, ""))}</button></th>
+  `).join("");
+  const cell = (item, row, open) => {
+    const value = row.values[item.id];
+    const counts = reactable(value) ? reactionCounts(item.id, value) : null;
+    const count = countOf(item.id, value);
+    const place = value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
+    const detail = open ? `
+      <span class="cmp-more">
+        <span>根拠：${esc(place)}</span>
+        <span>県内：${pct(count, SCHOOLS.length)}%（${count} / ${SCHOOLS.length}校）</span>
+        ${counts ? `<span>反応：${esc(reactionText(counts))}</span>` : ""}
+      </span>
+    ` : "";
+    const label = counts ? `、${reactionText(counts)}` : "";
+    return `
+      <td>
+        <span class="sr-only">${esc(row.name)}：${esc(value)}${esc(label)}</span>
+        <span aria-hidden="true" class="cmp-cell">
+          <span class="val${value === "書いていない" ? " val-none" : ""}">${esc(value)}</span>
+          ${miniReaction(counts)}
+        </span>
+        ${detail}
+      </td>
+    `;
+  };
+  const bodies = groups.map((group, index) => {
+    const items = group.items.filter((item) => compareAll || differ(item));
+    const lines = items.map((item) => {
+      const open = compareOpen.has(item.id);
+      const same = !differ(item);
+      const more = open ? `
+        <tr class="cmp-detail">
+          <td colspan="${rows.length + 1}">
+            ${standardBlock(item)}
+            <button type="button" class="btn sub btn-small" data-item="${esc(item.id)}">${esc(item.label)}の分布を見る<span aria-hidden="true"> ›</span></button>
+          </td>
+        </tr>
+      ` : "";
+      return `
+        <tr class="cmp-row${same ? " is-same" : ""}${open ? " is-open" : ""}" id="cmp-r-${esc(item.id)}">
+          <th scope="row">
+            <button type="button" class="cmp-item" data-cmp-row="${esc(item.id)}" aria-expanded="${open ? "true" : "false"}"><span>${esc(item.label)}</span>${same ? `<span></span><span class="cmp-same">同じ</span>` : ""}</button>
+          </th>
+          ${rows.map((row) => cell(item, row, open)).join("")}
+        </tr>
+        ${more}
+      `;
+    }).join("");
+    return `
+      <tbody class="cmp-group">
+        <tr class="cmp-ghead">
+          <th scope="rowgroup" colspan="${rows.length + 1}" id="cmp-g-${index}" class="jump-target">${esc(group.name)}<span class="cmp-gnote">${group.items.length}項目のうち、違うのは${group.items.filter(differ).length}項目</span></th>
+        </tr>
+        ${lines || `<tr class="cmp-row is-empty"><td colspan="${rows.length + 1}">値が同じ項目だけです</td></tr>`}
+      </tbody>
+    `;
+  }).join("");
+  return `
+    <section aria-labelledby="sec-3">
+    ${secHead(3, "項目ごとの比較", "sec-3")}
+    <div class="card cmp" ${cols}>
+      <div class="cmp-tools">
+        <nav class="cmp-jump" aria-label="ジャンル">
+          ${groups.map((group, index) => `<button type="button" class="choice" data-jump="cmp-g-${index}">${esc(group.name)} <b>${group.items.filter(differ).length}</b></button>`).join("")}
+        </nav>
+        <label class="cmp-toggle${differCount === ITEMS.length ? " is-off" : ""}"><input type="checkbox" id="cmp-diff"${compareAll ? "" : " checked"}${differCount === ITEMS.length ? " disabled" : ""}> 違う項目だけ（${differCount} / ${ITEMS.length}）</label>
+        <p class="react-legend cmp-legend">
+          <span class="is-keep"><i class="swatch" aria-hidden="true"></i>このままでいい</span>
+          <span class="is-revisit"><i class="swatch" aria-hidden="true"></i>見直したい（数字）</span>
+        </p>
+      </div>
+      <table class="cmp-table">
+        <thead><tr><th scope="col" class="cmp-corner">項目</th>${headCells}</tr></thead>
+        ${bodies}
+      </table>
+    </div>
+    </section>
+  `;
+}
+
 function renderCompare() {
   const rows = compareIds.map(schoolById);
+  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "並べる";
   const head = crumbs(trailHome().concat({ label: "並べる", path: "compare" }))
-    + pageHead(`${rows.length} / 3校`, "並べる", "");
+    + pageHead(`${rows.length} / 3校`, title, "");
   if (rows.length < 2) {
     return `
       ${head}
@@ -1340,76 +1512,11 @@ function renderCompare() {
       </div>
     `;
   }
-  const line = ITEMS.map((item) => {
-    const vals = rows.map((row) => row.values[item.id]);
-    return { item, differ: new Set(vals).size > 1 };
-  });
-  const names = `
-    <div class="compare-names cols-${rows.length}" aria-hidden="true">
-      ${rows.map((row) => `<span>${esc(row.name.replace(/^見本高校\s*/, ""))}</span>`).join("")}
-    </div>
-  `;
-  const cellHtml = (item, row, odd) => {
-    const value = row.values[item.id];
-    const kind = value === "書いていない" ? "none" : ruleKind(item.id, value);
-    const place = value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
-    const count = countOf(item.id, value);
-    return `
-      <details class="cell${odd ? " is-odd" : ""}">
-        <summary>
-          <span class="sr-only">${esc(row.name)}</span>
-          <span class="val${kind ? " val-" + kind : ""}">${esc(value)}</span>
-          ${odd ? `<span class="odd-mark" aria-label="ほかの学校と違う">●</span>` : ""}
-        </summary>
-        <p class="where">根拠：${esc(place)}</p>
-        <p class="where">県内：${pct(count, SCHOOLS.length)}%（${count} / ${SCHOOLS.length}校）</p>
-      </details>
-    `;
-  };
-  const oddFlags = (item) => {
-    const vals = rows.map((row) => row.values[item.id]);
-    const tally = {};
-    vals.forEach((value) => { tally[value] = (tally[value] || 0) + 1; });
-    const max = Math.max.apply(null, Object.values(tally));
-    const allSplit = Object.keys(tally).length === vals.length;
-    return {
-      allSplit: vals.length > 2 && allSplit,
-      flags: vals.map((value) => !allSplit && tally[value] < max)
-    };
-  };
-  const cards = (list, differ) => list.map(({ item }) => {
-    const odd = differ ? oddFlags(item) : { allSplit: false, flags: rows.map(() => false) };
-    return `
-      <article class="card compare-card${differ ? " is-differ" : ""}">
-        <h3 class="compare-head">
-          <span>${esc(item.label)}${odd.allSplit ? `<span class="split-tag">${rows.length}校とも違う</span>` : ""}</span>
-          <span class="card-toggle" aria-hidden="true"></span>
-        </h3>
-        <div class="compare-grid cols-${rows.length}">
-          ${rows.map((row, index) => cellHtml(item, row, odd.flags[index])).join("")}
-        </div>
-      </article>
-    `;
-  }).join("");
-  const differ = line.filter((row) => row.differ);
-  const same = line.filter((row) => !row.differ);
-  const differBlock = differ.length ? `
-    <h2>値が違う項目 <span class="h-count">${differ.length}</span></h2>
-    <p class="compare-hint">● は、ほかの学校と違う値です。カードを押すと、並べた学校すべての根拠の場所と県内の割合が出ます。</p>
-    ${cards(differ, true)}
-  ` : "";
-  const sameBlock = same.length ? `
-    <details class="same-block">
-      <summary><h2>値が同じ項目 <span class="h-count">${same.length}</span></h2></summary>
-      ${cards(same, false)}
-    </details>
-  ` : "";
   return `
     ${head}
-    ${radarChart(rows)}
-    ${names}
-    ${differBlock}
-    ${sameBlock}
+    ${compareFacts(rows)}
+    ${reactionCompare(rows)}
+    ${compareTable(rows)}
   `;
 }
 
@@ -1462,7 +1569,7 @@ function setMenu(open, focusTarget) {
   }
 }
 
-const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item", "data-rare-next"];
+const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item", "data-rare-next", "data-react", "data-cmp-row", "data-fact-row"];
 
 function focusKey(el) {
   if (!el || el === document.body) return null;
@@ -1659,14 +1766,32 @@ function bind(state) {
       toggleFilter(state.filters, button.dataset.filterItem, button.dataset.filterValue);
     });
   });
-  document.querySelectorAll(".compare-card").forEach((card) => {
-    const cells = [...card.querySelectorAll("details.cell")];
-    card.addEventListener("click", (event) => {
-      if (event.target.closest("a, button")) return;
-      event.preventDefault();
-      const open = !cells.every((cell) => cell.open);
-      cells.forEach((cell) => { cell.open = open; });
-      card.classList.toggle("is-open", open);
+  const cmpDiff = document.getElementById("cmp-diff");
+  if (cmpDiff) {
+    cmpDiff.addEventListener("change", () => {
+      compareAll = !cmpDiff.checked;
+      render();
+    });
+  }
+  document.querySelectorAll("[data-fact-row]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.factRow;
+      compareOpen.add(id);
+      render();
+      const target = document.getElementById("cmp-r-" + id);
+      if (target) {
+        target.scrollIntoView({ block: "start" });
+        const toggle = target.querySelector("[data-cmp-row]");
+        if (toggle) toggle.focus({ preventScroll: true });
+      }
+    });
+  });
+  document.querySelectorAll("[data-cmp-row]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.cmpRow;
+      if (compareOpen.has(id)) compareOpen.delete(id);
+      else compareOpen.add(id);
+      render();
     });
   });
   document.querySelectorAll("[data-rare-next]").forEach((button) => {
@@ -1705,6 +1830,17 @@ function bind(state) {
   document.querySelectorAll("[data-toggle-compare]").forEach((button) => {
     button.addEventListener("click", () => toggleCompare(button.dataset.toggleCompare));
   });
+  document.querySelectorAll("[data-react]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const [id, kind] = button.dataset.react.split(":");
+      if (myReactions[id] === kind) delete myReactions[id];
+      else myReactions[id] = kind;
+      saveReactions();
+      const label = REACTION_KINDS.find((row) => row.id === kind).label;
+      announce(myReactions[id] ? `${label}を押しました` : `${label}を取り消しました`);
+      render();
+    });
+  });
 }
 
 document.getElementById("go-home").addEventListener("click", () => go(""));
@@ -1728,6 +1864,8 @@ window.addEventListener("hashchange", render);
 ITEMS.forEach((item) => {
   const missing = SCHOOLS.filter((row) => !item.values.includes(row.values[item.id]));
   if (missing.length) throw new Error(item.id + " の値が項目定義と違います");
+  const uncoded = item.values.filter((value) => !VALUE_CODES[value]);
+  if (uncoded.length) throw new Error(item.id + " の値に value_id がありません：" + uncoded.join("、"));
 });
 
 if (!location.hash) location.hash = "#/";
