@@ -1,0 +1,4 @@
+# 元データは大きいので git に入れない。
+# analysis/src/fetch/national_school_master_fetch.py で取ってくる
+*
+!.gitignore
