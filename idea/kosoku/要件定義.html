@@ -200,7 +200,7 @@
     <tbody>
       <tr><td class="id">U1</td><td>データを触って、全体像や気になる学校を知りたい <span class="tag">中心</span></td><td>F1 / F2 → F4</td></tr>
       <tr><td class="id">U2</td><td>学校どうしを比べたい</td><td>F3 / F2 → F4 → F5</td></tr>
-      <tr><td class="id">U3</td><td>データを自分の分析や資料に使いたい</td><td>F4（出典の確認）。データの渡し方は8章</td></tr>
+      <tr><td class="id">U3</td><td>データを自分の分析や資料に使いたい</td><td>F4（出典の確認）、F8（検討中）</td></tr>
     </tbody>
   </table>
   </div>
@@ -261,6 +261,10 @@
         <td class="id">F7</td><td>質問チャット <span class="tag warn">仮</span></td><td>全画面</td>
         <td>項目の分布、学校の値、使い方の質問に、サイト内のデータから答える。生成 AI は使わず、質問は外に送らない</td>
       </tr>
+      <tr>
+        <td class="id">F8</td><td>CSV ダウンロード <span class="tag warn">検討中・未実装</span></td><td>未定</td>
+        <td>校則データを CSV で保存し、自分の分析や資料に使う。入れるかどうかも含めて検討中（8章）</td>
+      </tr>
     </tbody>
   </table>
   </div>
@@ -270,7 +274,7 @@
   <h2><span class="no">8</span>決めること</h2>
   <ul class="open">
     <li><strong>優先度</strong>：F1〜F7 のうち、12/27 までに必ず入れるもの</li>
-    <li><strong>データの渡し方（U3）</strong>：mock4 にはデータを持ち出す機能がない。CSV のダウンロードか、公開データへのリンクを足すか</li>
+    <li><strong>CSV ダウンロード（F8）</strong>：検討中で、mock4 には未実装。入れるか、代わりに公開データへのリンクを置くか。入れるなら、置く画面、ダウンロードできる範囲（全校か、絞り込んだ学校だけか）、出典・確認日の付け方</li>
     <li><strong>校則以外のデータ</strong>：生徒数・入試・進路など（CHIBA-HS-EDU）を画面に入れるか</li>
     <li><strong>更新のしかた</strong>：基準日を決めた版として出し、同じ手順で作り直せる形にするか（Issue #13 の提案）</li>
     <li><strong>反応（F6）</strong>：今の人数と割合は見本。公開までに実際の件数を集めるか、外すか。集めるなら保存先と連打の防ぎ方</li>
