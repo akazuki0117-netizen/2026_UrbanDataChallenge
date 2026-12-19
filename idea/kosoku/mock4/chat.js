@@ -1,4 +1,4 @@
-/* 右下のチャット。質問は外へ送らず、この画面にある見本データ（ITEMS・SCHOOLS）から答える。
+/* 右下のチャット。質問は外へ送らず、この画面にあるデータ（ITEMS・SCHOOLS）から答える。
  * 答えるのは、項目の分布、学校の値と根拠の場所、画面の使い方だけ。校則の良し悪し、順位、おすすめは答えない。
  * 履歴と開いているかどうかは、このタブの中だけ（sessionStorage）に残す。script.js の後に読み込む。 */
 (function () {
@@ -113,11 +113,21 @@
     return hits.sort((a, b) => a.at - b.at).map((h) => h.item);
   }
 
+  // 長い名前から見る（「市川東」を「市川」に、「柏の葉」を「柏」に取り違えない）。
+  // 「千葉県」「千葉の高校」は県のこととして読み、1文字の学校名は「柏高校」「柏のスマホ」の形だけ拾う
   function findSchools(q) {
-    return SCHOOLS.filter((row) => {
-      const short = row.name.replace(/^見本高校\s*/, "");
-      return q.includes(norm(short)) || q.includes(norm(row.no)) || q.includes(norm(row.no.replace(/^見本0/, "見本")));
+    let rest = q.replace(/千葉(?=県|の(学校|高校|校則))/g, "　");
+    const hits = SCHOOLS.filter((row) => new RegExp(`(^|\\D)${row.no}(?!\\d)`).test(q));
+    SCHOOLS.slice().sort((a, b) => b.short.length - a.short.length).forEach((row) => {
+      const short = norm(row.short);
+      const found = short.length > 1
+        ? rest.includes(short)
+        : new RegExp(`(^|[^一-龠])${short}(高校|高等学校|の|は|$)`).test(rest);
+      if (!found) return;
+      rest = rest.split(short).join("　");
+      if (!hits.includes(row)) hits.push(row);
     });
+    return hits;
   }
 
   function findValue(item, q) {
@@ -134,7 +144,8 @@
   }
 
   function schoolList(rows) {
-    return rows.map((row) => row.name.replace(/^見本高校\s*/, "")).join("、");
+    const names = rows.slice(0, 10).map(shortName).join("、");
+    return rows.length > 10 ? `${names} ほか${rows.length - 10}校` : names;
   }
 
   function sharesLine(item) {
@@ -142,7 +153,7 @@
       .map((value) => ({ value, count: countOf(item.id, value) }))
       .filter((part) => part.count > 0)
       .map((part) => `${part.value} ${part.count}校`);
-    return `見本${SCHOOLS.length}校のうち、${parts.join("・")}です。`;
+    return `${SCHOOLS.length}校のうち、${parts.join("・")}です。`;
   }
 
   function answerItem(item, q) {
@@ -151,8 +162,8 @@
       const rows = matchingSchools({ [item.id]: [value] });
       return {
         lines: rows.length
-          ? [`「${item.label}」が「${value}」の学校は、見本${SCHOOLS.length}校のうち${rows.length}校です（${schoolList(rows)}）。`]
-          : [`「${item.label}」が「${value}」の学校は、見本の中にはありません。`],
+          ? [`「${item.label}」が「${value}」の学校は、${SCHOOLS.length}校のうち${rows.length}校です（${schoolList(rows)}）。`]
+          : [`「${item.label}」が「${value}」の学校は、${SCHOOLS.length}校の中にはありません。`],
         links: [
           rows.length ? { label: "この条件で探す", href: findHref(item, value) } : null,
           { label: `「${item.label}」の分布を見る`, href: itemPath(item) }
@@ -169,7 +180,8 @@
     const value = row.values[item.id];
     const where = row.evidence[item.id];
     const lines = [`${row.name}の「${item.label}」は「${value}」です。`];
-    lines.push(where ? `根拠の場所：${row.docTitle} ${where}` : "文書の中に、この項目にあたる箇所はありません。");
+    if (!isKnown(value)) lines.push("校則の文書が見つからないか、一部しか読めず、読めた範囲にありませんでした。決まりがないという意味ではありません。");
+    else lines.push(where ? `根拠の場所：${row.docTitle} ${where}` : "文書の中に、この項目にあたる箇所はありません。");
     return {
       lines,
       links: [
@@ -180,11 +192,17 @@
   }
 
   function answerSchool(row) {
-    const revised = /^\d/.test(row.docRevised) ? `（${row.docRevised} 改定）` : "（改定日は書いていない）";
+    const revised = /^\d/.test(row.docRevised || "") ? `（${row.docRevised} 改定）` : "（改定日は書いていない）";
+    if (!row.docUrls.length) {
+      return {
+        lines: [`${row.name}は、県の一覧からたどった先に校則の文書が見つかりませんでした（確認日 ${row.checkedOn}）。`],
+        links: [{ label: "学校を開く", href: `#/school/${row.id}` }]
+      };
+    }
     return {
       lines: [
         `${row.name}の文書は「${row.docTitle}」${revised}です。`,
-        `${ITEMS.length}項目を同じ形で見られます。項目名といっしょに聞くと、その値と根拠の場所を答えます（例：「${row.name.replace(/^見本高校\s*/, "")}のスマホ」）。`
+        `${ITEMS.length}項目を同じ形で見られます。項目名といっしょに聞くと、その値と根拠の場所を答えます（例：「${shortName(row)}のスマホ」）。`
       ],
       links: [{ label: "学校を開く", href: `#/school/${row.id}` }]
     };
@@ -196,17 +214,18 @@
       answer: () => ({
         lines: [
           "学校の順位やおすすめは出していません。校則の良し悪しも決めません。",
-          "気になる項目で学校を絞る「探す」や、最大3校を同じ項目で並べる「並べる」で、自分で見比べてください。"
+          "トップの画面で気になる項目から学校を絞るか、「並べる」で最大3校を同じ項目で並べて、自分で見比べてください。"
         ],
         links: [{ label: "条件で探す", href: "#/find" }]
       })
     },
     {
-      test: /書いていない|書いてない|あいまい|曖昧/,
+      test: /書いていない|書いてない|あいまい|曖昧|確かめられない/,
       answer: () => ({
         lines: [
           "「書いていない」は、その項目にあたる決まりが文書に書かれていない、という値です。自由という意味ではありません。書かれていなくても、実際には指導していることがあります。",
-          "「あいまい」は、「高校生らしい」など、具体的でない書き方の値です。"
+          "「あいまい」は、「高校生らしい」など、具体的でない書き方の値です。",
+          "「確かめられない」は、文書が見つからないか、一部しか読めず、読めた範囲になかった、という値です。"
         ],
         links: [{ label: "項目の一覧を見る", href: "#/items" }]
       })
@@ -215,7 +234,7 @@
       test: /並べ|比べ|比較/,
       answer: () => ({
         lines: [
-          "学校の画面や探すの結果で「並べる」を押すと、最大3校まで入ります。",
+          "学校の画面やトップの学校一覧で「並べる」を押すと、最大3校まで入ります。",
           "ヘッダーの「並べる」から一覧を開き、2校以上で「並べて見る」を押すと、学校を列、項目を行にした表が出ます。はじめは値が違う項目だけを出します。"
         ],
         links: [{ label: "並べる学校を探す", href: "#/find" }]
@@ -225,18 +244,18 @@
       test: /探|条件|絞/,
       answer: () => ({
         lines: [
-          "「探す」で項目と値を選ぶと、選んだ項目をすべて満たす学校が出ます。同じ項目で値を複数選ぶと、どれかに当てはまる学校が出ます。",
+          "トップの画面で項目と値を選ぶと、選んだ項目をすべて満たす学校が出ます。同じ項目で値を複数選ぶと、どれかに当てはまる学校が出ます。",
           "選んだ条件は画面のアドレスに残るので、そのまま人に送れます。"
         ],
-        links: [{ label: "探すを開く", href: "#/find" }]
+        links: [{ label: "トップを開く", href: "#/find" }]
       })
     },
     {
       test: /反応|このままでいい|見直したい|投票|押す/,
       answer: () => ({
         lines: [
-          "「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。押すと、ほかの人の割合が出ます。",
-          "学校の校則1つずつには押せません。押した記録は、このブラウザにだけ残ります。"
+          "「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。押したあと、その項目の分布の画面で、ほかの人の割合が見られます。",
+          "ほかの人の人数と割合は見本で、実際に集めた反応ではありません。学校の校則1つずつには押せません。押した記録は、このブラウザにだけ残ります。"
         ],
         links: [{ label: "項目の一覧を見る", href: "#/items" }]
       })
@@ -245,8 +264,9 @@
       test: /実在|本物|本当|データ|出典|どこから|見本|ダミー/,
       answer: () => ({
         lines: [
-          `学校名と値は見本で、実在の学校の校則ではありません（見本${SCHOOLS.length}校・確認日 ${CHECKED_ON}）。`,
-          "本番では、県が公開している各校の校則をもとに、同じ項目・同じ値にそろえます。校則の本文は載せず、県の掲載先へリンクします。"
+          `千葉県立高校（全日制）${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（校則データ ${SCHOOL_DATA_VERSION}・確認日 ${CHECKED_ON}）。`,
+          "値は、AI の下書きを公開文書と照らし合わせたもので、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せず、掲載先へリンクします。",
+          "「このままでいい」「見直したい」の人数と割合は見本です。"
         ],
         links: [{ label: "千葉県の校則一覧", href: LIST_URL, external: true }]
       })
@@ -269,7 +289,7 @@
       answer: () => ({
         lines: [
           "千葉県立高校の校則を、同じ項目・同じ言葉にそろえて見比べるサイトです。",
-          "「項目」で1つ選ぶと、値ごとの学校数が見えます。「探す」で条件に合う学校を出し、「並べる」で最大3校を横に並べられます。",
+          "「項目」で1つ選ぶと、値ごとの学校数が見えます。トップの画面で条件に合う学校を出し、「並べる」で最大3校を横に並べられます。",
           "ここでは、項目名や学校名を入れると、分布や値をお答えします。"
         ],
         links: [{ label: "項目の一覧を見る", href: "#/items" }]
@@ -285,7 +305,7 @@
     const examples = ["地毛証明", "スマホ", "アルバイト", "下着の色"];
     return {
       lines: [
-        "すみません、この質問にはお答えできませんでした。ここでは、この画面にある見本データから、項目の分布や学校の値を答えます。",
+        "すみません、この質問にはお答えできませんでした。ここでは、この画面にあるデータから、項目の分布や学校の値を答えます。",
         `項目名（${examples.join("、")}など）や、学校名（${schoolList(SCHOOLS.slice(0, 3))}など）を入れてみてください。`,
         "入力した質問は、どこにも送っていません。"
       ],
@@ -343,7 +363,7 @@
   function guideHtml() {
     return `
       <div class="chat-msg is-bot chat-guide">
-        <p>校則の項目や学校について、この画面の見本データからお答えします。</p>
+        <p>校則の項目や学校について、この画面のデータからお答えします。</p>
         <p>項目名（地毛証明、スマホなど）や学校名を、下の欄に入れてください。よくある質問は、ここから選べます。</p>
         <div class="chat-quick">
           ${QUICK.map((text) => `<button type="button" data-chat-quick="${esc(text)}">${esc(text)}</button>`).join("")}

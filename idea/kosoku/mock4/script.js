@@ -3,7 +3,7 @@ const STORAGE_KEY = "kosoku-compare";
 
 const STANDARD_HAIR = {
   source: "千葉県議会での県教委の答弁（2025年11月）",
-  text: "2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。"
+  text: "2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。この画面の文書の集計とは、時点も調べ方も違います。"
 };
 
 const ITEMS = [
@@ -11,28 +11,28 @@ const ITEMS = [
     id: "reason_stated",
     group: "見直しの手続き",
     label: "決まりの理由・背景",
-    values: ["あり", "一部", "なし"],
+    values: ["あり", "一部", "書いていない"],
     hint: "ありは、ほとんどの決まりに理由が書いてある場合です。"
   },
   {
     id: "revision_procedure",
     group: "見直しの手続き",
     label: "見直す手続き",
-    values: ["あり", "なし"],
+    values: ["あり", "書いていない"],
     hint: "校則を見直す手続きが文書に書いてあるかです。"
   },
   {
     id: "student_voice",
     group: "見直しの手続き",
     label: "見直しに生徒が関わる仕組み",
-    values: ["あり", "なし"],
+    values: ["あり", "書いていない"],
     hint: "生徒会の提案など、生徒が関わる仕組みが書いてあるかです。"
   },
   {
     id: "penalty_stated",
     group: "見直しの手続き",
     label: "違反したときの指導・措置",
-    values: ["あり", "なし"],
+    values: ["あり", "書いていない"],
     hint: "違反したときの指導や措置が書いてあるかです。"
   },
   {
@@ -56,7 +56,7 @@ const ITEMS = [
     id: "black_dye",
     group: "頭髪",
     label: "黒く染め直す指導",
-    values: ["あり", "書いていない"],
+    values: ["あり", "なし", "書いていない"],
     hint: "染めた髪を元に戻す指導が書いてあるかです。",
     standard: STANDARD_HAIR,
     survey: "日本財団18歳意識調査（2024年3月）では、「頭髪の色は黒と指定する」を見直すべきと答えた割合は76.1%です。"
@@ -88,7 +88,7 @@ const ITEMS = [
     id: "cold_wear",
     group: "服装・身だしなみ",
     label: "防寒着の制限",
-    values: ["あり", "なし", "書いていない"],
+    values: ["あり", "なし", "あいまい", "書いていない"],
     hint: "コート、セーター、タイツ、マフラーなどの制限です。"
   },
   {
@@ -125,15 +125,15 @@ const ITEMS = [
     id: "part_time_job",
     group: "生活",
     label: "アルバイト",
-    values: ["禁止", "許可制", "自由", "書いていない"],
-    hint: "許可制は、届け出や許可が書いてある場合です。"
+    values: ["禁止", "許可制", "届出制", "自由", "書いていない"],
+    hint: "許可制は許可が要る場合、届出制は届け出だけでよい場合です。"
   },
   {
     id: "motorbike",
     group: "生活",
     label: "バイク",
-    values: ["禁止", "許可制", "自由", "書いていない"],
-    hint: "免許の取得、乗ること、通学についての決まりです。"
+    values: ["禁止", "許可制", "届出制", "自由", "書いていない"],
+    hint: "免許の取得、乗ること、通学のうち、いちばん強い決まりです。"
   },
   {
     id: "club_required",
@@ -145,187 +145,35 @@ const ITEMS = [
   }
 ];
 
-const SCHOOLS = [
-  school("m01", "見本01", "見本高校 あおば", "生徒指導規程", "2025-04", {
-    reason_stated: ["あり", "第1条"],
-    revision_procedure: ["あり", "第2条"],
-    student_voice: ["あり", "第2条"],
-    penalty_stated: ["あり", "第20条"],
-    jige_shomei: ["求めない", "第5条"],
-    hair_dye: ["自由", "第5条"],
-    black_dye: ["書いていない", ""],
-    hairstyle: ["なし", "第5条"],
-    underwear_color: ["なし", "第6条"],
-    socks_shoes: ["なし", "第6条"],
-    cold_wear: ["なし", "第7条"],
-    uniform_choice: ["選べる", "第6条"],
-    makeup: ["自由", "第8条"],
-    accessories: ["一部可", "第8条"],
-    smartphone: ["一部可", "第10条"],
-    part_time_job: ["許可制", "第12条"],
-    motorbike: ["許可制", "第13条"],
-    club_required: ["なし", "第15条"]
-  }),
-  school("m02", "見本02", "見本高校 みどり", "生徒心得", "2024-04", {
-    reason_stated: ["一部", "p.1"],
-    revision_procedure: ["なし", "p.12"],
-    student_voice: ["なし", "p.12"],
-    penalty_stated: ["あり", "p.11"],
-    jige_shomei: ["求める", "p.3"],
-    hair_dye: ["禁止", "p.3"],
-    black_dye: ["あり", "p.3"],
-    hairstyle: ["あり", "p.3"],
-    underwear_color: ["あり", "p.4"],
-    socks_shoes: ["あり", "p.4"],
-    cold_wear: ["あり", "p.5"],
-    uniform_choice: ["選べない", "p.4"],
-    makeup: ["禁止", "p.5"],
-    accessories: ["禁止", "p.5"],
-    smartphone: ["禁止", "p.7"],
-    part_time_job: ["禁止", "p.8"],
-    motorbike: ["禁止", "p.8"],
-    club_required: ["あり", "p.9"]
-  }),
-  school("m03", "見本03", "見本高校 うみ", "校則", "書いていない", {
-    reason_stated: ["なし", ""],
-    revision_procedure: ["あり", "第18条"],
-    student_voice: ["なし", ""],
-    penalty_stated: ["なし", ""],
-    jige_shomei: ["書いていない", ""],
-    hair_dye: ["あいまい", "第4条"],
-    black_dye: ["書いていない", ""],
-    hairstyle: ["あいまい", "第4条"],
-    underwear_color: ["あいまい", "第5条"],
-    socks_shoes: ["あいまい", "第5条"],
-    cold_wear: ["書いていない", ""],
-    uniform_choice: ["書いていない", ""],
-    makeup: ["あいまい", "第6条"],
-    accessories: ["あいまい", "第6条"],
-    smartphone: ["書いていない", ""],
-    part_time_job: ["書いていない", ""],
-    motorbike: ["書いていない", ""],
-    club_required: ["書いていない", ""]
-  }),
-  school("m04", "見本04", "見本高校 はやま", "生徒指導規程", "2025-01", {
-    reason_stated: ["一部", "前文"],
-    revision_procedure: ["あり", "第16条"],
-    student_voice: ["あり", "第16条"],
-    penalty_stated: ["あり", "第17条"],
-    jige_shomei: ["求める", "第4条"],
-    hair_dye: ["禁止", "第4条"],
-    black_dye: ["書いていない", ""],
-    hairstyle: ["あり", "第4条"],
-    underwear_color: ["書いていない", ""],
-    socks_shoes: ["あり", "第5条"],
-    cold_wear: ["あり", "第6条"],
-    uniform_choice: ["選べる", "第5条"],
-    makeup: ["一部可", "第7条"],
-    accessories: ["禁止", "第7条"],
-    smartphone: ["一部可", "第9条"],
-    part_time_job: ["許可制", "第11条"],
-    motorbike: ["禁止", "第12条"],
-    club_required: ["なし", "第14条"]
-  }),
-  school("m05", "見本05", "見本高校 かわべ", "生徒手帳", "2023-04", {
-    reason_stated: ["あり", "p.2"],
-    revision_procedure: ["なし", ""],
-    student_voice: ["なし", ""],
-    penalty_stated: ["あり", "p.20"],
-    jige_shomei: ["書いていない", ""],
-    hair_dye: ["一部可", "p.6"],
-    black_dye: ["書いていない", ""],
-    hairstyle: ["なし", "p.6"],
-    underwear_color: ["なし", "p.7"],
-    socks_shoes: ["書いていない", ""],
-    cold_wear: ["なし", "p.8"],
-    uniform_choice: ["選べる", "p.7"],
-    makeup: ["禁止", "p.8"],
-    accessories: ["一部可", "p.8"],
-    smartphone: ["自由", "p.10"],
-    part_time_job: ["自由", "p.12"],
-    motorbike: ["許可制", "p.13"],
-    club_required: ["なし", "p.15"]
-  }),
-  school("m06", "見本06", "見本高校 まつば", "生徒心得", "2022-04", {
-    reason_stated: ["なし", ""],
-    revision_procedure: ["なし", ""],
-    student_voice: ["なし", ""],
-    penalty_stated: ["なし", ""],
-    jige_shomei: ["求める", "p.2"],
-    hair_dye: ["禁止", "p.2"],
-    black_dye: ["あり", "p.2"],
-    hairstyle: ["あり", "p.2"],
-    underwear_color: ["あり", "p.3"],
-    socks_shoes: ["あり", "p.3"],
-    cold_wear: ["あり", "p.4"],
-    uniform_choice: ["選べない", "p.3"],
-    makeup: ["禁止", "p.4"],
-    accessories: ["禁止", "p.4"],
-    smartphone: ["禁止", "p.6"],
-    part_time_job: ["許可制", "p.7"],
-    motorbike: ["禁止", "p.7"],
-    club_required: ["あり", "p.8"]
-  }),
-  school("m07", "見本07", "見本高校 そら", "生徒指導規程", "2025-07", {
-    reason_stated: ["あり", "第1条"],
-    revision_procedure: ["あり", "第19条"],
-    student_voice: ["あり", "第19条"],
-    penalty_stated: ["なし", ""],
-    jige_shomei: ["求めない", "第3条"],
-    hair_dye: ["自由", "第3条"],
-    black_dye: ["書いていない", ""],
-    hairstyle: ["書いていない", ""],
-    underwear_color: ["書いていない", ""],
-    socks_shoes: ["なし", "第4条"],
-    cold_wear: ["書いていない", ""],
-    uniform_choice: ["選べる", "第4条"],
-    makeup: ["自由", "第5条"],
-    accessories: ["自由", "第5条"],
-    smartphone: ["一部可", "第8条"],
-    part_time_job: ["許可制", "第9条"],
-    motorbike: ["自由", "第10条"],
-    club_required: ["なし", "第11条"]
-  }),
-  school("m08", "見本08", "見本高校 ひかり", "校則", "2024-11", {
-    reason_stated: ["一部", "第1条"],
-    revision_procedure: ["あり", "第15条"],
-    student_voice: ["なし", ""],
-    penalty_stated: ["あり", "第16条"],
-    jige_shomei: ["書いていない", ""],
-    hair_dye: ["あいまい", "第3条"],
-    black_dye: ["書いていない", ""],
-    hairstyle: ["あいまい", "第3条"],
-    underwear_color: ["あいまい", "第4条"],
-    socks_shoes: ["あり", "第4条"],
-    cold_wear: ["なし", "第5条"],
-    uniform_choice: ["書いていない", ""],
-    makeup: ["一部可", "第6条"],
-    accessories: ["禁止", "第6条"],
-    smartphone: ["一部可", "第8条"],
-    part_time_job: ["禁止", "第9条"],
-    motorbike: ["許可制", "第10条"],
-    club_required: ["書いていない", ""]
-  })
-];
+// 文書が見つからない・一部しか読めず、読めた範囲に無い（元のデータでは空欄）。「書いていない」とは別の値として出す
+const UNKNOWN = "確かめられない";
+ITEMS.forEach((item) => item.values.push(UNKNOWN));
 
-function school(id, no, name, docTitle, docRevised, rows) {
+// 学校のデータは schools.js（build_schools.py が校則データから作る）
+const SCHOOLS = SCHOOL_DATA.map((row) => {
   const values = {};
-  const evidence = {};
-  Object.keys(rows).forEach((key) => {
-    values[key] = rows[key][0];
-    evidence[key] = rows[key][1];
-  });
-  return {
-    id,
-    no,
-    name,
-    course: "全日制",
-    docTitle,
-    docRevised,
-    checkedOn: "2026-12-01",
-    values,
-    evidence
-  };
+  ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
+  return { ...row, docTitle: row.docTitle || "文書が見つからない", values };
+});
+
+function isKnown(value) {
+  return value !== UNKNOWN;
+}
+
+// 改訂日：日付・年度、文書に書いていない、文書を確かめられない、を分ける
+function revisedText(row) {
+  if (!row.docRevised) return UNKNOWN;
+  return /^\d/.test(row.docRevised) ? row.docRevised : "記載なし";
+}
+
+// 並べた学校の値が違うか。確かめられない値は、違うとも同じとも数えない
+function differs(item, rows) {
+  return new Set(rows.map((row) => row.values[item.id]).filter(isKnown)).size > 1;
+}
+
+function segTone(value, index) {
+  if (value === UNKNOWN) return "seg-unknown";
+  return value === "書いていない" ? "seg-none" : `seg-${index % 4}`;
 }
 
 function esc(value) {
@@ -401,8 +249,10 @@ function parseHash() {
   }
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)) };
   if (head === "school" && schoolById(parts[1])) return { view: "school", schoolId: parts[1] };
+  if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") return { view: "compare" };
-  return { view: "home" };
+  // トップは「探す」の画面。条件のない状態で開く
+  return { view: "find", filters: {}, q: "" };
 }
 
 function parseFilters(parts) {
@@ -437,7 +287,7 @@ function findPath(filters, q = findQuery) {
 function keywordHit(row, q) {
   if (!q) return true;
   const words = q.toLowerCase().split(/[\s　]+/).filter(Boolean);
-  const text = `${row.no} ${row.name} ${row.docTitle}`.toLowerCase();
+  const text = `${row.no} ${row.name} ${row.fullName} ${row.docTitle}`.toLowerCase();
   return words.every((word) => text.includes(word));
 }
 
@@ -482,47 +332,20 @@ function pct(count, total) {
   return total ? Math.round((count / total) * 100) : 0;
 }
 
+// 値の濃さ：決まりの強さで3段に分ける（良し悪しではない）。「書いていない」「確かめられない」は点線の枠
+const VALUE_TONES = {
+  "あり": "strong", "求める": "strong", "禁止": "strong", "選べない": "strong",
+  "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "あいまい": "mid",
+  "なし": "weak", "求めない": "weak", "自由": "weak", "選べる": "weak",
+  "書いていない": "none", "確かめられない": "unknown"
+};
+
+function toneChip(value) {
+  return `<span class="val val-${VALUE_TONES[value] || "mid"}">${esc(value)}</span>`;
+}
+
 function valChip(value) {
   return `<span class="val">${esc(value)}</span>`;
-}
-
-function valueShares(item) {
-  return item.values.map((value) => ({
-    value,
-    count: SCHOOLS.filter((row) => row.values[item.id] === value).length
-  })).filter((part) => part.count > 0);
-}
-
-function toneClass(part, index, mine) {
-  return part.value === mine ? "is-mine" : `tone-${index % 3}`;
-}
-
-function shareBar(item, mine) {
-  const parts = valueShares(item);
-  const total = SCHOOLS.length;
-  const label = `見本${total}校の内訳：` + parts.map((part) => `${part.value} ${pct(part.count, total)}%（${part.count}校）`).join("、");
-  const bar = parts.map((part, index) => `
-    <span class="share-seg ${toneClass(part, index, mine)}" style="flex:${part.count} ${part.count} 0">${part.value === mine ? `<span class="share-seg-name">${esc(part.value)}</span>` : ""}</span>
-  `).join("");
-  const legend = parts.map((part, index) => `
-    <span class="${toneClass(part, index, mine)}"><i class="swatch" aria-hidden="true"></i>${esc(part.value)} <b class="pct">${pct(part.count, total)}%</b>（${part.count}校）</span>
-  `).join("");
-  return `
-    <div class="share" role="img" aria-label="${esc(label)}">
-      <div class="share-bar" aria-hidden="true">${bar}</div>
-      <p class="share-legend" aria-hidden="true">${legend}</p>
-    </div>
-  `;
-}
-
-function standardBlock(item) {
-  if (!item.standard) return "";
-  return `
-    <details class="standard">
-      <summary>${esc(item.standard.source)}</summary>
-      <p>${esc(item.standard.text)}</p>
-    </details>
-  `;
 }
 
 function countOf(itemId, value) {
@@ -574,8 +397,9 @@ function trailDist(state) {
   return trail;
 }
 
+// 「探す」がトップなので1段だけ。学校の画面からは、選んだ条件のまま戻れる
 function trailFind(path) {
-  return trailHome().concat({ label: "探す", path: path || "find" });
+  return [{ label: "トップ", path: path || "" }];
 }
 
 function summaryBar(label, value, max, unit) {
@@ -708,7 +532,7 @@ function renderGenrePie() {
   `;
 }
 
-const RARE_SKIP = ["書いていない", "あいまい"];
+const RARE_SKIP = ["書いていない", "あいまい", UNKNOWN];
 const RARE_RULES = ITEMS.flatMap((item) => item.values
   .filter((value) => !RARE_SKIP.includes(value))
   .map((value) => ({ item, value, schools: SCHOOLS.filter((row) => row.values[item.id] === value) }))
@@ -780,10 +604,11 @@ function politicsCard() {
   `;
 }
 
+// 前のトップ画面。トップを「探す」に差し替えたので、今はどこからも開かない（中身の置き場所が決まるまで残す）
 function renderHome() {
   const groupCount = findGroups().length;
   const stats = [
-    { label: "学校（見本）", value: `${SCHOOLS.length}校` },
+    { label: "学校", value: `${SCHOOLS.length}校` },
     { label: "項目", value: `${ITEMS.length}項目` },
     { label: "ジャンル", value: `${groupCount}` },
     { label: "確認日", value: CHECKED_ON }
@@ -795,7 +620,7 @@ function renderHome() {
       <form class="card home-search" id="home-search" role="search">
         <label for="home-q" class="field-label">学校名</label>
         <div class="field-row">
-          <input id="home-q" type="search" class="input" placeholder="例：あおば・見本03" autocomplete="off">
+          <input id="home-q" type="search" class="input" placeholder="例：船橋・001" autocomplete="off">
           <button type="submit" class="btn">探す</button>
         </div>
       </form>
@@ -826,7 +651,7 @@ function renderItems(state) {
         ${group.items.map((item) => `
           <button type="button" class="item-btn" data-item="${esc(item.id)}" data-text="${esc([item.group, item.label, item.hint].concat(item.values).join(" ").toLowerCase())}">
             <strong>${esc(item.label)}</strong>
-            <small>${item.values.map(esc).join(" ／ ")}</small>
+            <small>${item.values.filter(isKnown).map(esc).join(" ／ ")}</small>
           </button>
         `).join("")}
       </div>
@@ -904,7 +729,7 @@ function renderFind(state) {
               <td class="t-no">${esc(row.no)}</td>
               <td class="t-name">${schoolNameButton(row)}<span class="t-sub">${esc(row.course)}・${esc(row.docTitle)}</span></td>
               ${active.map((item) => `<td data-label="${esc(item.label)}">${valChip(row.values[item.id])}</td>`).join("")}
-              <td class="t-no" data-label="改訂日">${esc(/^\d/.test(row.docRevised) ? row.docRevised : "記載なし")}</td>
+              <td class="t-no" data-label="改訂日">${esc(revisedText(row))}</td>
               <td class="t-act">${schoolRowButtons(row)}</td>
             </tr>
           `).join("")}
@@ -924,12 +749,12 @@ function renderFind(state) {
   `;
   return `
     ${crumbs(trailFind(findPath(filters, q)))}
-    ${pageHead(`${SCHOOLS.length}校（見本）`, "探す", "")}
+    <h1 class="sr-only">トップ</h1>
     <div class="card find-setup">
       <form class="find-q" id="find-q" role="search">
         <label for="q" class="field-label">学校名</label>
         <div class="field-row">
-          <input id="q" type="search" class="input" value="${esc(q)}" placeholder="例：あおば・見本03" autocomplete="off">
+          <input id="q" type="search" class="input" value="${esc(q)}" placeholder="例：船橋・001" autocomplete="off">
           <button type="submit" class="btn btn-small">絞り込む</button>
         </div>
       </form>
@@ -963,7 +788,7 @@ function renderDist(state) {
   const total = SCHOOLS.length;
   const parts = item.values.map((value, index) => ({
     value,
-    tone: value === "書いていない" ? "seg-none" : `seg-${index % 4}`,
+    tone: segTone(value, index),
     rows: SCHOOLS.filter((row) => row.values[item.id] === value)
       .slice()
       .sort((a, b) => a.no.localeCompare(b.no, "ja"))
@@ -1002,7 +827,7 @@ function renderDist(state) {
   ` : `<p class="dist-guide">帯か下の値を押すと、その値の学校を表示します。</p>`;
   const bands = `
     <div class="card dist-chart">
-      <p class="dist-total">見本${total}校の内訳</p>
+      <p class="dist-total">${total}校の内訳</p>
       <div class="dist-bar" role="group" aria-label="${esc(item.label)}の内訳">${segs}</div>
       <div class="dist-keys" role="group" aria-label="値を選ぶ">${keys}</div>
     </div>
@@ -1033,19 +858,31 @@ function renderSchool(state) {
   const groups = findGroups();
   const jump = `
     <nav class="jump" aria-label="グループ">
-      ${groups.map((group, index) => `<button type="button" class="choice" data-jump="g-${index}"><span class="sec-no">§${index + 2}</span> ${esc(group.name)}</button>`).join("")}
+      ${groups.map((group, index) => `<button type="button" class="choice" data-jump="g-${index}">${esc(group.name)}</button>`).join("")}
     </nav>
   `;
+  // 割合の帯は「分析」にまとめ、ここは値の一覧と反応のボタンだけにする
   const body = groups.map((group, index) => `
-    <h2 id="g-${index}" class="jump-target"><span class="sec-no">§${index + 2}</span> ${esc(group.name)} <span class="h-count">${group.items.length}</span></h2>
-    ${group.items.map((item) => `
-      <div class="item-line">
-        <p class="label">${esc(item.label)} ${valChip(row.values[item.id])}</p>
-        ${shareBar(item, row.values[item.id])}
-        ${reactionBlock(item, row.values[item.id], true)}
-        ${standardBlock(item)}
-      </div>
-    `).join("")}
+    <section class="card rules" aria-labelledby="g-${index}">
+      <h2 id="g-${index}" class="jump-target">${esc(group.name)} <span class="h-count">${group.items.length}</span></h2>
+      <table class="rule-table">
+        <thead><tr><th scope="col" class="r-item">項目</th><th scope="col" class="r-val">この学校の値</th><th scope="col" class="r-where">根拠の場所</th><th scope="col" class="r-react">この決まりへの反応</th></tr></thead>
+        <tbody>
+          ${group.items.map((item) => {
+            const value = row.values[item.id];
+            const none = !reactable(value);
+            return `
+              <tr${none ? ` class="is-none"` : ""}>
+                <th scope="row" class="r-item"><button type="button" class="t-link" data-item="${esc(item.id)}">${esc(item.label)}</button></th>
+                <td class="r-val">${toneChip(value)}</td>
+                <td class="r-where">${none ? "—" : esc(row.evidence[item.id] || "記録なし").replace(/／/g, "<br>")}</td>
+                <td class="r-react">${none ? `<span class="r-none">—</span>` : reactionButtons(item, value)}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </section>
   `).join("");
   const from = schoolEntry && schoolEntry.id === row.id ? schoolEntry : null;
   const trail = from && from.kind === "dist"
@@ -1054,29 +891,28 @@ function renderSchool(state) {
       ? trailFind(from.path)
       : from && from.kind === "compare"
         ? trailHome().concat({ label: "並べる", path: "compare" })
-        : trailHome();
+        : from && from.kind === "analysis"
+          ? trailAnalysisBack(from.path)
+          : trailHome();
   trail.push({ label: row.name, path: "" });
-  const revised = /^\d/.test(row.docRevised) ? row.docRevised : "文書に記載なし";
+  const docs = row.docUrls.map((url, index) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${row.docUrls.length > 1 ? `文書${index + 1}` : "校則の文書"}</a>`).join("<br>");
   const compareText = selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる";
   const compareAttr = full ? `data-open-menu="1"` : `id="school-compare"`;
-  const kinds = RULE_ITEMS.map((item) => ruleKind(item.id, row.values[item.id]));
-  const unwritten = ITEMS.filter((item) => row.values[item.id] === "書いていない").length;
-  const summary = `${esc(row.name)}の${esc(row.docTitle)}（改訂日：${esc(revised)}）を、${ITEMS.length}項目にそろえました。`
-    + `見直しの手続き以外の${RULE_ITEMS.length}項目のうち、制限に当たる値は<strong>${kinds.filter((k) => k === "restrict").length}</strong>項目、`
-    + `選べる値は<strong>${kinds.filter((k) => k === "choice").length}</strong>項目です。書いていない項目は<strong>${unwritten}</strong>項目です。`;
-  const back = trail.length > 2 ? trail[trail.length - 2] : null;
+  const back = trail.length > 2 || (from && from.kind === "find") ? trail[trail.length - 2] : null;
   return `
     ${crumbs(trail)}
-    ${pageHead(`${row.no}・${row.course}`, row.name, summary)}
+    ${pageHead(`${row.no}・${row.course}`, row.fullName, "")}
     <div class="school-layout">
       <aside class="school-side">
         <section class="card">
-          <h2 class="side-h"><span class="sec-no">§1</span> 基本情報</h2>
+          <h2 class="side-h">基本情報</h2>
           <dl class="info">
             <div><dt>文書の種類</dt><dd>${esc(row.docTitle)}</dd></div>
-            <div><dt>改訂日</dt><dd>${esc(revised)}</dd></div>
+            <div><dt>改訂日</dt><dd>${esc(revisedText(row))}</dd></div>
             <div><dt>確認日</dt><dd>${esc(row.checkedOn)}</dd></div>
-            <div><dt>掲載先</dt><dd><a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a></dd></div>
+            ${row.coverage === "全部" ? "" : `<div><dt>読めた範囲</dt><dd>${esc(row.coverage)}</dd></div>`}
+            ${docs ? `<div><dt>校則の文書</dt><dd>${docs}</dd></div>` : ""}
+            <div><dt>掲載先</dt><dd><a href="${esc(row.listUrl)}" target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
           </dl>
           <div class="side-actions">
             <button type="button" class="btn${selected || full ? " sub" : ""}" ${compareAttr}>${compareText}</button>
@@ -1093,10 +929,9 @@ function renderSchool(state) {
 }
 
 const PROCEDURE_IDS = ["reason_stated", "revision_procedure", "student_voice", "penalty_stated"];
-const RULE_ITEMS = ITEMS.filter((item) => !PROCEDURE_IDS.includes(item.id));
 const RESTRICT_ON_ARI = ["black_dye", "hairstyle", "underwear_color", "socks_shoes", "cold_wear", "club_required"];
 const RESTRICT_VALUES = ["禁止", "求める", "選べない"];
-const CHOICE_VALUES = ["自由", "一部可", "許可制", "選べる", "求めない"];
+const CHOICE_VALUES = ["自由", "一部可", "許可制", "届出制", "選べる", "求めない"];
 
 function ruleKind(itemId, value) {
   if (RESTRICT_VALUES.includes(value)) return "restrict";
@@ -1119,10 +954,12 @@ const VALUE_CODES = {
   一部可: "partly",
   自由: "free",
   許可制: "permit",
+  届出制: "notify",
   選べる: "choosable",
   選べない: "not_choosable",
   あいまい: "vague",
-  書いていない: "unwritten"
+  書いていない: "unwritten",
+  確かめられない: "unknown"
 };
 const REACTION_KEY = "kosoku-reactions";
 const REACTION_KINDS = [
@@ -1136,7 +973,7 @@ function valueId(itemId, value) {
 }
 
 function reactable(value) {
-  return value !== "書いていない";
+  return value !== "書いていない" && isKnown(value);
 }
 
 function loadReactions() {
@@ -1216,23 +1053,27 @@ function reactionResult(counts) {
       <p class="react-legend" aria-hidden="true">
         <span class="is-keep"><i class="swatch"></i>このままでいい <b class="pct">${keep}%</b></span>
         <span class="is-revisit"><i class="swatch"></i>見直したい <b class="pct">${counts.share}%</b></span>
-        <span class="react-n">${counts.total}人</span>
+        <span class="react-n">${counts.total}人（見本の数）</span>
       </p>
     </div>
   `;
 }
 
-function reactionBlock(item, value, compact) {
-  if (!reactable(value)) return "";
+function reactionButtons(item, value) {
   const counts = reactionCounts(item.id, value);
   const buttons = REACTION_KINDS.map((kind) => `
     <button type="button" class="react-btn is-${kind.id}" data-react="${esc(counts.id)}:${kind.id}" aria-pressed="${counts.mine === kind.id ? "true" : "false"}">${kind.label}</button>
   `).join("");
+  return `<div class="react-btns" role="group" aria-label="${esc(item.label)}が「${esc(value)}」という決まりを">${buttons}</div>`;
+}
+
+function reactionBlock(item, value) {
+  const counts = reactionCounts(item.id, value);
   return `
-    <div class="react${compact ? " is-compact" : ""}">
+    <div class="react">
       <div class="react-ask">
-        <p class="react-q">${compact ? `「${esc(value)}」という決まりを` : valChip(value)}</p>
-        <div class="react-btns" role="group" aria-label="${esc(item.label)}が「${esc(value)}」という決まりを">${buttons}</div>
+        <p class="react-q">${valChip(value)}</p>
+        ${reactionButtons(item, value)}
       </div>
       ${counts.mine ? reactionResult(counts) : ""}
     </div>
@@ -1244,12 +1085,12 @@ function reactionCard(item) {
   return `
     <section class="card react-card" aria-labelledby="react-h">
       <h2 id="react-h">決まりへの反応</h2>
-      ${values.map((value) => reactionBlock(item, value, false)).join("")}
+      ${values.map((value) => reactionBlock(item, value)).join("")}
     </section>
   `;
 }
 
-// 並べた学校ごとに、その学校に割り当てられた校則（値）への反応を足し、割合にする。
+// 反応の全体：並べた学校ごとに、書いてある決まり（値）への反応を足し、割合にする。「並べる」の上部だけで使う。
 function schoolReaction(row, items) {
   const sum = { keep: 0, revisit: 0, rules: 0 };
   items.forEach((item) => {
@@ -1262,7 +1103,7 @@ function schoolReaction(row, items) {
   });
   const total = sum.keep + sum.revisit;
   const revisit = total ? Math.round((sum.revisit / total) * 100) : 0;
-  return { ...sum, total, revisit, keep: total ? 100 - revisit : 0, keepN: sum.keep, revisitN: sum.revisit };
+  return { rules: sum.rules, total, revisit, keep: total ? 100 - revisit : 0 };
 }
 
 function aggBar(row, items) {
@@ -1278,7 +1119,7 @@ function aggBar(row, items) {
     : `<div class="agg-bar is-empty" aria-hidden="true"><span>対象なし</span></div>`;
   return `
     <div class="agg-row" role="img" aria-label="${esc(text)}">
-      <span class="agg-name" aria-hidden="true">${esc(row.name.replace(/^見本高校\s*/, ""))}</span>
+      <span class="agg-name" aria-hidden="true">${esc(shortName(row))}</span>
       ${bar}
       <span class="agg-n" aria-hidden="true">${agg.rules}項目・${agg.total.toLocaleString("ja-JP")}人</span>
     </div>
@@ -1286,80 +1127,68 @@ function aggBar(row, items) {
 }
 
 function shortName(row) {
-  return row.name.replace(/^見本高校\s*/, "");
+  return row.short;
 }
 
 function differItems(rows) {
-  return ITEMS.filter((item) => new Set(rows.map((row) => row.values[item.id])).size > 1);
+  return ITEMS.filter((item) => differs(item, rows));
 }
 
-function secHead(no, title, id) {
-  return `<h2 class="sec-h" id="${id}"><span class="sec-no">§${no}</span> ${esc(title)}</h2>`;
+function secHead(title, id) {
+  return `<h2 class="sec-h" id="${id}">${esc(title)}</h2>`;
 }
 
-// 見どころ：並べた学校の違いから、見出しを3つまで作る。押すと§3の表の行へ移る。
+// 見どころ：並べた学校の違いから、見出しを2つまで作る。押すと隣の「項目ごとの比較」の表の行へ移る。
 function compareFacts(rows) {
   const differ = differItems(rows);
   const groups = findGroups().map((group, index) => ({ ...group, index, n: group.items.filter((item) => differ.includes(item)).length }));
   const most = Math.max(...groups.map((group) => group.n));
   const tops = groups.filter((group) => group.n === most);
   const topText = tops.length === groups.length
-    ? `${groups.length}つのジャンルに${most}項目ずつ`
+    ? "どのジャンルも同じ数"
     : tops.length > 1
-      ? `多いのは${tops.map((group) => esc(group.name)).join("と")}（${most}項目ずつ）`
-      : `いちばん多いのは${esc(tops[0].name)}（${most}項目）`;
-  let gap = null;
-  differ.forEach((item) => {
-    const list = rows.map((row) => {
-      const value = row.values[item.id];
-      return reactable(value) ? { row, value, counts: reactionCounts(item.id, value) } : null;
-    });
-    if (list.some((entry) => !entry || !entry.counts.enough)) return;
-    const shares = list.map((entry) => entry.counts.share);
-    const d = Math.max(...shares) - Math.min(...shares);
-    if (!gap || d > gap.d) gap = { item, list, d };
-  });
+      ? `多いのは${tops.map((group) => esc(group.name)).join("と")}`
+      : `いちばん多いのは${esc(tops[0].name)}`;
   const unwritten = rows
     .map((row) => ({ row, items: differ.filter((item) => row.values[item.id] === "書いていない") }))
     .reduce((best, entry) => (entry.items.length > (best ? best.items.length : 0) ? entry : best), null);
+  // どの見どころも「数字＋単位 / 何のことか / 内訳（あれば） / 移動先」の同じ形にそろえる
   const facts = [];
-  facts.push(differ.length ? {
+  facts.push({
     head: "決まりが違う項目",
-    big: `${differ.length}<small> / ${ITEMS.length}項目</small>`,
-    sub: topText,
-    attr: `data-jump="cmp-g-${tops[0].index}"`
-  } : {
-    head: "決まりが違う項目",
-    big: `0<small> / ${ITEMS.length}項目</small>`,
-    sub: "すべての項目で同じ値です",
-    attr: `data-jump="sec-3"`
+    num: differ.length,
+    unit: `項目 / ${ITEMS.length}`,
+    what: differ.length ? topText : "違いが分かる項目はありません",
+    // ジャンルごとの数は出さない
+    lines: [],
+    attr: tops.length === 1 ? `data-jump="cmp-g-${tops[0].index}"` : `data-jump="sec-3"`,
+    go: tops.length === 1 ? `表の「${esc(tops[0].name)}」へ` : "表の先頭へ"
   });
-  if (gap) {
-    facts.push({
-      head: "反応の差がいちばん大きい決まり",
-      big: esc(gap.item.label),
-      sub: gap.list.map((entry) => `${esc(shortName(entry.row))} ${esc(entry.value)}：見直したい <b>${entry.counts.share}%</b>`).join("<br>"),
-      attr: `data-fact-row="${esc(gap.item.id)}"`
-    });
-  }
   if (unwritten) {
+    const others = rows.filter((row) => row !== unwritten.row);
+    const shown = unwritten.items.slice(0, 3);
     facts.push({
       head: rows.length > 2 ? "ほかの学校は書いている決まり" : "片方だけが書いている決まり",
-      big: `${esc(shortName(unwritten.row))}は${unwritten.items.length}<small>項目を書いていない</small>`,
-      sub: unwritten.items.slice(0, 3).map((item) => esc(item.label)).join("、") + (unwritten.items.length > 3 ? " ほか" : ""),
-      attr: `data-fact-row="${esc(unwritten.items[0].id)}"`
+      num: unwritten.items.length,
+      unit: "項目",
+      what: `${esc(shortName(unwritten.row))}は書いていない`,
+      lines: shown.map((item) => [esc(item.label), others.map((row) => esc(row.values[item.id])).join("・")])
+        .concat(unwritten.items.length > shown.length ? [[`ほか${unwritten.items.length - shown.length}項目`, ""]] : []),
+      attr: `data-fact-row="${esc(unwritten.items[0].id)}"`,
+      go: `表の「${esc(unwritten.items[0].label)}」へ`
     });
   }
   return `
-    <section aria-labelledby="sec-1">
-      ${secHead(1, "見どころ", "sec-1")}
+    <section class="cmp-side" aria-labelledby="sec-2">
+      ${secHead("見どころ", "sec-2")}
       <div class="facts">
         ${facts.map((fact) => `
           <button type="button" class="fact" ${fact.attr}>
             <span class="fact-head">${fact.head}</span>
-            <span class="fact-big">${fact.big}</span>
-            <span class="fact-sub">${fact.sub}</span>
-            <span class="fact-go" aria-hidden="true">比べる ↓</span>
+            <span class="fact-big">${fact.num}<small>${fact.unit}</small></span>
+            <span class="fact-what">${fact.what}</span>
+            ${fact.lines.length ? `<span class="fact-lines">${fact.lines.map(([name, value]) => `<span class="fact-line"><span>${name}</span><b>${value}</b></span>`).join("")}</span>` : ""}
+            <span class="fact-go">${fact.go}</span>
           </button>
         `).join("")}
       </div>
@@ -1369,17 +1198,17 @@ function compareFacts(rows) {
 
 function reactionCompare(rows) {
   return `
-    <section aria-labelledby="sec-2">
-      ${secHead(2, "反応の全体", "sec-2")}
+    <section aria-labelledby="sec-1">
+      ${secHead("反応の全体", "sec-1")}
       <div class="card agg-card">
         <div class="agg-head">
-          <p class="agg-lead">学校ごとに、書いてある決まりへの反応を足した割合</p>
+          <p class="agg-lead">学校ごとに、書いてある決まりへの反応を足した割合。<strong>人数と割合は見本で、実際に集めた反応ではありません</strong></p>
           <p class="react-legend agg-legend">
             <span class="is-keep"><i class="swatch" aria-hidden="true"></i>このままでいい</span>
             <span class="is-revisit"><i class="swatch" aria-hidden="true"></i>見直したい</span>
           </p>
         </div>
-        <div class="agg-block is-main">
+        <div class="agg-block">
           ${rows.map((row) => aggBar(row, ITEMS)).join("")}
         </div>
       </div>
@@ -1399,45 +1228,29 @@ function compareGo() {
 let compareAll = false;
 const compareOpen = new Set();
 
-function miniReaction(counts, title) {
-  if (!counts) return `<span class="mini is-none" aria-hidden="true">—</span>`;
-  if (!counts.enough) return `<span class="mini is-few">まだ少ない</span>`;
-  const keep = 100 - counts.share;
-  return `
-    <span class="mini" title="${esc(title || reactionText(counts))}">
-      <span class="mini-bar" aria-hidden="true"><i class="is-keep" style="flex:${keep} ${keep} 0"></i><i class="is-revisit" style="flex:${counts.share} ${counts.share} 0"></i></span>
-      <b>${counts.share}%</b>
-    </span>
-  `;
-}
-
 function compareTable(rows) {
   const groups = findGroups();
-  const differ = (item) => new Set(rows.map((row) => row.values[item.id])).size > 1;
+  const differ = (item) => differs(item, rows);
   const differCount = ITEMS.filter(differ).length;
   const cols = `style="--cmp-cols:${rows.length}"`;
   const headCells = rows.map((row) => `
-    <th scope="col"><button type="button" class="t-link" data-open-school="${esc(row.id)}">${esc(row.name.replace(/^見本高校\s*/, ""))}</button></th>
+    <th scope="col"><button type="button" class="t-link" data-open-school="${esc(row.id)}">${esc(shortName(row))}</button></th>
   `).join("");
   const cell = (item, row, open) => {
     const value = row.values[item.id];
-    const counts = reactable(value) ? reactionCounts(item.id, value) : null;
     const count = countOf(item.id, value);
-    const place = value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
+    const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
     const detail = open ? `
       <span class="cmp-more">
         <span>根拠：${esc(place)}</span>
         <span>県内：${pct(count, SCHOOLS.length)}%（${count} / ${SCHOOLS.length}校）</span>
-        ${counts ? `<span>反応：${esc(reactionText(counts))}</span>` : ""}
       </span>
     ` : "";
-    const label = counts ? `、${reactionText(counts)}` : "";
     return `
       <td>
-        <span class="sr-only">${esc(row.name)}：${esc(value)}${esc(label)}</span>
+        <span class="sr-only">${esc(row.name)}：${esc(value)}</span>
         <span aria-hidden="true" class="cmp-cell">
-          <span class="val${value === "書いていない" ? " val-none" : ""}">${esc(value)}</span>
-          ${miniReaction(counts)}
+          ${toneChip(value)}
         </span>
         ${detail}
       </td>
@@ -1445,21 +1258,22 @@ function compareTable(rows) {
   };
   const bodies = groups.map((group, index) => {
     const items = group.items.filter((item) => compareAll || differ(item));
+    // 出す行がないジャンルは、見出しごと出さない
+    if (!items.length) return "";
     const lines = items.map((item) => {
       const open = compareOpen.has(item.id);
       const same = !differ(item);
       const more = open ? `
         <tr class="cmp-detail">
           <td colspan="${rows.length + 1}">
-            ${standardBlock(item)}
-            <button type="button" class="btn sub btn-small" data-item="${esc(item.id)}">${esc(item.label)}の分布を見る<span aria-hidden="true"> ›</span></button>
+            <button type="button" class="btn sub btn-small" data-item="${esc(item.id)}">${esc(item.label)}の分布と反応を見る<span aria-hidden="true"> ›</span></button>
           </td>
         </tr>
       ` : "";
       return `
         <tr class="cmp-row${same ? " is-same" : ""}${open ? " is-open" : ""}" id="cmp-r-${esc(item.id)}">
           <th scope="row">
-            <button type="button" class="cmp-item" data-cmp-row="${esc(item.id)}" aria-expanded="${open ? "true" : "false"}"><span>${esc(item.label)}</span>${same ? `<span></span><span class="cmp-same">同じ</span>` : ""}</button>
+            <button type="button" class="cmp-item" data-cmp-row="${esc(item.id)}" aria-expanded="${open ? "true" : "false"}"><span>${esc(item.label)}</span></button>
           </th>
           ${rows.map((row) => cell(item, row, open)).join("")}
         </tr>
@@ -1469,29 +1283,22 @@ function compareTable(rows) {
     return `
       <tbody class="cmp-group">
         <tr class="cmp-ghead">
-          <th scope="rowgroup" colspan="${rows.length + 1}" id="cmp-g-${index}" class="jump-target">${esc(group.name)}<span class="cmp-gnote">${group.items.length}項目のうち、違うのは${group.items.filter(differ).length}項目</span></th>
+          <th scope="rowgroup" colspan="${rows.length + 1}" id="cmp-g-${index}" class="jump-target">${esc(group.name)}</th>
         </tr>
-        ${lines || `<tr class="cmp-row is-empty"><td colspan="${rows.length + 1}">値が同じ項目だけです</td></tr>`}
+        ${lines}
       </tbody>
     `;
   }).join("");
   return `
-    <section aria-labelledby="sec-3">
-    ${secHead(3, "項目ごとの比較", "sec-3")}
+    <section class="cmp-main" aria-labelledby="sec-3">
+    ${secHead("項目ごとの比較", "sec-3")}
     <div class="card cmp" ${cols}>
       <div class="cmp-tools">
-        <nav class="cmp-jump" aria-label="ジャンル">
-          ${groups.map((group, index) => `<button type="button" class="choice" data-jump="cmp-g-${index}">${esc(group.name)} <b>${group.items.filter(differ).length}</b></button>`).join("")}
-        </nav>
         <label class="cmp-toggle${differCount === ITEMS.length ? " is-off" : ""}"><input type="checkbox" id="cmp-diff"${compareAll ? "" : " checked"}${differCount === ITEMS.length ? " disabled" : ""}> 違う項目だけ（${differCount} / ${ITEMS.length}）</label>
-        <p class="react-legend cmp-legend">
-          <span class="is-keep"><i class="swatch" aria-hidden="true"></i>このままでいい</span>
-          <span class="is-revisit"><i class="swatch" aria-hidden="true"></i>見直したい（数字）</span>
-        </p>
       </div>
       <table class="cmp-table">
         <thead><tr><th scope="col" class="cmp-corner">項目</th>${headCells}</tr></thead>
-        ${bodies}
+        ${bodies || `<tbody><tr class="cmp-row is-empty"><td colspan="${rows.length + 1}">違いが分かる項目はありません</td></tr></tbody>`}
       </table>
     </div>
     </section>
@@ -1512,11 +1319,16 @@ function renderCompare() {
       </div>
     `;
   }
+  // 反応の割合は上部の「反応の全体」だけに出す。比較表の学校の列には、項目ごとの割合を出さない
+  // 並べたあとは見出しを「反応の全体」からにする（学校数は上の「並べる」ボタンに出ている）
   return `
-    ${head}
-    ${compareFacts(rows)}
+    ${crumbs(trailHome().concat({ label: "並べる", path: "compare" }))}
+    <h1 class="sr-only">${esc(title)}</h1>
     ${reactionCompare(rows)}
-    ${compareTable(rows)}
+    <div class="cmp-split">
+      ${compareFacts(rows)}
+      ${compareTable(rows)}
+    </div>
   `;
 }
 
@@ -1569,7 +1381,7 @@ function setMenu(open, focusTarget) {
   }
 }
 
-const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item", "data-rare-next", "data-react", "data-cmp-row", "data-fact-row"];
+const FOCUS_ATTRS = ["data-drop-q", "data-filter-item", "data-filter-value", "data-toggle-compare", "data-open-menu", "data-go", "data-value", "data-part", "data-item", "data-jump", "data-drop-item", "data-rare-next", "data-react", "data-cmp-row", "data-fact-row", "data-ana-go", "data-ana-on", "data-ana-part", "data-ana-group"];
 
 function focusKey(el) {
   if (!el || el === document.body) return null;
@@ -1588,7 +1400,7 @@ function viewKey(state) {
   return state.view;
 }
 
-const TITLES = { home: "トップ", items: "項目", dist: "分布", find: "探す", school: "学校", compare: "並べる" };
+const TITLES = { items: "項目", dist: "分布", analysis: "分析", find: "トップ", school: "学校", compare: "並べる" };
 
 function announce(text) {
   statusText = text;
@@ -1602,9 +1414,9 @@ function render() {
   const focus = sameView ? focusKey(document.activeElement) : null;
   const app = document.getElementById("app");
   const view = {
-    home: renderHome,
     items: () => renderItems(state),
     dist: () => renderDist(state),
+    analysis: () => renderAnalysis(state),
     find: () => renderFind(state),
     school: () => renderSchool(state),
     compare: renderCompare
@@ -1619,9 +1431,10 @@ function render() {
     if (sameView && !statusText) announce(`${matchingSchools(state.filters, state.q).length} / ${SCHOOLS.length}校`);
   }
   document.getElementById("compare-count").textContent = String(compareIds.length);
+  document.getElementById("compare-count").classList.toggle("is-zero", !compareIds.length);
   document.getElementById("go-compare").setAttribute("aria-label", `並べる（${compareIds.length}校）`);
   markCurrent("go-items", state.view === "items" || state.view === "dist");
-  markCurrent("go-find", state.view === "find");
+  markCurrent("go-analysis", state.view === "analysis");
   markCurrent("go-compare", state.view === "compare");
   const heading = app.querySelector("h1");
   document.title = `${heading ? heading.textContent : TITLES[state.view]}｜KOSOKU`;
@@ -1820,6 +1633,8 @@ function bind(state) {
         schoolEntry = { id: button.dataset.openSchool, kind: "dist", itemId: state.itemId, openValue: state.openValue || "" };
       } else if (!fromMenu && state.view === "find") {
         schoolEntry = { id: button.dataset.openSchool, kind: "find", path: findPath(state.filters) };
+      } else if (!fromMenu && state.view === "analysis") {
+        schoolEntry = { id: button.dataset.openSchool, kind: "analysis", path: anaPath(state) };
       } else {
         schoolEntry = { id: button.dataset.openSchool, kind: "compare" };
       }
@@ -1830,6 +1645,7 @@ function bind(state) {
   document.querySelectorAll("[data-toggle-compare]").forEach((button) => {
     button.addEventListener("click", () => toggleCompare(button.dataset.toggleCompare));
   });
+  if (state.view === "analysis") bindAnalysis(state);
   document.querySelectorAll("[data-react]").forEach((button) => {
     button.addEventListener("click", () => {
       const [id, kind] = button.dataset.react.split(":");
@@ -1843,9 +1659,12 @@ function bind(state) {
   });
 }
 
-document.getElementById("go-home").addEventListener("click", () => go(""));
+document.getElementById("go-home").addEventListener("click", () => {
+  lastKey = "";
+  go("");
+});
 document.getElementById("go-items").addEventListener("click", () => go("items"));
-document.getElementById("go-find").addEventListener("click", () => go(findRoute));
+document.getElementById("go-analysis").addEventListener("click", () => go("analysis"));
 document.getElementById("go-compare").addEventListener("click", () => setMenu(!menuOpen));
 document.addEventListener("click", (event) => {
   if (!menuOpen) return;
