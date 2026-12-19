@@ -1,0 +1,32 @@
+﻿hostname,evidence_level,evidence,used_in,notes
+www.pref.chiba.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:千葉県,
+www.pref.saitama.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:埼玉県,
+www.pref.mie.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:三重県,
+www.pref.tokushima.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:徳島県,
+www.kyoiku.metro.tokyo.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:東京都 / publication_rate_observations:東京都,東京都教育委員会
+www.dokyoi.pref.hokkaido.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:北海道 / publication_rate_observations:北海道,北海道教育委員会
+www.pref.kumamoto.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:熊本県 / publication_rate_observations:熊本県,
+www.pref.hiroshima.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:広島県 / publication_rate_observations:広島県,
+www.pref.miyazaki.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:宮崎県 / publication_rate_observations:宮崎県,
+www.pref.osaka.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:大阪府,
+kyoiku.pref.ibaraki.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:茨城県,茨城県教育委員会（pref.ibaraki.jp の配下）
+www.pref.nagano.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:長野県,
+www.pref.tottori.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:鳥取県,
+www.pref.gifu.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:岐阜県,
+www.pref.toyama.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_policy_draft:富山県,
+www.pref.fukushima.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_school_portals:福島県,
+www.pref.tochigi.lg.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_school_portals:栃木県,
+www.pref.oita.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,prefecture_school_portals:大分県,
+www.edu.pref.shizuoka.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,school_rule_publication_samples:静岡県,静岡県立学校のサイト（pref.shizuoka.jp の配下）
+www.edu.pref.kagoshima.jp,government_domain,都道府県の公式ドメイン（pref.〜.jp / 〜.lg.jp / metro.tokyo.lg.jp）の配下,school_rule_publication_samples:鹿児島県,鹿児島県立学校のサイト（pref.kagoshima.jp の配下）
+www.pref.aichi.dbsr.jp,linked_from_official,愛知県議会の公式ページ（pref.aichi.jp）の『会議録の閲覧と検索』から、このドメインへのリンクを開いて確認（2026-12-18）,prefecture_policy_draft:愛知県 / publication_rate_observations:愛知県,会議録検索システムの委託先ドメイン
+www2.news.ed.jp,linked_from_official,長崎県の『県立学校ホームページ』ページ（pref.nagasaki.jp）から、このドメインへのリンクを開いて確認（2026-12-18）,prefecture_school_portals:長崎県,長崎県立学校ポータル
+dmzcms.hyogo-c.ed.jp,school_self_identified,ページに兵庫県立高校の校名。県教委からのリンクは未確認,school_rule_publication_samples:兵庫県,県教委の高校教育課ページも hyogo-c.ed.jp にある（検索結果で見ただけ、未確認）
+www2.hyogo-c.ed.jp,school_self_identified,同上,school_rule_publication_samples:兵庫県,
+www.hyogo-c.ed.jp,school_self_identified,同上,school_rule_publication_samples:兵庫県,
+www.kyoto-be.ne.jp,school_self_identified,ページに京都府立高校の校名。府教委からのリンクは未確認,school_rule_publication_samples:京都府,府教委の資料も同じドメインにある（検索結果で見ただけ、未確認）
+www.aomorikita-h.asn.ed.jp,school_self_identified,ページに青森県立高校の校名。県教委からのリンクは未確認,school_rule_publication_samples:青森県,
+www.hachinohekita-h.asn.ed.jp,school_self_identified,同上,school_rule_publication_samples:青森県,
+www.onoe-ih.asn.ed.jp,school_self_identified,同上,school_rule_publication_samples:青森県,
+www.kadena-h.open.ed.jp,school_self_identified,PDFに沖縄県立高校の校名。県の学校一覧ページ（1008452.html）からのリンクは無かった,school_rule_publication_samples:沖縄県,同じ open.ed.jp の他校は note.jp へ転送されている
+sh.higo.ed.jp,school_self_identified,ページに熊本県立高校の校名。県の学校一覧ページ（212839.html）からのリンクは無かった,school_rule_publication_samples:熊本県,
