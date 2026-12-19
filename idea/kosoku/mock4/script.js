@@ -1126,8 +1126,9 @@ function aggBar(row, items) {
   `;
 }
 
+// 画面に出す学校名。「若松」だけだと地名に見えるので「高校」まで付ける
 function shortName(row) {
-  return row.short;
+  return row.name;
 }
 
 function differItems(rows) {
