@@ -29,3 +29,6 @@ node_modules/
 
 # 実名など、公開チェックで探す語の一覧（各自の手元にだけ置く）
 .private-words.txt
+
+# 公開チェックの例外（登録した語と同じ字を含む公式データの固有名詞）。各自の手元にだけ置く
+.private-check-allowlist.json

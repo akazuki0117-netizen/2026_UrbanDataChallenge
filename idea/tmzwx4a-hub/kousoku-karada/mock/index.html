@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>からだで見る校則</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <nav class="crumbs" id="crumbs" aria-label="パンくずリスト"></nav>
+  <div class="pick">
+    <input type="search" id="q" list="schools" placeholder="学校名" aria-label="学校名">
+    <datalist id="schools"></datalist>
+    <select id="course" aria-label="課程"><option>全日制</option><option>定時制</option><option>通信制</option></select>
+    <button id="addCmp" class="btn" disabled>＋並べる</button>
+  </div>
+</header>
+
+<main>
+  <section id="single">
+    <div class="hero">
+      <div class="title" id="title"></div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <div class="stage">
+      <div class="canvas">
+        <div id="figure"></div>
+      </div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+    <div class="process" id="process"></div>
+    <div class="strips" id="strips"></div>
+  </section>
+
+  <section id="compare" hidden>
+    <div class="cmp-figs" id="cmpFigs"></div>
+    <div class="cmp-table" id="cmpTable"></div>
+  </section>
+</main>
+
+<div id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script src="data_private.js" onerror="void 0"></script>
+<script src="script.js"></script>
+</body>
+</html>
