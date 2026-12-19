@@ -806,8 +806,8 @@ h3 { font-size: 17px; margin: 0; }
 .agg-lead { margin: 0; color: var(--sub); font-size: 14px; }
 .agg-legend { font-size: 14px; font-weight: 700; }
 .agg-block { display: grid; gap: 12px; }
-.agg-row { display: grid; grid-template-columns: 6em minmax(0, 1fr) 9em; align-items: center; gap: 14px; }
-.agg-name { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agg-row { display: grid; grid-template-columns: 8em minmax(0, 1fr) 9em; align-items: center; gap: 14px; }
+.agg-name { font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .agg-n { color: var(--sub); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .agg-bar { position: relative; display: flex; height: 52px; border-radius: 6px; overflow: hidden; background: var(--gray-soft); }
 .agg-bar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--card); opacity: 0.8; }
@@ -828,7 +828,7 @@ h3 { font-size: 17px; margin: 0; }
 .agg-bar.is-empty { align-items: center; padding: 0 8px; color: var(--sub); font-size: 12px; }
 .agg-bar.is-empty::after { display: none; }
 @media (max-width: 720px) {
-  .agg-row { grid-template-columns: 4.2em minmax(0, 1fr); gap: 2px 8px; }
+  .agg-row { grid-template-columns: 6em minmax(0, 1fr); gap: 2px 8px; }
   .agg-n { grid-column: 2; text-align: left; font-size: 12px; }
   .agg-word { display: none; }
   .agg-bar { height: 40px; }
