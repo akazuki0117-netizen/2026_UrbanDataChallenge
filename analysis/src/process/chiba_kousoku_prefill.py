@@ -15,7 +15,7 @@ method=AI下書き＋確認、worker は空（人が見比べたら自分の名�
 
 定義書の 12/6 の決まりに合わせて、27_team_format.py の置き換えを次のように直している：
   見直しの手続きの4列は「なし」→「書いていない」、reason_stated は「全体の目的だけ」→「一部」、
-  cold_wear の「華美でない」→「あいまい」、アルバイトの届出 →「届出制」、バイクは免許と通学のいちばん強い規制、
+  cold_wear の「華美でない」→「抽象的な表現のみ」、アルバイトの届出 →「届出制」、バイクは免許と通学のいちばん強い規制、
   保護者の関わり・学校外の行動（と内訳）・政治的活動・読めた範囲・直接のリンクを足す、
   一部しか読めない行は「書いていない」を空欄に、文書が見つからない行は全部空欄。
 本文は書かない。evidence は「列名=場所」（p.4、2:p.4 は doc_url の2番目の文書）だけ。
@@ -115,7 +115,7 @@ def main():
             doc.get("has_rationale"), "")
         ow, sw = items.get("outerwear"), items.get("sweater")
         if vals.get("cold_wear") == "あり" and not ({ow, sw} & {"color_specified", "designated", "banned_indoor"}):
-            vals["cold_wear"] = "あいまい"
+            vals["cold_wear"] = "抽象的な表現のみ"
         vals["part_time_job"] = {"banned": "禁止", "permission": "許可制", "notification": "届出制",
                                  "allowed": "自由"}.get(items.get("part_time_job"), "書いていない")
         ml, mc = items.get("motorbike_license"), items.get("motorbike_commute")
@@ -138,7 +138,7 @@ def main():
                 notes.append(f"off_campus：{label}について AI が決めきれない")
             if v == "not_mentioned":
                 mentioned = True
-        vals["off_campus"] = "あり" if kinds else "あいまい" if vague else "書いていない" if mentioned else ""
+        vals["off_campus"] = "あり" if kinds else "抽象的な表現のみ" if vague else "書いていない" if mentioned else ""
         row["off_campus_kinds"] = ";".join(kinds)
         src["off_campus"] = ["curfew_overnight", "restricted_places", "dating", "sns"]
         pa = items.get("political_activity")

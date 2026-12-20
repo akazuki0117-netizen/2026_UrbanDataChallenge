@@ -1,10 +1,10 @@
-# 千葉県立高校 校則データ（v1.0）
+# 千葉県立高校 校則データ（v1.1）
 
 千葉県立高校 121校の校則を、**全校同じ項目・同じ値**にそろえたデータセット。学校ごとに PDF などで公開されている校則を読み、24項目の値と根拠の場所（ページ・条）にした。文部科学省の学校コードで名寄せしてあり、ほかのデータとつなげられる。
 
 - **校則の本文は含まない。** 値と根拠の場所だけ
-- **良し悪しは判定しない。** 公開されている校則を、そろえて使える形にするところまで。「高校生らしい」のような書き方は、値 `あいまい` のまま残す
-- 作成：2026-12-13（v1.0）／ チーム cocatrix（UDC2026）
+- **良し悪しは判定しない。** 公開されている校則を、そろえて使える形にするところまで。「高校生らしい」のような書き方は、値 `抽象的な表現のみ` のまま残す
+- 作成：2026-12-13（v1.0）、2026-12-20（v1.1：値 `あいまい` を `抽象的な表現のみ` に名前を変えた。中身は同じ）／ チーム cocatrix（UDC2026）
 
 ## ファイル
 
@@ -22,7 +22,7 @@
 | まとまり | 列 |
 |---|---|
 | 学校 | `school_no`（校則一覧の番号。**文字列**で読む：`001`・`定01`・`通017`）、`course`（課程）、`school_code`（文部科学省の学校コード。学校単位なので定時制・通信制は全日制と同じ）、`school_name`、`short_name` |
-| 文書 | `list_url`（県の一覧）、`doc_url`、`doc_title`、`doc_format`、`doc_revised`（文書の改定日）、`checked_on`（読んだ日）、`coverage_status`（`全部`／`一部`／`見つからない`）、`coverage_note`、`link_direct`、`revised_after_notice`（県の通知の後に改定したか） |
+| 文書 | `list_url`（県の校則一覧に載っている、その学校の掲載先。県の一覧ページそのものではない）、`doc_url`、`doc_title`、`doc_format`、`doc_revised`（文書の改定日）、`checked_on`（読んだ日）、`coverage_status`（`全部`／`一部`／`見つからない`）、`coverage_note`、`link_direct`、`revised_after_notice`（県の通知の後に改定したか） |
 | 見直しの手続き | `reason_stated`、`revision_procedure`、`student_voice`、`guardian_voice`、`penalty_stated` |
 | 頭髪 | `jige_shomei`（地毛証明）、`hair_dye`、`black_dye`、`hairstyle` |
 | 服装・身だしなみ | `underwear_color`、`socks_shoes`、`cold_wear`、`uniform_choice`、`makeup`、`accessories` |
@@ -38,7 +38,7 @@
 | `書いていない` | 文書を**全部読んだうえで**、その項目の記述が無い。**「自由」という意味ではない** |
 | `なし` / `自由` | 制限が無いことが**書いてある** |
 | 空欄（JSON では `null`） | **確かめられない**。文書が見つからない、または一部しか読めず、読めた範囲に無い |
-| `あいまい` | 「高校生らしい」「華美でない」など、抽象的な言葉だけで、何がだめか決まらない |
+| `抽象的な表現のみ` | 「高校生らしい」「華美でない」など、抽象的な言葉だけで、何がだめか決まらない |
 
 アプリで空欄（null）を「制限なし」と見せない。
 
@@ -54,7 +54,7 @@
 作り直すとき：
 
 ```
-python -I -X utf8 analysis/src/process/chiba_kousoku_release.py --version v1.0
+python -I -X utf8 analysis/src/process/chiba_kousoku_release.py --version v1.1
 ```
 
 正本は作業表 `analysis/dataset/processed/chiba/kousoku_items.csv`（作業した人の名前とメモの列を含む）。このフォルダのファイルは手で直さない。

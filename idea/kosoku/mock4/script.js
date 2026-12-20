@@ -47,8 +47,8 @@ const ITEMS = [
     id: "hair_dye",
     group: "頭髪",
     label: "染髪・脱色・パーマ",
-    values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
-    hint: "あいまいは、「高校生らしい」など具体的でない書き方です。",
+    values: ["禁止", "一部可", "自由", "抽象的な表現のみ", "書いていない"],
+    hint: "抽象的な表現のみは、「高校生らしい」など具体的でない書き方です。",
     standard: STANDARD_HAIR,
     survey: "日本財団18歳意識調査（2024年3月）では、「パーマ・巻き髪の禁止」を見直すべきと答えた割合は71.2%です。"
   },
@@ -65,7 +65,7 @@ const ITEMS = [
     id: "hairstyle",
     group: "頭髪",
     label: "髪型の制限",
-    values: ["あり", "なし", "あいまい", "書いていない"],
+    values: ["あり", "なし", "抽象的な表現のみ", "書いていない"],
     hint: "ツーブロック、刈り上げ、結び方、長さなどの制限です。",
     survey: "日本財団18歳意識調査（2024年3月）では、「特定の髪型を指定・禁止する」を見直すべきと答えた割合は80.2%です。"
   },
@@ -73,14 +73,14 @@ const ITEMS = [
     id: "underwear_color",
     group: "服装・身だしなみ",
     label: "下着の色・形",
-    values: ["あり", "なし", "あいまい", "書いていない"],
+    values: ["あり", "なし", "抽象的な表現のみ", "書いていない"],
     hint: "色や形の指定が書いてあるかです。"
   },
   {
     id: "socks_shoes",
     group: "服装・身だしなみ",
     label: "靴下・靴の色・形",
-    values: ["あり", "なし", "あいまい", "書いていない"],
+    values: ["あり", "なし", "抽象的な表現のみ", "書いていない"],
     hint: "靴下や靴の色・形の指定が書いてあるかです。",
     survey: "日本財団18歳意識調査（2024年3月）では、「靴下の色・長さを指定する」を見直すべきと答えた割合は76.8%です。"
   },
@@ -88,7 +88,7 @@ const ITEMS = [
     id: "cold_wear",
     group: "服装・身だしなみ",
     label: "防寒着の制限",
-    values: ["あり", "なし", "あいまい", "書いていない"],
+    values: ["あり", "なし", "抽象的な表現のみ", "書いていない"],
     hint: "コート、セーター、タイツ、マフラーなどの制限です。"
   },
   {
@@ -103,14 +103,14 @@ const ITEMS = [
     id: "makeup",
     group: "服装・身だしなみ",
     label: "化粧",
-    values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
+    values: ["禁止", "一部可", "自由", "抽象的な表現のみ", "書いていない"],
     hint: "眉を整えることや、色つきリップを含みます。"
   },
   {
     id: "accessories",
     group: "服装・身だしなみ",
     label: "ピアス・アクセサリー",
-    values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
+    values: ["禁止", "一部可", "自由", "抽象的な表現のみ", "書いていない"],
     hint: "着用の禁止、一部の許可、自由のどれが書いてあるかです。"
   },
   {
@@ -335,7 +335,7 @@ function pct(count, total) {
 // 値の濃さ：決まりの強さで3段に分ける（良し悪しではない）。「書いていない」「確かめられない」は点線の枠
 const VALUE_TONES = {
   "あり": "strong", "求める": "strong", "禁止": "strong", "選べない": "strong",
-  "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "あいまい": "mid",
+  "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "抽象的な表現のみ": "mid",
   "なし": "weak", "求めない": "weak", "自由": "weak", "選べる": "weak",
   "書いていない": "none", "確かめられない": "unknown"
 };
@@ -532,7 +532,7 @@ function renderGenrePie() {
   `;
 }
 
-const RARE_SKIP = ["書いていない", "あいまい", UNKNOWN];
+const RARE_SKIP = ["書いていない", "抽象的な表現のみ", UNKNOWN];
 const RARE_RULES = ITEMS.flatMap((item) => item.values
   .filter((value) => !RARE_SKIP.includes(value))
   .map((value) => ({ item, value, schools: SCHOOLS.filter((row) => row.values[item.id] === value) }))
@@ -957,7 +957,7 @@ const VALUE_CODES = {
   届出制: "notify",
   選べる: "choosable",
   選べない: "not_choosable",
-  あいまい: "vague",
+  抽象的な表現のみ: "vague",
   書いていない: "unwritten",
   確かめられない: "unknown"
 };
@@ -1011,7 +1011,7 @@ function reactionSeed(itemId, value) {
   const h = hashOf(valueId(itemId, value));
   let rate;
   if (PROCEDURE_IDS.includes(itemId)) rate = value === "なし" ? 0.66 : value === "一部" ? 0.42 : 0.2;
-  else if (value === "あいまい") rate = 0.62;
+  else if (value === "抽象的な表現のみ") rate = 0.62;
   else rate = { restrict: 0.74, choice: 0.24 }[ruleKind(itemId, value)] ?? 0.5;
   rate = Math.min(0.95, Math.max(0.05, rate + ((h % 17) - 8) / 100));
   const total = h % 29 === 0 ? 2 + (h % 7) : 30 + (h % 230);
