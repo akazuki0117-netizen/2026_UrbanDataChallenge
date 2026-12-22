@@ -195,9 +195,9 @@ def target_files(all_files):
 
 
 def unpushed_authors():
-    upstream = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}").strip()
-    rng = (upstream + "..HEAD") if upstream else "HEAD"
-    out = git("log", "--format=%h%x09%an%x09%ae%x09%cn%x09%ce%x09%B%x1e", rng)
+    # どのリモートブランチにもまだ無いコミットだけを調べる。
+    # upstream..HEAD だと、main を取り込んだときに入る「ほかのブランチで公開済みのコミット」まで NG になる。
+    out = git("log", "--format=%h%x09%an%x09%ae%x09%cn%x09%ce%x09%B%x1e", "HEAD", "--not", "--remotes")
     return [r.strip("\n").split("\t", 5) for r in out.split("\x1e") if r.strip()]
 
 
