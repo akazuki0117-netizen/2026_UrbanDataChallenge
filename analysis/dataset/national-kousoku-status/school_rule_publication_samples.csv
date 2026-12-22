@@ -1,0 +1,18 @@
+﻿prefecture_code,prefecture_name,school_code,school_name,rule_title,document_type,intended_audience,rule_url,format,url_verification,verification,checked_at,notes,prefecture_code
+02,青森県,D102210000451,青森県立青森北高等学校,校則（2024）,school_rules,students_guardians_public,https://www.aomorikita-h.asn.ed.jp/jyohou/file/2024kousoku.pdf,PDF,opened_pdf,URLを開いてPDFの表示を確認,2026-12-18,2024年版。最新か未確認,02
+02,青森県,D102210000095,青森県立八戸北高等学校,生徒心得（2025）,school_rules,students_guardians_public,https://www.hachinohekita-h.asn.ed.jp/01_seitokokoroe/seitokokoroe2025.pdf,PDF,opened_pdf,URLを開いてPDFの表示を確認,2026-12-18,,02
+02,青森県,D102210000594,青森県立尾上総合高等学校,生活の心得,school_rules,students_guardians_public,https://www.onoe-ih.asn.ed.jp/tei_top/school_rules,HTML,opened_page,ページを開いて本文を確認,2026-12-18,定時制のページ（tei_top）,02
+22,静岡県,D122210000082,静岡県立三島南高等学校,校則,school_rules,students_guardians_public,https://www.edu.pref.shizuoka.jp/mishimaminami-h/about/rules.html,HTML+PDF,opened_page,ページを開いて確認（PDFリンク1）,2026-12-18,,22
+22,静岡県,D122210000965,静岡県立伊豆伊東高等学校,校則,school_rules,students_guardians_public,https://www.edu.pref.shizuoka.jp/izuito-h/life/rules.html,HTML+PDF,opened_page,ページを開いて確認（PDFリンク2）,2026-12-18,,22
+22,静岡県,D122210000215,静岡県立富士宮東高等学校,生活のきまり,school_rules,students_guardians_public,https://www.edu.pref.shizuoka.jp/fujinomiyahigashi-h/about/rules.html,HTML+PDF,opened_page,ページを開いて確認（PDFリンク2）,2026-12-18,検索に出た藤枝西高校の校則ページは404,22
+26,京都府,D126210000364,京都府立向陽高等学校,校則（生徒心得）,school_rules,students_guardians_public,https://www.kyoto-be.ne.jp/kouyou-hs/mt/school/regulation/cat1/,HTML+PDF,opened_page,ページを開いて確認,2026-12-18,,26
+26,京都府,D126210000471,京都府立須知高等学校,校則,school_rules,students_guardians_public,https://www.kyoto-be.ne.jp/syuuchi-hs/mt/school-life/school-rules.html,HTML,opened_page,ページを開いて本文を確認,2026-12-18,,26
+26,京都府,D126210000417,京都府立莵道高等学校,生徒指導規程,school_rules,students_guardians_public,https://www.kyoto-be.ne.jp/todou-hs/mt/about_us/2024/04/post-17.html,HTML+PDF,opened_page,ページを開いて確認（PDFリンク3）,2026-12-18,令和6年4月適用,26
+28,兵庫県,D128210000148,兵庫県立尼崎西高等学校,校則（R7 6月改定）,school_rules,students_guardians_public,https://dmzcms.hyogo-c.ed.jp/amanishi-hs/NC3/home/prospectus.html/kousoku,HTML,opened_page,ページを開いて本文を確認,2026-12-18,,28
+28,兵庫県,D128210000077,兵庫県立神戸商業高等学校,校則,school_rules,students_guardians_public,https://www2.hyogo-c.ed.jp/weblog2/kobe-chs/%E6%A0%A1%E5%89%87/,HTML+PDF,opened_page,ページを開いて確認（PDFリンク2）,2026-12-18,,28
+28,兵庫県,D128210000059,兵庫県立長田高等学校,長田高校諸規定,school_rules,students_guardians_public,https://www.hyogo-c.ed.jp/~nagata-hs/pages/08_for-students/rule/,HTML,opened_page,ページを開いて確認,2026-12-18,『校則』の語は1回のみ。規定の範囲は要確認,28
+46,鹿児島県,D146210000547,鹿児島県立錦江湾高等学校,校則（令和8年度生徒心得）,school_rules,students_guardians_public,https://www.edu.pref.kagoshima.jp/sh/kinkowan/docs/2022120900129/,HTML+PDF,opened_page,ページを開いて確認（PDFリンク7）,2026-12-18,,46
+46,鹿児島県,D146210000020,鹿児島県立甲南高等学校,校則,school_rules,students_guardians_public,https://www.edu.pref.kagoshima.jp/sh/konan/docs/2026051500045/,HTML+PDF,opened_page,ページを開いて確認（PDFリンク1）,2026-12-18,同名の私立（兵庫）・滋賀県立と取り違えないこと,46
+46,鹿児島県,D146210000208,鹿児島県立川内高等学校,校則（生徒心得）・生徒会規約・部活動規則など,school_rules,students_guardians_public,https://www.edu.pref.kagoshima.jp/sh/sendai/docs/2023021400022/,HTML+PDF,opened_page,ページを開いて確認（PDFリンク3）,2026-12-18,,46
+47,沖縄県,D147232500019,沖縄県立嘉手納高等学校,職員必携 2026年度版（生徒心得を含む）,internal_manual_including_rules,staff_internal,https://www.kadena-h.open.ed.jp/kadena.naiki2026.pdf,PDF,opened_pdf,URLを開いてPDFの表示を確認,2026-12-18,教職員向けの内規集。生徒向けの校則ページではない,47
+43,熊本県,D143210000390,熊本県立熊本西高等学校,校則（令和6年度）,school_rules,students_guardians_public,https://sh.higo.ed.jp/kumanishi/school-life/school-rules,HTML+PDF,opened_page,ページを開いて確認（R6校則のPDFリンク）,2026-12-18,,43
