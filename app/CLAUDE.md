@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 この CLAUDE.md は `app/` の運用方法と、AWS Amplify Gen 3 でデプロイするときのルールを書く。
 
+アプリの名前は **Politica（ポリティカ）**。`cocatrix` はチーム名で、Amplify のアプリ名にも使っている（Amplify のアプリ名は改名できないので、このまま使う）。
+
 ## 環境構築（何も入っていない PC から、1人1回）
 
 Windows（PowerShell）の手順。macOS は各手順の括弧内。入れたあとは**ターミナルを開き直してから**確認のコマンドを打つ（PATH が反映されないため）。
@@ -33,14 +35,14 @@ Windows（PowerShell）の手順。macOS は各手順の括弧内。入れたあ
 4. **IAM ユーザーのプロファイルを作る**：アクセスキー（Access Key ID と Secret）は管理者から受け取る。受け渡しの注意は「セキュリティ：アクセスキーを流出させない」を読む
 
    ```powershell
-   aws configure --profile cocatrix          # Access Key ID / Secret / リージョン ap-northeast-1 / 出力 json
-   aws sts get-caller-identity --profile cocatrix   # 自分の IAM ユーザーの ARN が出れば OK
+   aws configure --profile politica          # Access Key ID / Secret / リージョン ap-northeast-1 / 出力 json
+   aws sts get-caller-identity --profile politica   # 自分の IAM ユーザーの ARN が出れば OK
    ```
 
    作業するターミナルでは毎回プロファイルを指定する（またはユーザー環境変数に入れておく）
 
    ```powershell
-   $env:AWS_PROFILE = "cocatrix"             # macOS: export AWS_PROFILE=cocatrix
+   $env:AWS_PROFILE = "politica"             # macOS: export AWS_PROFILE=politica
    aws amplifygen3 app get --app cocatrix    # 認証が通り、アプリ cocatrix が見えれば OK
    ```
 
@@ -78,14 +80,14 @@ Amplify **Gen 3** は AWS CLI v2 のサブコマンド `aws amplifygen3` で操�
 
 ### アプリについて
 
-- **Amplify のアプリ `cocatrix`（リージョン `ap-northeast-1`）は作成済み**。`aws amplifygen3 create` は実行しない
+- **Politica は Amplify のアプリ `cocatrix`（リージョン `ap-northeast-1`）に載せる。作成済み**。`aws amplifygen3 create` は実行しない
 - アプリ名は URL の `<app>.amplify.app` になり、後から改名できない。`amplify.jsonc` の `name` は必ず `cocatrix`
 - **デプロイ（`aws amplifygen3 deploy`）は、ユーザーに頼まれたときだけ実行する**。コードを直したついでや、確認のためにデプロイしない
 - **デプロイ先は基本 `preview`**。`production`（本番）に出すのは、ユーザーが「本番に」と**はっきり書いたときだけ**。「デプロイして」だけなら `preview` に出す
 
 ### 認証のルール
 
-- 認証は **IAM ユーザーのアクセスキー** を名前付きプロファイル `cocatrix`（環境構築の手順4）に入れて使う。`aws login` は使わない
+- 認証は **IAM ユーザーのアクセスキー** を名前付きプロファイル `politica`（環境構築の手順4）に入れて使う。`aws login` は使わない
 - `aws amplifygen3` が `invalid choice` になるのは AWS CLI が古いだけなので、更新する。ビルドはサーバー側の Node.js 24 で動く
 - **アプリは作ったリージョンにしか見えない**。`App with name 'cocatrix' not found` のときは、まず `--region` / プロファイルのリージョンを疑う
 - `AccessDenied` が出たら、別の方法で回り込まず、ユーザーに「管理者に頼む作業」として伝える

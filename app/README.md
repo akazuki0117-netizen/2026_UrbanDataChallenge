@@ -19,7 +19,7 @@ Politica（ポリティカ）のアプリ本体を置く。
 | 画面 | React 19 ＋ TypeScript |
 | ビルド・開発サーバー | Vite |
 | リント | oxlint |
-| ホスティング | AWS Amplify Gen 3（東京リージョン、アプリ名 `cocatrix`） |
+| ホスティング | AWS Amplify Gen 3（東京リージョン、Amplify のアプリ名 `cocatrix`。チーム名から） |
 
 静的サイトとして公開する。データは事前に作った JSON を `public/` に置いて読む（API・DB なし）。
 
@@ -91,7 +91,7 @@ aws amplifygen3 deploy --env production
 
 ### 注意
 
-- **`aws amplifygen3 create` は実行しない**。アプリ `cocatrix` は作成済み。名前を変えて実行すると、別のアプリがもう1つできてしまう。
+- **`aws amplifygen3 create` は実行しない**。Amplify のアプリ `cocatrix` は作成済み。名前を変えて実行すると、別のアプリがもう1つできてしまう。
 - `amplify.jsonc` はコミットする。環境変数・秘密の値はこのファイルに書かず、`aws amplifygen3 var set` で入れる。
 - `node_modules/` と `dist/` はコミットしない（`.gitignore` 済み）。
 
