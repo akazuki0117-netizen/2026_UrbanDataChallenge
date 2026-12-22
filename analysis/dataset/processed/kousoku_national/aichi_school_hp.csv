@@ -1,4 +1,4 @@
-school_code,school_name,url,found_on,note
+﻿school_code,school_name,url,found_on,note
 D123210000009,愛知県立明和高等学校,https://meiwa-h.aichi-c.ed.jp/cms/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_2,ナビでは「愛知県立」を省略
 D123210000018,愛知県立旭丘高等学校,https://aichi-asahigaoka.ed.jp/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_1,ナビでは「愛知県立」を省略
 D123210000027,愛知県立名古屋西高等学校,https://nagoyanishi-h.aichi-c.ed.jp/cms/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_14,ナビでは「愛知県立」を省略
@@ -37,8 +37,7 @@ D123210000349,愛知県立名古屋南高等学校,https://nagoyaminami-h.aichi-
 D123210000358,愛知県立瀬戸北総合高等学校,https://setokita-h.aichi-c.ed.jp/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_25,ナビでは「愛知県立」を省略
 D123210000367,愛知県立春日井南高等学校,https://kasugaiminami-h.aichi-c.ed.jp/cms/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_31,ナビでは「愛知県立」を省略
 D123210000376,愛知県立愛知総合工科高等学校,https://aichi-te.aichi-c.ed.jp/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_8,ナビでは「愛知県立」を省略
-D123210000385,愛知県立城北つばさ高等学校,"https://johokutsubasa-h.aichi-c.ed.jp/　夜間部
-https://johokutsubasa-h.aichi-c.ed.jp/cms/　昼間部",https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_5,ナビでは「愛知県立」を省略
+D123210000385,愛知県立城北つばさ高等学校,https://johokutsubasa-h.aichi-c.ed.jp/,https://aichi-school-navi.aichi-c.ed.jp/map_nagoya_seto/#anchor_5,ナビでは「愛知県立」を省略。夜間部は https://johokutsubasa-h.aichi-c.ed.jp/、昼間部は https://johokutsubasa-h.aichi-c.ed.jp/cms/
 D123210000394,愛知県立小牧高等学校,http://komaki-hs.jp/,https://aichi-school-navi.aichi-c.ed.jp/map_owari/#anchor_6,ナビでは「愛知県立」を省略
 D123210000401,愛知県立尾北高等学校,https://bihoku-h.aichi-c.ed.jp/,https://aichi-school-navi.aichi-c.ed.jp/map_owari/#anchor_3,ナビでは「愛知県立」を省略
 D123210000410,愛知県立古知野高等学校,https://kochino-h.com/,https://aichi-school-navi.aichi-c.ed.jp/map_owari/#anchor_5,ナビでは「愛知県立」を省略
