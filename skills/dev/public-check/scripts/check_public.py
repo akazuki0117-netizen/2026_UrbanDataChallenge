@@ -8,8 +8,10 @@ NG が1つでもあれば終了コード 1 を返す。
 例外（.private-check-allowlist.json、手元だけに置き git に入れない）：
   公式データの固有名詞（学校名・地名など）が、登録した語（.private-words.txt）と同じ字を含むときだけに使う。
   効くのは「登録した語」の検出だけ。メール・電話番号・秘密の値・コミットの検査には効かない。
-  CSV の1つのセルについて、ファイルのパス・キーの列と値・列名・セルの値（全文）の4つがすべて一致したときだけ通す。
+  CSV：1つのセルについて、ファイルのパス・キーの列と値・列名・セルの値（全文）の4つがすべて一致したときだけ通す。
   1行に登録した語を含むセルが複数あれば、すべてに例外が要る。
+  CSV 以外のテキスト（JS・JSON など）：ファイルのパスと、"…" で囲んだ文字列リテラルの全文（text）が一致したときだけ通す。
+  行の中のその語が、どれも例外の文字列の中にあるときだけ通る（リテラルの外に同じ語があれば NG のまま）。
   形式の誤り、指す先が無い、値が今のデータと違う、検査したファイルで一度も効かない例外があれば終了コード 1。書き方は SKILL.md
 """
 import csv
@@ -41,6 +43,9 @@ BAD_FILES = re.compile(r"(^|/)(\.env(\.(?!example$)[^/]+)?|[^/]*\.pem|[^/]*\.key
                        r"|\.private-check-allowlist\.json)$")
 ALLOWLIST = ".private-check-allowlist.json"
 ENTRY_KEYS = {"path", "key_column", "key", "column", "value", "reason"}
+TEXT_ENTRY_KEYS = {"path", "text", "reason"}
+# CSV 以外の例外は、"…" で囲んだ文字列リテラルの全文だけ（語だけ・行の一部だけを通すことはしない）
+STRING_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 TEXT_EXT = (".md", ".html", ".htm", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".css", ".py", ".json", ".txt",
             ".toml", ".yml", ".yaml", ".csv", ".tsv", ".sh", ".svg", ".ipynb", ".env", ".example", ".xml")
 # 他の人が公開している作品データ（第三者の公開情報）は、実名の語のチェックだけ外す
@@ -64,8 +69,8 @@ def private_words():
     return words
 
 
-def safe_csv_path(p):
-    """リポジトリの中の、普通の CSV ファイルだけを許す。理由の文字列を返す（問題なければ None）"""
+def safe_csv_path(p, text=False):
+    """リポジトリの中の、普通の CSV ファイル（text=True なら CSV 以外のテキスト）だけを許す。理由の文字列を返す（問題なければ None）"""
     if not isinstance(p, str) or not p:
         return "path が空"
     if os.path.isabs(p) or "\\" in p or re.match(r"^[A-Za-z]:", p):
@@ -73,7 +78,10 @@ def safe_csv_path(p):
     parts = p.split("/")
     if any(x in ("", ".", "..") for x in parts):
         return "path に ..・.・空の区切りは使えない"
-    if not p.lower().endswith(".csv"):
+    if text:
+        if p.lower().endswith((".csv", ".tsv")) or not p.lower().endswith(TEXT_EXT):
+            return "text の例外の path は、CSV 以外のテキストファイル（.js・.json など）だけ"
+    elif not p.lower().endswith(".csv"):
         return "path は CSV ファイルだけ"
     root = os.path.realpath(".")
     cur = root
@@ -115,10 +123,38 @@ def load_allowlist(words):
             or not isinstance(data.get("entries"), list):
         return [], ['形が違う。{"version": 1, "entries": [...]} だけを書く']
     entries, seen, cache = [], set(), {}
+    texts = {}
     for i, e in enumerate(data["entries"], 1):
         where = f"entries[{i}]"
+        if isinstance(e, dict) and set(e) == TEXT_ENTRY_KEYS:
+            if not all(isinstance(e[k], str) and e[k] for k in TEXT_ENTRY_KEYS):
+                errs.append(f"{where}：どの項目も空でない文字列にする")
+                continue
+            bad = safe_csv_path(e["path"], text=True)
+            if bad:
+                errs.append(f"{where}：{bad}（{e['path']}）")
+                continue
+            if not STRING_LITERAL.fullmatch(e["text"]):
+                errs.append(f"{where}：text は \"…\" で囲んだ文字列リテラルの全文にする（{e['path']}）")
+                continue
+            ident = (e["path"], e["text"])
+            if ident in seen:
+                errs.append(f"{where}：同じ条件の例外が重なっている")
+                continue
+            seen.add(ident)
+            if e["path"] not in texts:
+                texts[e["path"]] = io.open(e["path"], encoding="utf-8").read()
+            if e["text"] not in texts[e["path"]]:
+                errs.append(f"{where}：text が {e['path']} に無い（データが変わった？）")
+                continue
+            if not any(w in e["text"] for w in words):
+                errs.append(f"{where}：text に登録した語が無い（要らない例外）")
+                continue
+            entries.append(dict(e, kind="text", used=False))
+            continue
         if not isinstance(e, dict) or set(e) != ENTRY_KEYS:
-            errs.append(f"{where}：項目は {', '.join(sorted(ENTRY_KEYS))} の6つだけを書く")
+            errs.append(f"{where}：項目は CSV なら {', '.join(sorted(ENTRY_KEYS))} の6つ、"
+                        f"CSV 以外なら {', '.join(sorted(TEXT_ENTRY_KEYS))} の3つだけを書く")
             continue
         if not all(isinstance(e[k], str) and e[k] for k in ENTRY_KEYS):
             errs.append(f"{where}：どの項目も空でない文字列にする")
@@ -149,13 +185,39 @@ def load_allowlist(words):
         if not any(w in e["value"] for w in words):
             errs.append(f"{where}：value に登録した語が無い（要らない例外）")
             continue
-        entries.append(dict(e, used=False))
+        entries.append(dict(e, kind="csv", used=False))
     return entries, errs
 
 
-def allowed_hit(f, n, w, allow, csv_cache):
+def allowed_text_hit(line, w, mine):
+    """CSV 以外：行の中の語 w が、どれも例外の文字列リテラルの中にあるときだけ通す"""
+    spans = []
+    for e in mine:
+        start = line.find(e["text"])
+        while start != -1:
+            spans.append((start, start + len(e["text"]), e))
+            start = line.find(e["text"], start + 1)
+    used = []
+    pos = line.find(w)
+    while pos != -1:
+        cover = next((s for s in spans if s[0] <= pos and pos + len(w) <= s[1]), None)
+        if cover is None:
+            return False
+        used.append(cover[2])
+        pos = line.find(w, pos + 1)
+    for e in used:
+        e["used"] = True
+    return bool(used)
+
+
+def allowed_hit(f, n, w, allow, csv_cache, line=""):
     """登録した語 w が f の n 行目で見つかったとき、例外で通すか。通すなら使った例外に印をつける"""
     mine = [e for e in allow if e["path"] == f]
+    if not mine:
+        return False
+    if not f.lower().endswith(".csv"):
+        return allowed_text_hit(line, w, [e for e in mine if e["kind"] == "text"])
+    mine = [e for e in mine if e["kind"] == "csv"]
     if not mine:
         return False
     if f not in csv_cache:
@@ -246,7 +308,7 @@ def main():
             if not third:
                 for w in words:
                     if w in line:
-                        if allow and allowed_hit(f, n, w, allow, csv_cache):
+                        if allow and allowed_hit(f, n, w, allow, csv_cache, line):
                             applied += 1
                         else:
                             ng.append((f, n, f"登録した語（実名など）：{w}"))
@@ -255,7 +317,8 @@ def main():
         scanned = set(files)
         for e in allow:
             if e["path"] in scanned and not e["used"]:
-                ng.append((ALLOWLIST, 0, f"一度も効かなかった例外：{e['path']} の {e['key_column']}={e['key']}・{e['column']}"))
+                what = f"{e['key_column']}={e['key']}・{e['column']}" if e["kind"] == "csv" else f"文字列（{len(e['text'])}字）"
+                ng.append((ALLOWLIST, 0, f"一度も効かなかった例外：{e['path']} の {what}"))
         skipped = sum(1 for e in allow if e["path"] not in scanned)
 
     for h, an, ae, cn, ce, msg in unpushed_authors():
