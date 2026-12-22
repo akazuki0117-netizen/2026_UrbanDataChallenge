@@ -78,15 +78,17 @@ Amplify **Gen 3** は AWS CLI v2 のサブコマンド `aws amplifygen3` で操�
 
 ### アプリについて
 
-- **Amplify のアプリ `cocatrix` は作成済み**。`aws amplifygen3 create` は実行しない（同じ名前では失敗し、別の名前では2つ目のアプリができてしまう）
+- **Amplify のアプリ `cocatrix`（リージョン `ap-northeast-1`）は作成済み**。`aws amplifygen3 create` は実行しない
 - アプリ名は URL の `<app>.amplify.app` になり、後から改名できない。`amplify.jsonc` の `name` は必ず `cocatrix`
 - **デプロイ（`aws amplifygen3 deploy`）は、ユーザーに頼まれたときだけ実行する**。コードを直したついでや、確認のためにデプロイしない
+- **デプロイ先は基本 `preview`**。`production`（本番）に出すのは、ユーザーが「本番に」と**はっきり書いたときだけ**。「デプロイして」だけなら `preview` に出す
 
 ### 認証のルール
 
 - 認証は **IAM ユーザーのアクセスキー** を名前付きプロファイル `cocatrix`（環境構築の手順4）に入れて使う。`aws login` は使わない
 - `aws amplifygen3` が `invalid choice` になるのは AWS CLI が古いだけなので、更新する。ビルドはサーバー側の Node.js 24 で動く
 - **アプリは作ったリージョンにしか見えない**。`App with name 'cocatrix' not found` のときは、まず `--region` / プロファイルのリージョンを疑う
+- `AccessDenied` が出たら、別の方法で回り込まず、ユーザーに「管理者に頼む作業」として伝える
 
 ### 設定ファイル：`amplify.jsonc`（app/ 直下、コミットする）
 
@@ -104,7 +106,7 @@ Vite の SPA なので adapter は不要。React Router を使うなら `spa_fal
 }
 ```
 
-- **環境変数・シークレットは `amplify.jsonc` に書かない**（`aws amplifygen3 var set`）。`VITE_*` はブラウザに出るので秘密を入れない
+- **環境変数・シークレットは `amplify.jsonc` に書かない**（設定は `aws amplifygen3 var set` で、管理者が行う）。`VITE_*` はブラウザに出るので秘密を入れない
 - `deploy.exclude_files` は読まれない。アップロードから外すのは `.gitignore` / `.amplifyignore`
 - `amplify.local.json`（ローカルの dev サーバーの pid などを持つ）はコミットしない
 
@@ -113,12 +115,17 @@ Vite の SPA なので adapter は不要。React Router を使うなら `spa_fal
 ```bash
 cd app                                   # amplify.jsonc のある場所で実行する（親は探さない。他の場所からは --app cocatrix）
 npm run build                            # 任意。ビルドの失敗を先に見つける
-aws amplifygen3 deploy                   # preview 環境へ。完了まで待ち、Visit:（URL）と Monitor: を出す
-aws amplifygen3 deploy -e production     # 本番。ユーザーの明示の OK を取ってから
+aws amplifygen3 deploy                   # preview 環境へ（既定）。完了まで待ち、Visit:（URL）と Monitor: を出す
+```
+
+本番は、ユーザーが「本番に」と明記したときだけ：
+
+```bash
+aws amplifygen3 deploy -e production     # 本番。実行前に「本番に出します」とユーザーに伝えてから
 ```
 
 - `deploy` は**手元の作業ツリーをそのまま**アップロードし（`node_modules`・`.git`・ignore 済みは除く）、サーバー側で `deploy.install` と `deploy.build` を実行する。コミットしていない変更や ignore していない `.env*` も載るので、前に `git status` を見る
-- 環境を指定しなければ `preview`。**本番（`-e production`）・`rollback`・`deployment promote`・削除系は、毎回ユーザーの OK を取ってから**
+- `-e` を付けなければ `preview`。`-e production` は、ユーザーが本番と明記したときにだけ付ける
 - URL は自分で組み立てず、CLI の出力（`Visit:`）から取る
 - `deploy` 自身の出力が成否の確認。`Deployment timed out` などで待ちが切れたときは、再デプロイの前に `aws amplifygen3 deployment get --id <id> -e <env>` を見る
 - 手元で作った `dist/` をそのまま出すなら `aws amplifygen3 deploy --prebuilt dist`
@@ -127,15 +134,16 @@ aws amplifygen3 deploy -e production     # 本番。ユーザーの明示の OK 
 
 デプロイは手元からの `aws amplifygen3 deploy` だけで行う。Git 連携（`app edit --git`）や GitHub Actions のワークフローは設定しない・提案しない。
 
-### 確認・切り戻し
+### 確認と、うまくいかないとき
 
 ```bash
-aws amplifygen3 deployment list --env production
+aws amplifygen3 deployment list --env preview           # preview のデプロイの一覧
 aws amplifygen3 deployment get                          # preview の今のデプロイ
-aws amplifygen3 logs get --log-type build -d <id>       # 失敗したビルドの全ログ
-aws amplifygen3 logs get                                # 実行時ログ（既定 runtime）
-aws amplifygen3 rollback --env production               # 1つ前に戻す（再ビルドなし。要 OK）
+aws amplifygen3 deployment get --id <id> -e preview     # 特定のデプロイの状態と、失敗の理由（StatusReason）
 ```
+
+- ビルドが失敗したら、まず `deployment get` の失敗の理由と、手元の `npm run build` で原因を探す。ビルドログの全文が要るときは管理者に頼む
+- **切り戻しは管理者に頼む**。preview なら直したものをもう一度 `deploy` すればよい
 
 ## 公開のルール
 
