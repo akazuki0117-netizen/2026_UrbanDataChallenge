@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOSOKU（モック5）校則を、同じ項目で見比べる</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chat.css">
+</head>
+<body>
+<header class="bar">
+  <button type="button" class="logo" id="go-home" aria-label="KOSOKU トップ"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20v-4h3v4"/></svg><span>KOSOKU</span></button>
+  <nav class="nav" aria-label="画面">
+    <button type="button" class="nav-tab" id="go-analysis"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg><span>分析</span></button>
+    <button type="button" class="nav-tab" id="go-items"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h12M9 12h12M9 18h12M3.5 6h1.5M3.5 12h1.5M3.5 18h1.5"/></svg><span>項目</span></button>
+    <button type="button" class="nav-tray" id="go-compare" aria-haspopup="true" aria-expanded="false" aria-controls="compare-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z"/></svg><span>並べる</span><span id="compare-count">0</span><span class="nav-caret" aria-hidden="true"></span></button>
+  </nav>
+  <div id="compare-menu" class="menu" role="region" aria-label="並べる学校" hidden></div>
+</header>
+<div class="shell">
+  <main id="app" tabindex="-1"></main>
+</div>
+<footer class="foot">
+  <div class="foot-inner">
+    <div class="foot-about">
+      <p class="foot-logo">KOSOKU</p>
+      <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。</p>
+      <p>値は、公開されている校則をもとにした AI の下書きを、文書と照らし合わせたものです。人がすべてを読み直してはいないので、正しくは各校の文書で確かめてください。反応の人数と割合は見本です。</p>
+    </div>
+    <nav class="foot-col" aria-label="画面">
+      <p class="foot-h">画面</p>
+      <a href="#/">トップ</a>
+      <a href="#/analysis">分析</a>
+      <a href="#/items">項目</a>
+      <a href="#/compare">並べる</a>
+    </nav>
+    <div class="foot-col">
+      <p class="foot-h">出典</p>
+      <a href="https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html" target="_blank" rel="noopener noreferrer">千葉県の校則一覧</a>
+      <span>千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理</span>
+      <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank" rel="noopener noreferrer">国土数値情報（行政区域データ）を加工</a>
+      <a href="https://msearch.gsi.go.jp/" target="_blank" rel="noopener noreferrer">国土地理院（学校の位置）</a>
+      <span>生徒指導提要（2022年12月改訂）</span>
+      <span>文部科学省の通知（2025年7月）</span>
+      <span>千葉県議会での県教委の答弁（2025年11月）</span>
+      <span>日本財団18歳意識調査（2024年3月）</span>
+    </div>
+  </div>
+</footer>
+<p id="status" class="sr-only" role="status" aria-live="polite"></p>
+<script src="geo.js"></script>
+<script src="schools.js"></script>
+<script src="edu.js"></script>
+<script src="analysis.js"></script>
+<script src="script.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>
