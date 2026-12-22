@@ -55,7 +55,7 @@ spec = {
             "- 人の名前（worker・reviewer）と自由記述（note）は含まない\n"
             "- 正本は CSV（analysis/成果物/data/kousoku_items.csv）。JSON はスクリプトで作り、手で直さない\n\n"
             "項目と値は analysis/成果物/data/kousoku_items_schema.csv から生成した。"
-            "「あいまい」の値は見直し中（具体的な基準あり／なし に変える案）で、決まったら作り直す。"
+            "抽象的な言葉だけの記述は、値「抽象的な表現のみ」（12/20 に「あいまい」から名前を変えた。評価ではない）。"
         ),
     },
     "servers": [{"url": "/", "description": "サイトと同じ場所（静的ファイル）"}],

@@ -15,6 +15,7 @@
 | 列と値の一覧（機械で読める定義） | [`data/kousoku_items_schema.csv`](data/kousoku_items_schema.csv) | 作業表のスクリプト・検証スクリプトが読む |
 | 項目と外の基準の対応 | [`data/criteria_mapping.csv`](data/criteria_mapping.csv) | 確認済みの基準だけをアプリで使う。要確認が5つ |
 | 出典と利用規約 | [`出典と利用規約.md`](出典と利用規約.md) | 出典ごとの条件・公開しないもの・未決のこと |
+| 教育委員会への問い合わせ文 | [`教育委員会への問い合わせ文.md`](教育委員会への問い合わせ文.md) | 校則データの作成・公開の可否を確かめる文面（そのまま送れる形）と、送った記録。12/19 に千葉県へ送付、回答待ち |
 | 3人の試行 | [`trial/`](trial/README.md) | 12/7〜12/8。同じ3校を互いに見ずに判定して一致を見る |
 | 学校の一覧（主キー） | [`data/kousoku_schools.csv`](data/kousoku_schools.csv) | 136行。学校番号・課程・学校コード・学校名・掲載先。作業中に変えない（検証とまとめで、学校の列が壊れていないかを見る） |
 | 担当ごとの作業ファイル | `work/kousoku_items_<担当>.csv` | 12/8 に分ける（`chiba_kousoku_work.py split`）。自分のファイルだけ直す |

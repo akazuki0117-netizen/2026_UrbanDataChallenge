@@ -1,0 +1,5 @@
+﻿prefecture_code,prefecture_name,target,reason_code,reason,checked_at,prefecture_code
+33,岡山県,県立高校のサイト（okayama-c.ed.jp）,connection_timeout,興陽・高梁のPDFを開こうとしたが、サーバーが応答しなかった（2回）,2026-12-18,33
+38,愛媛県,県立高校のサイト（esnet.ed.jp）,connection_closed,西条・今治工業のページを開こうとしたが、接続を閉じられた,2026-12-18,38
+41,佐賀県,県立高校のサイト（saga-ed.jp）,not_found_by_search,サイトに絞った検索で校則ページが見つからなかった（2015年度の教育計画が1件だけ）,2026-12-18,41
+47,沖縄県,首里高校 校内規程・名護商工高校 職員必携,redirected_document_unavailable,URLが学校の note.jp に転送され、PDFは見られなかった（学校サイトの移行中とみられる）,2026-12-18,47

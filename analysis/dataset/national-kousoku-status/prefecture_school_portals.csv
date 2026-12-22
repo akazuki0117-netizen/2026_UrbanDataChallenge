@@ -1,0 +1,5 @@
+﻿prefecture_code,prefecture_name,list_url,list_scope,link_count,link_count_type,link_count_scope,list_updated,checked_at,notes,prefecture_code
+07,福島県,https://www.pref.fukushima.lg.jp/site/edu/r9koukounyushi.html,県立高校（地区別、全日制・定時制・通信制）,85,approximate,県立高校（全・定・通）。重複URLを除いた86件から留学特設サイト1件を除いた数。課程別・分校のリンクの扱いは未精査,2026-05-11（一覧の日付）、ページは2026-11-26更新,2026-12-18,『学校一覧』ページ（koukoukyoiku01.html）からのリンク先 r8koukounyushi.html#koukouhp は今は一覧がなく、R9の入試ページに移っている,07
+09,栃木県,https://www.pref.tochigi.lg.jp/m04/education/gakkoukyouiku/koutou/1182765610307.html,県立中学3・夜間中1・県立高校・特別支援16,61,exact_link_count,『県立高等学校』見出しの下のリンク数。全日制・定時制・通信制が別リンクのため学校数ではない,2026-06-04,2026-12-18,学校サイトは tochigi-edu.ed.jp,09
+42,長崎県,https://www2.news.ed.jp/formation_s/,県立高校（全日・定時・通信）・県立中・特別支援,67,exact_link_count,全校種（高校・県立中・特別支援）の学校名リンクの重複除き件数。高校数として集計しない,,2026-12-18,県サイトの『県立学校ホームページ』ページは、このポータル（www2.news.ed.jp）へのリンク1件だけ。高校以外も含む数,42
+44,大分県,https://www.pref.oita.jp/site/kyoiku/kenritu-school-link.html,県立中学2・県立高校,44,exact_link_count,高等学校のリンク数（県立中学2件は除く）,2025-11-18,2026-12-18,学校サイトは kou.oita-ed.jp,44

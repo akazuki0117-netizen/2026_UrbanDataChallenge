@@ -58,7 +58,7 @@ SCHEMA_BY_COL = {r["column"]: r for r in SCHEMA_ROWS}
 ITEMS = [r["column"] for r in SCHEMA_ROWS if r["counted"] == "はい" and r["group"] != "文書の情報"]
 COUNTED = [r["column"] for r in SCHEMA_ROWS if r["counted"] == "はい"]
 VALUES = {r["column"]: r["values"].split("/") for r in SCHEMA_ROWS if r["values"]}
-# 値の区分（制限・条件つき・あいまい・制限なし・記述なし など）。アプリで色分けするための中立な区分
+# 値の区分（制限・条件つき・抽象的な表現のみ・制限なし・記述なし など）。アプリで色分けするための中立な区分
 KINDS = {r["column"]: dict(zip(r["values"].split("/"), r["value_kinds"].split("/")))
          for r in SCHEMA_ROWS if r.get("value_kinds")}
 NEED_EVIDENCE = {r["column"] for r in SCHEMA_ROWS if r["evidence"] == "はい"}

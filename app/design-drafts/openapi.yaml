@@ -15,7 +15,7 @@ info:
     - 人の名前（worker・reviewer）と自由記述（note）は含まない
     - 正本は CSV（analysis/成果物/data/kousoku_items.csv）。JSON はスクリプトで作り、手で直さない
 
-    項目と値は analysis/成果物/data/kousoku_items_schema.csv から生成した。「あいまい」の値は見直し中（具体的な基準あり／なし に変える案）で、決まったら作り直す。
+    項目と値は analysis/成果物/data/kousoku_items_schema.csv から生成した。抽象的な言葉だけの記述は、値「抽象的な表現のみ」（12/20 に「あいまい」から名前を変えた。評価ではない）。
 servers:
 - url: /
   description: サイトと同じ場所（静的ファイル）
@@ -200,7 +200,6 @@ components:
           items:
             type: string
             enum: &id001
-            - あいまい
             - いいえ
             - はい
             - リンク切れ
@@ -210,6 +209,7 @@ components:
             - 制限なし
             - 区別あり
             - 区別なし
+            - 抽象的な表現のみ
             - 条件つき
             - 確かめられない
             - 記述あり
@@ -392,7 +392,7 @@ components:
           - 禁止
           - 一部可
           - 自由
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 染髪・脱色・パーマ（頭髪）
@@ -413,7 +413,7 @@ components:
           enum:
           - あり
           - なし
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 髪型の制限（頭髪）
@@ -424,7 +424,7 @@ components:
           enum:
           - あり
           - なし
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 下着の色・形の指定（服装・身だしなみ）
@@ -435,7 +435,7 @@ components:
           enum:
           - あり
           - なし
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 靴下・靴の色・形の指定（服装・身だしなみ）
@@ -446,7 +446,7 @@ components:
           enum:
           - あり
           - なし
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 防寒着の制限（服装・身だしなみ）
@@ -468,7 +468,7 @@ components:
           - 禁止
           - 一部可
           - 自由
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 化粧（服装・身だしなみ）
@@ -480,7 +480,7 @@ components:
           - 禁止
           - 一部可
           - 自由
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: ピアス・アクセサリー（服装・身だしなみ）
@@ -535,7 +535,7 @@ components:
           - 'null'
           enum:
           - あり
-          - あいまい
+          - 抽象的な表現のみ
           - 書いていない
           - null
           description: 学校外の行動の規制（学校外・政治・男女）
@@ -605,9 +605,9 @@ components:
         hair_dye:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 条件つき
           - 確かめられない
           - 記述なし
@@ -621,33 +621,33 @@ components:
         hairstyle:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 確かめられない
           - 記述なし
         underwear_color:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 確かめられない
           - 記述なし
         socks_shoes:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 確かめられない
           - 記述なし
         cold_wear:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 確かめられない
           - 記述なし
         uniform_choice:
@@ -660,18 +660,18 @@ components:
         makeup:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 条件つき
           - 確かめられない
           - 記述なし
         accessories:
           type: string
           enum:
-          - あいまい
           - 制限
           - 制限なし
+          - 抽象的な表現のみ
           - 条件つき
           - 確かめられない
           - 記述なし
@@ -709,8 +709,8 @@ components:
         off_campus:
           type: string
           enum:
-          - あいまい
           - 制限
+          - 抽象的な表現のみ
           - 確かめられない
           - 記述なし
         political_activity:
