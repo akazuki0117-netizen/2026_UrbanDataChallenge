@@ -1,0 +1,4 @@
+# 元データは大きいので git に入れない。
+# idea/kosoku/mock6/build_national.py が、無ければ取ってくる
+*
+!.gitignore

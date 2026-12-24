@@ -1,6 +1,6 @@
 # app/ — 本実装
 
-Politica（ポリティカ）のアプリ本体を置く。
+Politica（ポリティカ）のアプリ本体を置く。いまは KOSOKU（[idea/kosoku/mock6](../idea/kosoku/mock6/index.html)）を React（Vite）で作り直したもの。画面・URL・文言・見た目は mock6 と同じ。
 
 | フォルダ・ファイル | 中身 |
 |---|---|
@@ -11,17 +11,38 @@ Politica（ポリティカ）のアプリ本体を置く。
 | `design-drafts/` | 設計書 |
 | [`planning/`](planning/README.md) | プロダクトバックログ・バーンダウン |
 | `ui-import/` | デザインのモック |
+| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプト |
+
+## つくり
+
+- サーバーも API も使わない静的サイト（[docs/システム構成.md](../docs/システム構成.md)）。起動・ビルド・デプロイは下の「ローカルで動かす」「デプロイ」のとおり
+- 画面の移動は `#/…` のアドレス（mock6 と同じ）。選んだ条件をアドレスのまま人に送れる。`vite.config.ts` の `base: './'` で、どの階層に置いても動く
+- 並べる学校と反応は localStorage、チャットの履歴と学校の画面への入り口は sessionStorage にだけ残す
+
+## データ
+
+`src/data/` は mock6 の `geo.js`・`cities.js`・`schools.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_schools.py`・`build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
+
+## src/ の中
+
+| 場所 | 中身 |
+|---|---|
+| `lib/` | 画面を描かない計算（項目と学校 `model.js`、学校のデータ `edu.js`、分析と地図 `analysis.js`、反応 `reactions.js`、アドレスとパンくず `route.js`、チャットの答え `chat.js`） |
+| `store.jsx` | 画面をまたぐ状態（アドレス、並べる学校、反応、読み上げの文） |
+| `views/` | 画面ごと：トップ（探す）・項目・分布・学校・並べる・分析 |
+| `components/` | ヘッダー（並べるの一覧）・フッター・チャット・反応のボタンなど |
+| `styles/` | mock6 の `style.css`・`chat.css` をそのまま |
 
 ## 技術構成
 
 | 項目 | 使うもの |
 |---|---|
-| 画面 | React 19 ＋ TypeScript |
+| 画面 | React 19（mock6 から移した画面のコードは JS。`tsconfig.app.json` の `allowJs` でビルドに含め、型チェックは TS のファイルだけ） ＋ TypeScript |
 | ビルド・開発サーバー | Vite |
 | リント | oxlint |
 | ホスティング | AWS Amplify Gen 3（東京リージョン、Amplify のアプリ名 `cocatrix`。チーム名から） |
 
-静的サイトとして公開する。データは事前に作った JSON を `public/` に置いて読む（API・DB なし）。
+静的サイトとして公開する。データは事前に作ったものを `src/data/` に置いて読む（API・DB なし）。
 
 ## 環境構築（最初に1回）
 

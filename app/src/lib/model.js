@@ -1,0 +1,322 @@
+/* 校則の項目と学校の一覧。mock6 の script.js の、画面を描かない部分。
+ * 探す・分析・分布・項目の画面は、校則と学校のデータを同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
+import { SCHOOL_DATA } from "../data/schools.js";
+import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
+import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
+
+export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
+export const ANA_CHIBA = 12;
+
+const STANDARD_HAIR = {
+  source: "千葉県議会での県教委の答弁（2025年11月）",
+  text: "2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。この画面の文書の集計とは、時点も調べ方も違います。"
+};
+
+// 校則の18項目。学校のデータ（生徒数・入試など）は edu.js の DATA_ITEMS で、ITEMS にまとめる
+export const RULE_ITEMS = [
+  {
+    id: "reason_stated",
+    group: "見直しの手続き",
+    label: "決まりの理由・背景",
+    values: ["あり", "一部", "書いていない"],
+    hint: "ありは、ほとんどの決まりに理由が書いてある場合です。"
+  },
+  {
+    id: "revision_procedure",
+    group: "見直しの手続き",
+    label: "見直す手続き",
+    values: ["あり", "書いていない"],
+    hint: "校則を見直す手続きが文書に書いてあるかです。"
+  },
+  {
+    id: "student_voice",
+    group: "見直しの手続き",
+    label: "見直しに生徒が関わる仕組み",
+    values: ["あり", "書いていない"],
+    hint: "生徒会の提案など、生徒が関わる仕組みが書いてあるかです。"
+  },
+  {
+    id: "penalty_stated",
+    group: "見直しの手続き",
+    label: "違反したときの指導・措置",
+    values: ["あり", "書いていない"],
+    hint: "違反したときの指導や措置が書いてあるかです。"
+  },
+  {
+    id: "jige_shomei",
+    group: "頭髪",
+    label: "地毛証明",
+    values: ["求める", "求めない", "書いていない"],
+    hint: "地毛であることの届け出を求めるかです。",
+    standard: STANDARD_HAIR
+  },
+  {
+    id: "hair_dye",
+    group: "頭髪",
+    label: "染髪・脱色・パーマ",
+    values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
+    hint: "あいまいは、「高校生らしい」など具体的でない書き方です。",
+    standard: STANDARD_HAIR,
+    survey: "日本財団18歳意識調査（2024年3月）では、「パーマ・巻き髪の禁止」を見直すべきと答えた割合は71.2%です。"
+  },
+  {
+    id: "black_dye",
+    group: "頭髪",
+    label: "黒く染め直す指導",
+    values: ["あり", "なし", "書いていない"],
+    hint: "染めた髪を元に戻す指導が書いてあるかです。",
+    standard: STANDARD_HAIR,
+    survey: "日本財団18歳意識調査（2024年3月）では、「頭髪の色は黒と指定する」を見直すべきと答えた割合は76.1%です。"
+  },
+  {
+    id: "hairstyle",
+    group: "頭髪",
+    label: "髪型の制限",
+    values: ["あり", "なし", "あいまい", "書いていない"],
+    hint: "ツーブロック、刈り上げ、結び方、長さなどの制限です。",
+    survey: "日本財団18歳意識調査（2024年3月）では、「特定の髪型を指定・禁止する」を見直すべきと答えた割合は80.2%です。"
+  },
+  {
+    id: "underwear_color",
+    group: "服装・身だしなみ",
+    label: "下着の色・形",
+    values: ["あり", "なし", "あいまい", "書いていない"],
+    hint: "色や形の指定が書いてあるかです。"
+  },
+  {
+    id: "socks_shoes",
+    group: "服装・身だしなみ",
+    label: "靴下・靴の色・形",
+    values: ["あり", "なし", "あいまい", "書いていない"],
+    hint: "靴下や靴の色・形の指定が書いてあるかです。",
+    survey: "日本財団18歳意識調査（2024年3月）では、「靴下の色・長さを指定する」を見直すべきと答えた割合は76.8%です。"
+  },
+  {
+    id: "cold_wear",
+    group: "服装・身だしなみ",
+    label: "防寒着の制限",
+    values: ["あり", "なし", "あいまい", "書いていない"],
+    hint: "コート、セーター、タイツ、マフラーなどの制限です。"
+  },
+  {
+    id: "uniform_choice",
+    group: "服装・身だしなみ",
+    label: "制服を性別によらず選べるか",
+    values: ["選べる", "選べない", "書いていない"],
+    hint: "スラックスとスカートなどを、性別と別の選び方で書いてあるかです。",
+    survey: "日本財団18歳意識調査（2024年3月）では、「性別ごとの制服を毎日着る」を見直すべきと答えた割合は72.9%です。"
+  },
+  {
+    id: "makeup",
+    group: "服装・身だしなみ",
+    label: "化粧",
+    values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
+    hint: "眉を整えることや、色つきリップを含みます。"
+  },
+  {
+    id: "accessories",
+    group: "服装・身だしなみ",
+    label: "ピアス・アクセサリー",
+    values: ["禁止", "一部可", "自由", "あいまい", "書いていない"],
+    hint: "着用の禁止、一部の許可、自由のどれが書いてあるかです。"
+  },
+  {
+    id: "smartphone",
+    group: "生活",
+    label: "スマホの校内での使用",
+    values: ["禁止", "一部可", "自由", "書いていない"],
+    hint: "一部可は、放課後だけなど場面が限られている場合です。",
+    survey: "日本財団18歳意識調査（2024年3月）では、「携帯電話の持ち込みを禁止する」を見直すべきと答えた割合は73.6%です。"
+  },
+  {
+    id: "part_time_job",
+    group: "生活",
+    label: "アルバイト",
+    values: ["禁止", "許可制", "届出制", "自由", "書いていない"],
+    hint: "許可制は許可が要る場合、届出制は届け出だけでよい場合です。"
+  },
+  {
+    id: "motorbike",
+    group: "生活",
+    label: "バイク",
+    values: ["禁止", "許可制", "届出制", "自由", "書いていない"],
+    hint: "免許の取得、乗ること、通学のうち、いちばん強い決まりです。"
+  },
+  {
+    id: "club_required",
+    group: "生活",
+    label: "部活動の全員加入",
+    values: ["あり", "なし", "書いていない"],
+    hint: "いずれかの部活動に入ることが書いてあるかです。",
+    survey: "日本財団18歳意識調査（2024年3月）では、「全員がいずれかの部活に入る」を見直すべきと答えた割合は77.1%です。"
+  }
+];
+
+// 文書が見つからない・一部しか読めず、読めた範囲に無い（元のデータでは空欄）。「書いていない」とは別の値として出す
+export const UNKNOWN = "確かめられない";
+RULE_ITEMS.forEach((item) => item.values.push(UNKNOWN));
+
+export const ITEMS = RULE_ITEMS.concat(DATA_ITEMS);
+
+export function isRule(item) {
+  return !item.data;
+}
+
+// 全国の台帳（national.js）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる
+export const LEDGER_ITEMS = [
+  {
+    id: "est",
+    group: "学校の種類",
+    label: "設置者",
+    values: ["国立", "公立", "私立"],
+    hint: "公立は、都道府県立と市町村立などです。",
+    ledger: true
+  },
+  {
+    id: "branch",
+    group: "学校の種類",
+    label: "本校・分校",
+    values: ["本校", "分校"],
+    hint: "文部科学省の学校コードでの分け方です。",
+    ledger: true
+  }
+];
+export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, values: { est, branch } }));
+export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
+
+// 学校のデータは schools.js（build_schools.py が校則データから作る）
+export const SCHOOLS = SCHOOL_DATA.map((row) => {
+  const values = {};
+  RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
+  // 学校のデータは区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
+  DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
+  // 全国の台帳（設置者、本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
+  const ledger = LEDGER_BY_CODE.get(row.code);
+  LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
+  return { ...row, pref: ANA_CHIBA, docTitle: row.docTitle || "文書が見つからない", values };
+});
+const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
+
+// 北海道立高校の学校のデータ。校則はまだ無いので、学校のデータの項目だけ値を持つ（学校の画面は schoolPageById で作る）
+export const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
+  const values = {};
+  DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
+  return { ...row, values };
+});
+
+// 学校の画面。校則のある千葉県立高校はそのまま、ほかの学校は全国の台帳（と北海道の学校のデータ）から作る。
+// id は台帳と同じ「n + 学校コード」。北海道の「h + 学校コード」でも開ける
+const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
+const HOKKAIDO_BY_CODE = new Map(HOKKAIDO_ROWS.map((row) => [row.code, row]));
+const PLAIN_CACHE = new Map();
+export function schoolPageById(id) {
+  if (!id) return null;
+  const own = schoolById(id);
+  if (own) return own;
+  if (!/^[nh]/.test(id)) return null;
+  const code = id.slice(1);
+  if (SCHOOL_BY_CODE.has(code)) return SCHOOL_BY_CODE.get(code);
+  if (PLAIN_CACHE.has(code)) return PLAIN_CACHE.get(code);
+  const ledger = LEDGER_BY_CODE.get(code);
+  const data = HOKKAIDO_BY_CODE.get(code);
+  if (!ledger && !data) return null;
+  const base = ledger || data;
+  const page = {
+    id: "n" + code,
+    code,
+    plain: true,
+    pref: base.pref,
+    city: base.city,
+    name: (data && data.name) || base.name,
+    fullName: (data && data.fullName) || base.name,
+    ledger: ledger || null,
+    data: data || null
+  };
+  PLAIN_CACHE.set(code, page);
+  return page;
+}
+
+export function isKnown(value) {
+  return value !== UNKNOWN && value !== NO_DATA;
+}
+
+// 改訂日：日付・年度、文書に書いていない、文書を確かめられない、を分ける
+export function revisedText(row) {
+  if (!row.docRevised) return UNKNOWN;
+  return /^\d/.test(row.docRevised) ? row.docRevised : "記載なし";
+}
+
+// 並べた学校の値が違うか。確かめられない値は、違うとも同じとも数えない
+export function differs(item, rows) {
+  return new Set(rows.map((row) => row.values[item.id]).filter(isKnown)).size > 1;
+}
+
+// 校則の値は色みで分け、学校のデータの区分は、小さい方から濃くなる1色の濃淡にする（大小の順があるため）
+export function segTone(value, index, item) {
+  if (!isKnown(value)) return "seg-unknown";
+  if (item && item.data && item.data.bins) {
+    const last = item.data.bins.length;
+    return `seg-q${Math.round((index / last) * 4)}`;
+  }
+  return value === "書いていない" ? "seg-none" : `seg-${index % 4}`;
+}
+
+export function itemById(id) {
+  return ITEMS.find((item) => item.id === id);
+}
+
+export function schoolById(id) {
+  return SCHOOL_BY_ID.get(id);
+}
+
+export function keywordHit(row, q) {
+  if (!q) return true;
+  const words = q.toLowerCase().split(/[\s　]+/).filter(Boolean);
+  const text = `${row.no} ${row.name} ${row.fullName} ${row.docTitle}`.toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
+export function matchingSchools(filters, q = "") {
+  const ids = Object.keys(filters);
+  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(row.values[id])))
+    .slice()
+    .sort((a, b) => a.no.localeCompare(b.no, "ja"));
+}
+
+export function findGroups(list = ITEMS) {
+  const groups = [];
+  list.forEach((item) => {
+    if (!groups.length || groups[groups.length - 1].name !== item.group) {
+      groups.push({ name: item.group, items: [] });
+    }
+    groups[groups.length - 1].items.push(item);
+  });
+  return groups;
+}
+
+export const CHECKED_ON = SCHOOLS.reduce((last, row) => (row.checkedOn > last ? row.checkedOn : last), "");
+
+export function pct(count, total) {
+  return total ? Math.round((count / total) * 100) : 0;
+}
+
+export function countOf(itemId, value) {
+  return SCHOOLS.filter((row) => row.values[itemId] === value).length;
+}
+
+// 画面に出す学校名。「若松」だけだと地名に見えるので「高校」まで付ける
+export function shortName(row) {
+  return row.name;
+}
+
+// 値の濃さ：決まりの強さで3段に分ける（良し悪しではない）。「書いていない」「確かめられない」は点線の枠
+export const VALUE_TONES = {
+  "あり": "strong", "求める": "strong", "禁止": "strong", "選べない": "strong",
+  "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "あいまい": "mid",
+  "なし": "weak", "求めない": "weak", "自由": "weak", "選べる": "weak",
+  "書いていない": "none", "確かめられない": "unknown"
+};
+
+export function differItems(rows) {
+  return RULE_ITEMS.filter((item) => differs(item, rows));
+}

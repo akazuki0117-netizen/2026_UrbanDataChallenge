@@ -1,0 +1,139 @@
+/* 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
+ * 人数は見本の集計。本番では value_id ごとの件数を受け取る。 */
+import { ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
+
+const PROCEDURE_IDS = ["reason_stated", "revision_procedure", "student_voice", "penalty_stated"];
+const RESTRICT_ON_ARI = ["black_dye", "hairstyle", "underwear_color", "socks_shoes", "cold_wear", "club_required"];
+const RESTRICT_VALUES = ["禁止", "求める", "選べない"];
+const CHOICE_VALUES = ["自由", "一部可", "許可制", "届出制", "選べる", "求めない"];
+
+function ruleKind(itemId, value) {
+  if (RESTRICT_VALUES.includes(value)) return "restrict";
+  if (CHOICE_VALUES.includes(value)) return "choice";
+  if (RESTRICT_ON_ARI.includes(itemId)) {
+    if (value === "あり") return "restrict";
+    if (value === "なし") return "choice";
+  }
+  return "";
+}
+
+const VALUE_CODES = {
+  あり: "yes",
+  一部: "partial",
+  なし: "no",
+  求める: "require",
+  求めない: "not_require",
+  禁止: "ban",
+  一部可: "partly",
+  自由: "free",
+  許可制: "permit",
+  届出制: "notify",
+  選べる: "choosable",
+  選べない: "not_choosable",
+  あいまい: "vague",
+  書いていない: "unwritten",
+  確かめられない: "unknown"
+};
+
+export const REACTION_KEY = "kosoku-reactions";
+export const REACTION_KINDS = [
+  { id: "keep", label: "このままでいい" },
+  { id: "revisit", label: "見直したい" }
+];
+const REACTION_MIN = 10;
+
+export function valueId(itemId, value) {
+  return `${itemId}.${VALUE_CODES[value]}`;
+}
+
+export function reactable(value) {
+  return value !== "書いていない" && isKnown(value);
+}
+
+export function loadReactions() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(REACTION_KEY) || "{}");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const kinds = REACTION_KINDS.map((kind) => kind.id);
+    return Object.fromEntries(Object.entries(raw).filter(([, kind]) => kinds.includes(kind)));
+  } catch (error) {
+    return {};
+  }
+}
+
+export function saveReactions(mine) {
+  try {
+    localStorage.setItem(REACTION_KEY, JSON.stringify(mine));
+  } catch (error) {
+    // 保存できなくても、この画面の間は動く
+  }
+}
+
+function hashOf(text) {
+  let h = 2166136261;
+  for (const ch of text) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+// 見本の集計。本番では value_id ごとの件数を受け取る。
+function reactionSeed(itemId, value) {
+  const h = hashOf(valueId(itemId, value));
+  let rate;
+  if (PROCEDURE_IDS.includes(itemId)) rate = value === "なし" ? 0.66 : value === "一部" ? 0.42 : 0.2;
+  else if (value === "あいまい") rate = 0.62;
+  else rate = { restrict: 0.74, choice: 0.24 }[ruleKind(itemId, value)] ?? 0.5;
+  rate = Math.min(0.95, Math.max(0.05, rate + ((h % 17) - 8) / 100));
+  const total = h % 29 === 0 ? 2 + (h % 7) : 30 + (h % 230);
+  const revisit = Math.round(total * rate);
+  return { keep: total - revisit, revisit };
+}
+
+export function reactionCounts(itemId, value, myReactions) {
+  const id = valueId(itemId, value);
+  const counts = reactionSeed(itemId, value);
+  const mine = myReactions[id] || "";
+  if (mine) counts[mine] += 1;
+  const total = counts.keep + counts.revisit;
+  return {
+    id,
+    mine,
+    keep: counts.keep,
+    revisit: counts.revisit,
+    total,
+    enough: total >= REACTION_MIN,
+    share: total ? Math.round((counts.revisit / total) * 100) : 0
+  };
+}
+
+export function reactionText(counts) {
+  if (!counts.enough) return `まだ少ない（${counts.total}人）`;
+  return `このままでいい ${100 - counts.share}%・見直したい ${counts.share}%（${counts.total}人）`;
+}
+
+// 反応の全体：並べた学校ごとに、書いてある決まり（値）への反応を足し、割合にする。「並べる」の上部だけで使う。
+export function schoolReaction(row, items, myReactions) {
+  const sum = { keep: 0, revisit: 0, rules: 0 };
+  items.forEach((item) => {
+    const value = row.values[item.id];
+    if (!reactable(value)) return;
+    const counts = reactionCounts(item.id, value, myReactions);
+    sum.keep += counts.keep;
+    sum.revisit += counts.revisit;
+    sum.rules += 1;
+  });
+  const total = sum.keep + sum.revisit;
+  const revisit = total ? Math.round((sum.revisit / total) * 100) : 0;
+  return { rules: sum.rules, total, revisit, keep: total ? 100 - revisit : 0 };
+}
+
+// 読み込んだときに、データと項目の定義が合っているかを確かめる
+ITEMS.forEach((item) => {
+  const missing = SCHOOLS.filter((row) => !item.values.includes(row.values[item.id]));
+  if (missing.length) throw new Error(item.id + " の値が項目定義と違います");
+  if (!isRule(item)) return;
+  const uncoded = item.values.filter((value) => !VALUE_CODES[value]);
+  if (uncoded.length) throw new Error(item.id + " の値に value_id がありません：" + uncoded.join("、"));
+});

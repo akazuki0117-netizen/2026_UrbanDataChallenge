@@ -1,0 +1,150 @@
+/* 画面をまたぐ状態：アドレス、並べる学校、反応、学校の画面への入り口、読み上げの文。
+ * 並べる学校と反応はこのブラウザ（localStorage）、入り口はこのタブ（sessionStorage）にだけ残す */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { schoolById } from "./lib/model.js";
+import { loadReactions, saveReactions, REACTION_KINDS } from "./lib/reactions.js";
+import { parseHash, findPath } from "./lib/route.js";
+import { anaPath } from "./lib/analysis.js";
+
+const STORAGE_KEY = "kosoku-compare";
+const ENTRY_KEY = "kosoku-school-entry";
+
+function loadCompare() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((id) => schoolById(id)).slice(0, 3);
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveCompare(ids) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids.slice(0, 3)));
+  } catch (error) {
+    /* ブラウザが保存を拒んでも、画面の操作は続ける */
+  }
+}
+
+function loadEntry() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(ENTRY_KEY) || "null");
+    return raw && typeof raw.id === "string" ? raw : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveEntry(entry) {
+  try {
+    sessionStorage.setItem(ENTRY_KEY, JSON.stringify(entry));
+  } catch (error) {
+    /* 保存できなくても、画面の操作は続ける */
+  }
+}
+
+const Store = createContext(null);
+
+export function useStore() {
+  return useContext(Store);
+}
+
+export function StoreProvider({ children }) {
+  const [hash, setHash] = useState(() => location.hash);
+  const [compareIds, setCompareIds] = useState(loadCompare);
+  const [reactions, setReactions] = useState(loadReactions);
+  const [schoolEntry, setSchoolEntry] = useState(loadEntry);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [status, setStatus] = useState("");
+  const [pulse, setPulse] = useState(0);
+  // 並べるの表：違う項目だけか、開いた行（画面を移っても残す）
+  const [compareAll, setCompareAll] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(() => new Set());
+  // 探すの画面で、いま値を出している項目。最後に開いた「探す」のアドレス（並べるの一覧から戻る先）
+  const findMemo = useRef({ focusId: "", route: "find" });
+
+  const route = useMemo(() => parseHash(hash), [hash]);
+
+  useEffect(() => {
+    const onHash = () => setHash(location.hash);
+    window.addEventListener("hashchange", onHash);
+    if (!location.hash) location.hash = "#/";
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    if (route.view === "find") findMemo.current.route = findPath(route.filters);
+  }, [route]);
+
+  const go = useCallback((path, options) => {
+    const next = "#/" + path;
+    if (location.hash === next) {
+      setHash(next);
+      return;
+    }
+    if (options && options.replace) {
+      history.replaceState(null, "", next);
+      setHash(next);
+      return;
+    }
+    location.hash = next;
+  }, []);
+
+  const announce = useCallback((text) => setStatus(text), []);
+
+  const toggleCompare = useCallback((id) => {
+    const row = schoolById(id);
+    const adding = !compareIds.includes(id);
+    if (adding && compareIds.length >= 3) return;
+    const next = adding ? compareIds.concat(id) : compareIds.filter((other) => other !== id);
+    setCompareIds(next);
+    saveCompare(next);
+    setStatus(adding
+      ? `${row.name}を並べる対象に入れました（${next.length} / 3）`
+      : `${row.name}を並べる対象から外しました（${next.length} / 3）`);
+    if (adding) setPulse((n) => n + 1);
+  }, [compareIds]);
+
+  const toggleReaction = useCallback((id, kind) => {
+    const next = { ...reactions };
+    if (next[id] === kind) delete next[id];
+    else next[id] = kind;
+    setReactions(next);
+    saveReactions(next);
+    const label = REACTION_KINDS.find((row) => row.id === kind).label;
+    setStatus(next[id] ? `${label}を押しました` : `${label}を取り消しました`);
+  }, [reactions]);
+
+  // 学校の画面を開く。どこから来たかを覚えて、パンくずと「戻る」に使う
+  const openSchool = useCallback((id, fromMenu) => {
+    let entry;
+    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "" };
+    else if (!fromMenu && route.view === "find") entry = { id, kind: "find", path: findPath(route.filters) };
+    else if (!fromMenu && route.view === "analysis") entry = { id, kind: "analysis", path: anaPath(route) };
+    else entry = { id, kind: "compare" };
+    setSchoolEntry(entry);
+    saveEntry(entry);
+    go("school/" + id);
+  }, [route, go]);
+
+  const toggleCompareRow = useCallback((id, force) => {
+    setCompareOpen((current) => {
+      const next = new Set(current);
+      if (force || !next.has(id)) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const value = {
+    hash, route, go, announce, status, setStatus,
+    compareIds, toggleCompare, pulse,
+    menuOpen, setMenuOpen,
+    reactions, toggleReaction,
+    schoolEntry, openSchool,
+    compareAll, setCompareAll, compareOpen, toggleCompareRow,
+    findMemo
+  };
+  return <Store.Provider value={value}>{children}</Store.Provider>;
+}
