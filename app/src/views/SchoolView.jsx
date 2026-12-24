@@ -59,7 +59,7 @@ function Where({ text }) {
 function schoolTrail(row, schoolEntry) {
   const from = schoolEntry && schoolEntry.id === row.id ? schoolEntry : null;
   const trail = from && from.kind === "dist"
-    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "" })
+    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "", page: from.page })
     : from && from.kind === "find"
       ? trailFind(from.path)
       : from && from.kind === "compare"

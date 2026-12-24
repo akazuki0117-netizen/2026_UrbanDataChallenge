@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
 import { ITEMS, SCHOOLS, findGroups, isRule, itemById, matchingSchools, revisedText } from "../lib/model.js";
 import { findPath, trailFind } from "../lib/route.js";
-import { Crumbs, EduShort, SchoolNameButton, SchoolRowButtons, ValChip } from "../components/common.jsx";
+import { Crumbs, EduShort, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 
 export default function FindView({ state }) {
   const { go, announce, findMemo } = useStore();
@@ -11,6 +11,7 @@ export default function FindView({ state }) {
   const [focusId, setFocusId] = useState(findMemo.current.focusId);
   const [draft, setDraft] = useState(q);
   const rows = matchingSchools(filters, q);
+  const { page, pageCount, pageRows, listRef, pager } = usePages(rows, state.page, (next) => findPath(filters, q, next));
   const focus = itemById(focusId) || ITEMS.find((item) => filters[item.id]) || ITEMS[0];
   const groups = findGroups();
   const active = ITEMS.filter((item) => filters[item.id]);
@@ -21,15 +22,17 @@ export default function FindView({ state }) {
   };
   const replace = (nextFilters, nextQ = q) => go(findPath(nextFilters, nextQ), { replace: true });
 
-  // 条件を変えたら、当てはまる学校の数を読み上げる
+  // 学校名の条件が変わったときだけ、入力欄をそろえる（絞り込む前の入力は、ほかの条件を選んでも残す）
+  useEffect(() => { setDraft(q); }, [q]);
+
+  // 条件やページを変えたら、当てはまる学校の数とページを読み上げる
   const first = useRef(true);
   useEffect(() => {
-    setDraft(q);
     if (first.current) {
       first.current = false;
       return;
     }
-    announce(`${rows.length} / ${SCHOOLS.length}校`);
+    announce(`${rows.length} / ${SCHOOLS.length}校${pageCount > 1 ? `、${page} / ${pageCount}ページ` : ""}`);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleFilter = (itemId, value) => {
@@ -60,8 +63,9 @@ export default function FindView({ state }) {
 
   return (
     <>
-      <Crumbs items={trailFind(findPath(filters, q))} />
+      <Crumbs items={trailFind(findPath(filters, q, page))} />
       <h1 className="sr-only">トップ</h1>
+      {state.missing ? <p className="card" role="alert">このアドレスの画面は見つかりませんでした。トップを表示しています。</p> : null}
       <div className="card find-setup">
         <form className="find-q" role="search" onSubmit={(event) => { event.preventDefault(); replace(filters, draft.trim()); }}>
           <label htmlFor="q" className="field-label">学校名</label>
@@ -83,7 +87,7 @@ export default function FindView({ state }) {
                 {item.label} {value}<span aria-hidden="true"> ×</span>
               </button>
             )))}
-            {active.length || q ? <button type="button" className="find-clear" onClick={() => go("find", { replace: true })}>すべて外す</button> : null}
+            {active.length || q ? <button type="button" className="find-clear" onClick={() => { setDraft(""); go("find", { replace: true }); }}>すべて外す</button> : null}
           </div>
         </div>
         <div className="find-item">
@@ -112,7 +116,7 @@ export default function FindView({ state }) {
         </div>
       </div>
       {rows.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap paged" role="region" aria-label="学校の一覧" tabIndex={-1} ref={listRef}>
           <table className="data-table">
             <thead>
               <tr>
@@ -124,7 +128,7 @@ export default function FindView({ state }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {pageRows.map((row) => (
                 <tr className="school-row" key={row.id}>
                   <td className="t-no">{row.no}</td>
                   <td className="t-name"><SchoolNameButton row={row} /><span className="t-sub">{row.course}・{row.docTitle}</span></td>
@@ -150,6 +154,7 @@ export default function FindView({ state }) {
           ) : null}
         </div>
       )}
+      <Pagination {...pager} />
     </>
   );
 }

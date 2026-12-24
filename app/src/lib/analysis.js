@@ -157,8 +157,17 @@ export function parseAnalysis(parts) {
   return state;
 }
 
+// アドレスの1区切りを読む。「100%」のように % の形が壊れているときは、そのままの文字として扱う
+export function decodePart(part) {
+  try {
+    return decodeURIComponent(part);
+  } catch (error) {
+    return part;
+  }
+}
+
 export function parseAnalysisPath(path) {
-  return parseAnalysis(path.split("/").slice(1).map(decodeURIComponent));
+  return parseAnalysis(path.split("/").slice(1).map(decodePart));
 }
 
 export function anaPath(state, change) {

@@ -333,9 +333,9 @@ function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }) {
     <div className={`ana-item${anyPicked ? " is-on" : ""}`}>
       <div className="ana-h">
         <h3>
-          {item.ledger
+          {item.ledger || (state.pref && state.pref !== ANA_CHIBA)
             ? item.label
-            // 分布の画面は千葉県立高校の項目だけ（全国の台帳には無い）
+            // 分布の画面は千葉県立高校だけなので、全国の台帳の項目と、ほかの都道府県を見ているときは、つながない
             : <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}<span aria-hidden="true"> ›</span></button>}
         </h3>
         {mark}

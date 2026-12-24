@@ -1,20 +1,20 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
 import { ITEMS, itemById, schoolPageById } from "./model.js";
-import { anaLevels, parseAnalysis, parseAnalysisPath } from "./analysis.js";
+import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 export function parseHash(hash) {
-  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodePart);
   const head = parts[0] || "home";
   if (head === "items") return { view: "items", group: parts[1] || "" };
   if (head === "dist" && itemById(parts[1])) {
-    return { view: "dist", itemId: parts[1], openValue: parts[2] || "" };
+    return { view: "dist", itemId: parts[1], openValue: parts[2] || "", page: parsePage(parts.slice(3)) };
   }
-  if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)) };
+  if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") return { view: "compare" };
-  // トップは「探す」の画面。条件のない状態で開く
-  return { view: "find", filters: {}, q: "" };
+  // トップは「探す」の画面。条件のない状態で開く。無い学校や項目のアドレスのときは、そのことも知らせる
+  return { view: "find", filters: {}, q: "", page: 1, missing: head !== "home" };
 }
 
 function parseFilters(parts) {
@@ -36,14 +36,25 @@ function parseQuery(parts) {
   return found ? found.slice(2).trim() : "";
 }
 
-export function findPath(filters, q = "") {
+// 一覧のページ（p=2 など）。ないときや数でないときは1ページ目
+function parsePage(parts) {
+  const found = parts.find((part) => /^p=[1-9]\d*$/.test(part));
+  return found ? Number(found.slice(2)) : 1;
+}
+
+export function findPath(filters, q = "", page = 1) {
   const parts = ITEMS.map((item) => {
     const values = filters[item.id];
     if (!values || !values.length) return "";
     return item.id + "=" + values.map((value) => encodeURIComponent(value)).join(",");
   }).filter(Boolean);
   if (q) parts.unshift("q=" + encodeURIComponent(q));
+  if (page > 1) parts.push("p=" + page);
   return parts.length ? "find/" + parts.join("/") : "find";
+}
+
+export function distPath(itemId, value = "", page = 1) {
+  return "dist/" + itemId + (value ? "/" + encodeURIComponent(value) + (page > 1 ? "/p=" + page : "") : "");
 }
 
 // 同じ画面のままか（同じなら、スクロールとフォーカスをそのまま残す）
@@ -69,7 +80,7 @@ export function trailItems() {
 export function trailDist(state) {
   const item = itemById(state.itemId);
   const trail = trailItems().concat({ label: item.label, path: "dist/" + item.id });
-  if (state.openValue) trail.push({ label: state.openValue, path: "dist/" + item.id + "/" + encodeURIComponent(state.openValue) });
+  if (state.openValue) trail.push({ label: state.openValue, path: distPath(item.id, state.openValue, state.page) });
   return trail;
 }
 

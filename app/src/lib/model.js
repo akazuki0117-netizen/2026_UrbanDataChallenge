@@ -269,10 +269,15 @@ export function schoolById(id) {
   return SCHOOL_BY_ID.get(id);
 }
 
+// 全角・半角と、大文字・小文字の違いをそろえる（「００１」でも「001」を探せる）
+export function foldText(text) {
+  return text.normalize("NFKC").toLowerCase();
+}
+
 export function keywordHit(row, q) {
   if (!q) return true;
-  const words = q.toLowerCase().split(/[\s　]+/).filter(Boolean);
-  const text = `${row.no} ${row.name} ${row.fullName} ${row.docTitle}`.toLowerCase();
+  const words = foldText(q).split(/\s+/).filter(Boolean);
+  const text = foldText(`${row.no} ${row.name} ${row.fullName} ${row.docTitle}`);
   return words.every((word) => text.includes(word));
 }
 

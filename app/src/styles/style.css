@@ -592,6 +592,26 @@ h3 { font-size: 17px; margin: 0; }
   margin-top: 24px;
 }
 .pager .btn { padding: 8px 14px; font-size: 14px; }
+/* 一覧のページ送り */
+.paged { scroll-margin-top: calc(var(--bar-h) + 12px); }
+.paged:focus { outline: none; }
+.pages { display: grid; justify-items: center; gap: 8px; margin-top: 16px; }
+.pages-range { margin: 0; color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pages-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.page-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.page-btn:hover { border-color: var(--main); }
+.page-btn[aria-current="page"] { background: var(--main); border-color: var(--main); color: var(--on-main); }
+.page-btn:disabled { opacity: .45; border-color: var(--line); cursor: default; }
+.pages-gap { align-self: center; color: var(--sub); }
 .school-list { margin: 0 0 8px; padding: 0; list-style: none; }
 .school-row {
   display: flex;

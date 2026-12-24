@@ -9,28 +9,42 @@ const MAP = "m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5
 const LIST = "M9 6h12M9 12h12M9 18h12M3.5 6h1.5M3.5 12h1.5M3.5 18h1.5";
 const TRAY = "M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z";
 
-function CompareMenu({ menuRef }) {
+function CompareMenu({ menuRef, onClose }) {
   const { compareIds, toggleCompare, openSchool, go, findMemo, menuOpen } = useStore();
   const rows = compareIds.map(schoolById);
+  // 移る先がいまと同じ画面でも、一覧は閉じる
+  const leave = (path) => {
+    onClose();
+    go(path);
+  };
+  // 「外す」を押すとそのボタンが消えるので、次の「外す」（なければ一覧の最初のボタン）へフォーカスを移す
+  const removedAt = useRef(-1);
+  useEffect(() => {
+    if (removedAt.current < 0) return;
+    const buttons = menuRef.current.querySelectorAll(".menu-remove");
+    const target = buttons[Math.min(removedAt.current, buttons.length - 1)] || menuRef.current.querySelector("button");
+    removedAt.current = -1;
+    if (target) target.focus();
+  }, [compareIds, menuRef]);
   return (
     <div id="compare-menu" className="menu" role="region" aria-label="並べる学校" hidden={!menuOpen} ref={menuRef}>
       <p className="menu-head"><span>並べる</span><span>{rows.length} / 3</span></p>
       {rows.length ? (
         <ul className="menu-list">
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <li className="menu-row" key={row.id}>
-              <button type="button" className="menu-name" onClick={() => openSchool(row.id, true)}>{row.name}</button>
-              <button type="button" className="menu-remove" onClick={() => toggleCompare(row.id)} aria-label={`${row.name}を外す`}>外す</button>
+              <button type="button" className="menu-name" onClick={() => { onClose(); openSchool(row.id, true); }}>{row.name}</button>
+              <button type="button" className="menu-remove" onClick={() => { removedAt.current = index; toggleCompare(row.id); }} aria-label={`${row.name}を外す`}>外す</button>
             </li>
           ))}
         </ul>
       ) : <p className="menu-empty">0校</p>}
       <div className="menu-foot">
-        {rows.length >= 2 ? <button type="button" className="btn" onClick={() => go("compare")}>並べて見る</button> : null}
+        {rows.length >= 2 ? <button type="button" className="btn" onClick={() => leave("compare")}>並べて見る</button> : null}
         {rows.length < 3 ? (
           <div className="row">
-            <button type="button" className="btn sub" onClick={() => go("items")}>項目から選ぶ</button>
-            <button type="button" className="btn sub" onClick={() => go(findMemo.current.route)}>条件で探す</button>
+            <button type="button" className="btn sub" onClick={() => leave("items")}>項目から選ぶ</button>
+            <button type="button" className="btn sub" onClick={() => leave(findMemo.current.route)}>条件で探す</button>
           </div>
         ) : null}
       </div>
@@ -44,6 +58,11 @@ export default function Header({ onHome }) {
   const menuRef = useRef(null);
   const trayRef = useRef(null);
   const view = route.view;
+  // 閉じたら「並べる」のボタンへフォーカスを戻す（画面が変わるときは、そのあと本文へ移る）
+  const closeMenu = () => {
+    setMenuOpen(false);
+    if (trayRef.current) trayRef.current.focus();
+  };
 
   // ヘッダーの高さ（一覧を開くと伸びる）を CSS に渡す。見出しへ移るときの余白に使う
   useLayoutEffect(() => {
@@ -122,7 +141,7 @@ export default function Header({ onHome }) {
           <span className="nav-caret" aria-hidden="true"></span>
         </button>
       </nav>
-      <CompareMenu menuRef={menuRef} />
+      <CompareMenu menuRef={menuRef} onClose={closeMenu} />
     </header>
   );
 }
