@@ -6,13 +6,14 @@ import {
 import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
 import { schoolReaction } from "../lib/reactions.js";
 import { trailHome } from "../lib/route.js";
+import { useSchoolDetails } from "../lib/useSchoolDetails.js";
+import { ReactionNotice } from "../components/Reactions.jsx";
 import { Crumbs, EduShort, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
-function AggBar({ row }) {
-  const { reactions } = useStore();
-  const agg = schoolReaction(row, RULE_ITEMS, reactions);
+function AggBar({ row, counts }) {
+  const agg = schoolReaction(row, RULE_ITEMS, counts);
   const text = agg.total
     ? `${row.name}：このままでいい ${agg.keep}%・見直したい ${agg.revisit}%（${agg.rules}項目・${agg.total}人）`
     : `${row.name}：反応の対象になる決まりなし`;
@@ -33,20 +34,23 @@ function AggBar({ row }) {
 }
 
 function ReactionCompare({ rows }) {
+  const { reactionData } = useStore();
   return (
     <section aria-labelledby="sec-1">
       <SecHead title="反応の全体" id="sec-1" />
       <div className="card agg-card">
         <div className="agg-head">
-          <p className="agg-lead">学校ごとに、書いてある決まりへの反応を足した割合。<strong>人数と割合は見本で、実際に集めた反応ではありません</strong></p>
+          <p className="agg-lead">学校ごとに、書いてある決まりへの反応を足した割合。<strong>見本の数に、押された反応を足した数で、実際に集めた反応だけではありません</strong></p>
           <p className="react-legend agg-legend">
             <span className="is-keep"><i className="swatch" aria-hidden="true"></i>このままでいい</span>
             <span className="is-revisit"><i className="swatch" aria-hidden="true"></i>見直したい</span>
           </p>
         </div>
-        <div className="agg-block">
-          {rows.map((row) => <AggBar key={row.id} row={row} />)}
-        </div>
+        {reactionData.counts ? (
+          <div className="agg-block">
+            {rows.map((row) => <AggBar key={row.id} row={row} counts={reactionData.counts} />)}
+          </div>
+        ) : <ReactionNotice showLoading />}
       </div>
     </section>
   );
@@ -136,13 +140,19 @@ function HeadCells({ rows }) {
 
 function CompareTable({ rows }) {
   const { go, compareAll, setCompareAll, compareOpen, toggleCompareRow } = useStore();
+  // 根拠の場所は、行を開いたときに、並べた学校の分だけ取る
+  const { details, error, reload } = useSchoolDetails(compareOpen.size ? rows.map((row) => row.schoolId) : []);
+  const placeOf = (item, row) => {
+    if (details) return details.get(row.schoolId).evidence[item.id] || "場所の記録なし";
+    return error ? "読み込めませんでした" : "読み込んでいます";
+  };
   const differ = (item) => differs(item, rows);
   const differCount = RULE_ITEMS.filter(differ).length;
   const allDiffer = differCount === RULE_ITEMS.length;
   const cell = (item, row, open) => {
     const value = row.values[item.id];
     const count = countOf(item.id, value);
-    const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
+    const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : placeOf(item, row);
     return (
       <td key={row.id}>
         <span className="sr-only">{row.name}：{value}</span>
@@ -180,6 +190,7 @@ function CompareTable({ rows }) {
             lines.push(
               <tr className="cmp-detail" key={item.id + "-more"}>
                 <td colSpan={rows.length + 1}>
+                  {error ? <button type="button" className="btn sub btn-small" onClick={reload}>根拠の場所をもう一度読み込む</button> : null}
                   <button type="button" className="btn sub btn-small" onClick={() => go("dist/" + item.id)}>{item.label}の分布と反応を見る<span aria-hidden="true"> ›</span></button>
                 </td>
               </tr>

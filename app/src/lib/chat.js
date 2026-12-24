@@ -1,10 +1,14 @@
 /* 右下のチャットの答え。質問は外へ送らず、この画面にあるデータ（ITEMS・SCHOOLS）から答える。
+ * 根拠の場所だけは、その学校の分を DB から取る（送るのは学校の id だけ）。
  * 答えるのは、項目の分布、学校の値と根拠の場所、画面の使い方だけ。校則の良し悪し、順位、おすすめは答えない。
  * 学校のデータ（生徒数・倍率・進路など）も、区分ごとの学校数と、学校ごとの値で答える。数値の大きい順の一覧は出さない。 */
-import { SCHOOL_DATA_VERSION } from "../data/schools.js";
 import { DATA_ITEMS, eduHas, eduMarks, eduOtherCourse, eduSource, eduText } from "./edu.js";
 import { CHECKED_ON, ITEMS, LIST_URL, RULE_ITEMS, SCHOOLS, countOf, isKnown, matchingSchools, shortName } from "./model.js";
 import { findPath } from "./route.js";
+import { NO_DOC } from "./ruleValues.js";
+import { loadSchoolDetail } from "./useSchoolDetails.js";
+
+const RULE_DATA_VERSION = "v1.1"; // DB の school_rules の版（analysis/dataset/chiba-kousoku-data）
 
 export const QUICK = [
   "何ができるサイト？",
@@ -155,13 +159,22 @@ function answerSchoolData(row, item) {
   };
 }
 
-function answerSchoolItem(row, item) {
+async function whereLine(row, item) {
+  try {
+    const where = (await loadSchoolDetail(row.schoolId)).evidence[item.id];
+    return where ? `根拠の場所：${row.docTitle} ${where}` : "文書の中に、この項目にあたる箇所はありません。";
+  } catch (error) {
+    console.error(error);
+    return "根拠の場所は読み込めませんでした。時間をおいて、もう一度聞いてください。";
+  }
+}
+
+async function answerSchoolItem(row, item) {
   if (item.data) return answerSchoolData(row, item);
   const value = row.values[item.id];
-  const where = row.evidence[item.id];
   const lines = [`${row.name}の「${item.label}」は「${value}」です。`];
   if (!isKnown(value)) lines.push("校則の文書が見つからないか、一部しか読めず、読めた範囲にありませんでした。決まりがないという意味ではありません。");
-  else lines.push(where ? `根拠の場所：${row.docTitle} ${where}` : "文書の中に、この項目にあたる箇所はありません。");
+  else lines.push(await whereLine(row, item));
   return {
     lines,
     links: [
@@ -173,7 +186,7 @@ function answerSchoolItem(row, item) {
 
 function answerSchool(row) {
   const revised = /^\d/.test(row.docRevised || "") ? `（${row.docRevised} 改定）` : "（改定日は書いていない）";
-  if (!row.docUrls.length) {
+  if (row.docTitle === NO_DOC) {
     return {
       lines: [`${row.name}は、県の一覧からたどった先に校則の文書が見つかりませんでした（確認日 ${row.checkedOn}）。`],
       links: [{ label: "学校を開く", href: `#/school/${row.id}` }]
@@ -236,7 +249,7 @@ const TOPICS = [
     answer: () => ({
       lines: [
         "「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。押したあと、その項目の分布の画面で、ほかの人の割合が見られます。",
-        "ほかの人の人数と割合は見本で、実際に集めた反応ではありません。学校の校則1つずつには押せません。押した記録は、このブラウザにだけ残ります。"
+        "人数と割合は、見本の数に、押された反応を足したものです。学校の校則1つずつには押せません。サーバーに送るのは、どの決まりにどちらを押したかだけです。自分がどれを押したかは、このブラウザに残ります。"
       ],
       links: [{ label: "項目の一覧を見る", href: "#/items" }]
     })
@@ -245,10 +258,10 @@ const TOPICS = [
     test: /実在|本物|本当|データ|出典|どこから|見本|ダミー/,
     answer: () => ({
       lines: [
-        `千葉県立高校（全日制）${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（校則データ ${SCHOOL_DATA_VERSION}・確認日 ${CHECKED_ON}）。`,
+        `千葉県立高校（全日制）${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（校則データ ${RULE_DATA_VERSION}・確認日 ${CHECKED_ON}）。`,
         "値は、AI の下書きを公開文書と照らし合わせたもので、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せず、掲載先へリンクします。",
         "生徒数・入試・進路などの学校のデータは、千葉県教育委員会の公表値（教育便覧、志願者確定数、地域協議会の基礎資料など）を整理したものです。項目ごとの出典と時点は、分布の画面に書いています。",
-        "「このままでいい」「見直したい」の人数と割合は見本です。"
+        "「このままでいい」「見直したい」の人数と割合は、見本の数に、押された反応を足したものです。"
       ],
       links: [{ label: "千葉県の校則一覧", href: LIST_URL, external: true }]
     })
@@ -295,7 +308,7 @@ function fallback() {
   };
 }
 
-export function answer(text) {
+export async function answer(text) {
   const q = norm(text);
   const items = findItems(q);
   const schools = findSchools(q);

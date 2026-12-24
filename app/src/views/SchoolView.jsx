@@ -1,5 +1,6 @@
 /* 学校：1校の学校のデータと校則18項目を、同じ形で見る。根拠の場所と、決まりへの反応のボタンを添える。
  * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校のデータで画面を作る */
+import { useSchoolDetails } from "../lib/useSchoolDetails.js";
 import { useStore } from "../store.jsx";
 import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.js";
 import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.js";
@@ -7,7 +8,7 @@ import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { reactable } from "../lib/reactions.js";
 import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
-import { ReactionButtons } from "../components/Reactions.jsx";
+import { ReactionButtons, ReactionNotice } from "../components/Reactions.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
@@ -142,6 +143,8 @@ export default function SchoolView({ state }) {
 }
 
 function RuleSchoolView({ row }) {
+  const { details, error, reload } = useSchoolDetails([row.schoolId]);
+  const detail = details && details.get(row.schoolId);
   const { go, compareIds, toggleCompare, setMenuOpen, schoolEntry } = useStore();
   const selected = compareIds.includes(row.id);
   const full = compareIds.length >= 3 && !selected;
@@ -164,21 +167,25 @@ function RuleSchoolView({ row }) {
           <section className="card">
             <h2 className="side-h">基本情報</h2>
             <dl className="info">
-              <div><dt>文書の種類</dt><dd>{row.docTitle}</dd></div>
-              <div><dt>改訂日</dt><dd>{revisedText(row)}</dd></div>
-              <div><dt>確認日</dt><dd>{row.checkedOn}</dd></div>
-              {row.coverage === "全部" ? null : <div><dt>読めた範囲</dt><dd>{row.coverage}</dd></div>}
-              {row.docUrls.length ? (
-                <div><dt>校則の文書</dt><dd>
-                  {row.docUrls.map((url, index) => (
-                    <span key={url}>
-                      {index ? <br /> : null}
-                      <a href={url} target="_blank" rel="noopener noreferrer">{row.docUrls.length > 1 ? `文書${index + 1}` : "校則の文書"}</a>
-                    </span>
-                  ))}
-                </dd></div>
-              ) : null}
-              <div><dt>掲載先</dt><dd><a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
+              {detail ? (
+                <>
+                  <div><dt>文書の種類</dt><dd>{detail.docTitle}</dd></div>
+                  <div><dt>改訂日</dt><dd>{revisedText(detail)}</dd></div>
+                  <div><dt>確認日</dt><dd>{detail.checkedOn}</dd></div>
+                  {detail.coverage === "全部" ? null : <div><dt>読めた範囲</dt><dd>{detail.coverage}</dd></div>}
+                  {detail.docUrls.length ? (
+                    <div><dt>校則の文書</dt><dd>
+                      {detail.docUrls.map((url, index) => (
+                        <span key={url}>
+                          {index ? <br /> : null}
+                          <a href={url} target="_blank" rel="noopener noreferrer">{detail.docUrls.length > 1 ? `文書${index + 1}` : "校則の文書"}</a>
+                        </span>
+                      ))}
+                    </dd></div>
+                  ) : null}
+                  <div><dt>掲載先</dt><dd><a href={detail.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
+                </>
+              ) : <div><dt>校則の文書</dt><dd>{error ? "読み込めませんでした" : "読み込んでいます"}</dd></div>}
             </dl>
             <div className="side-actions">
               <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>{compareText}</button>
@@ -186,27 +193,38 @@ function RuleSchoolView({ row }) {
           </section>
           <nav className="jump" aria-label="グループ">
             <button type="button" className="choice" onClick={() => jumpTo("g-edu")}>学校のデータ</button>
-            {RULE_GROUPS.map((group, index) => (
+            {detail && RULE_GROUPS.map((group, index) => (
               <button type="button" className="choice" key={group.name} onClick={() => jumpTo(`g-${index}`)}>{group.name}</button>
             ))}
           </nav>
         </aside>
         <div className="school-main">
           <EduSchoolCard row={row} />
-          {RULE_GROUPS.map((group, index) => (
+          {detail ? <ReactionNotice /> : (
+            <section className="card" aria-labelledby="g-rules">
+              <h2 id="g-rules">校則</h2>
+              {error ? (
+                <div className="react-notice" role="alert">
+                  <p>校則のデータを読み込めませんでした</p>
+                  <button type="button" className="btn sub btn-small" onClick={reload}>もう一度読み込む</button>
+                </div>
+              ) : <p className="react-notice">校則のデータを読み込んでいます</p>}
+            </section>
+          )}
+          {detail && RULE_GROUPS.map((group, index) => (
             <section className="card rules" aria-labelledby={`g-${index}`} key={group.name}>
               <h2 id={`g-${index}`} className="jump-target">{group.name} <span className="h-count">{group.items.length}</span></h2>
               <table className="rule-table">
                 <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">この学校の値</th><th scope="col" className="r-where">根拠の場所</th><th scope="col" className="r-react">この決まりへの反応</th></tr></thead>
                 <tbody>
                   {group.items.map((item) => {
-                    const value = row.values[item.id];
+                    const value = detail.values[item.id];
                     const none = !reactable(value);
                     return (
                       <tr className={none ? "is-none" : undefined} key={item.id}>
                         <th scope="row" className="r-item"><button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button></th>
                         <td className="r-val"><ToneChip value={value} /></td>
-                        <td className="r-where">{none ? "—" : <Where text={row.evidence[item.id] || "記録なし"} />}</td>
+                        <td className="r-where">{none ? "—" : <Where text={detail.evidence[item.id] || "記録なし"} />}</td>
                         <td className="r-react">{none ? <span className="r-none">—</span> : <ReactionButtons item={item} value={value} />}</td>
                       </tr>
                     );

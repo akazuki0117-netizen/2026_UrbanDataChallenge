@@ -1,9 +1,10 @@
 /* 画面をまたぐ状態：アドレス、並べる学校、反応、学校の画面への入り口、読み上げの文。
- * 並べる学校と反応はこのブラウザ（localStorage）、入り口はこのタブ（sessionStorage）にだけ残す */
+ * 反応の件数は DB の値。並べる学校と、自分がどの反応を押したかはこのブラウザ（localStorage）、入り口はこのタブ（sessionStorage）にだけ残す */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { schoolById } from "./lib/model.js";
-import { loadReactions, saveReactions, REACTION_KINDS } from "./lib/reactions.js";
-import { parseHash, findPath } from "./lib/route.js";
+import { listReactions, reactToRule } from "./api/reactionsController.js";
+import { REACTION_KEY, REACTION_KINDS, loadReactions, saveReactions, toAllCounts, toCounts } from "./lib/reactions.js";
+import { parseHash, findPath, viewKey } from "./lib/route.js";
 import { anaPath } from "./lib/analysis.js";
 
 const STORAGE_KEY = "kosoku-compare";
@@ -54,6 +55,11 @@ export function StoreProvider({ children }) {
   const [hash, setHash] = useState(() => location.hash);
   const [compareIds, setCompareIds] = useState(loadCompare);
   const [reactions, setReactions] = useState(loadReactions);
+  // 反応の件数：status は loading・ready・error。error のときは件数を持たない（見本の数で補わない）
+  const [reactionData, setReactionData] = useState({ status: "loading", counts: null });
+  const [savingReactions, setSavingReactions] = useState([]);
+  const [failedReaction, setFailedReaction] = useState("");
+  const savingRef = useRef(new Set());
   const [schoolEntry, setSchoolEntry] = useState(loadEntry);
   const [menuOpen, setMenuOpen] = useState(false);
   const [status, setStatus] = useState("");
@@ -106,15 +112,65 @@ export function StoreProvider({ children }) {
     if (adding) setPulse((n) => n + 1);
   }, [compareIds]);
 
-  const toggleReaction = useCallback((id, kind) => {
-    const next = { ...reactions };
-    if (next[id] === kind) delete next[id];
-    else next[id] = kind;
-    setReactions(next);
-    saveReactions(next);
-    const label = REACTION_KINDS.find((row) => row.id === kind).label;
-    setStatus(next[id] ? `${label}を押しました` : `${label}を取り消しました`);
-  }, [reactions]);
+  // 反応を出す画面を開くたびに、最新の件数を取り直す。取り直す間は、前に取った件数を出したままにする
+  const reactionSeq = useRef(0); // 遅れて届いた古い応答で、新しい件数を上書きしない
+  const fetchReactions = useCallback(() => {
+    const seq = ++reactionSeq.current;
+    listReactions().then((rows) => {
+      const counts = toAllCounts(rows);
+      if (seq === reactionSeq.current) setReactionData({ status: "ready", counts });
+    }).catch((error) => {
+      console.error(error);
+      if (seq === reactionSeq.current) setReactionData({ status: "error", counts: null });
+    });
+  }, []);
+
+  const reloadReactions = useCallback(() => {
+    setReactionData({ status: "loading", counts: null });
+    fetchReactions();
+  }, [fetchReactions]);
+
+  const reactionView = ["dist", "school", "compare"].includes(route.view) ? viewKey(route) : "";
+  useEffect(() => {
+    if (reactionView) fetchReactions();
+  }, [reactionView, fetchReactions]);
+
+  // 別のタブで押した分を、ボタンに反映する
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === REACTION_KEY || event.key === null) setReactions(loadReactions());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  // 件数の増減は DB で行う。保存できてから、返ってきた件数と、自分が押した記録を画面に反映する
+  const toggleReaction = useCallback(async (id, kind) => {
+    if (reactionData.status !== "ready" || savingRef.current.has(id)) return;
+    savingRef.current.add(id);
+    setSavingReactions([...savingRef.current]);
+    setFailedReaction("");
+    const from = loadReactions()[id] || null;
+    const to = from === kind ? null : kind;
+    try {
+      const counts = toCounts(await reactToRule(id, from, to));
+      reactionSeq.current++; // 保存の前に始めた取り直しの結果は、もう古い
+      const next = { ...loadReactions() };
+      if (to) next[id] = to;
+      else delete next[id];
+      saveReactions(next);
+      setReactions(next);
+      setReactionData((data) => (data.counts ? { ...data, counts: { ...data.counts, [id]: counts } } : data));
+      const label = REACTION_KINDS.find((row) => row.id === kind).label;
+      setStatus(to ? `${label}を押しました` : `${label}を取り消しました`);
+    } catch (error) {
+      console.error(error);
+      setFailedReaction(id);
+    } finally {
+      savingRef.current.delete(id);
+      setSavingReactions([...savingRef.current]);
+    }
+  }, [reactionData.status]);
 
   // 学校の画面を開く。どこから来たかを覚えて、パンくずと「戻る」に使う
   const openSchool = useCallback((id, fromMenu) => {
@@ -141,7 +197,7 @@ export function StoreProvider({ children }) {
     hash, route, go, announce, status, setStatus,
     compareIds, toggleCompare, pulse,
     menuOpen, setMenuOpen,
-    reactions, toggleReaction,
+    reactions, toggleReaction, reactionData, reloadReactions, savingReactions, failedReaction,
     schoolEntry, openSchool,
     compareAll, setCompareAll, compareOpen, toggleCompareRow,
     findMemo

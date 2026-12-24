@@ -1,11 +1,11 @@
 /* 学校のデータ：校則以外の項目（生徒数・入試・進路など）。mock6 の edu.js の計算の部分。
- * 値は CHIBA-HS-EDU-2026.csv から build_schools.py が schools.js の edu に入れる（項目コードは元のデータと同じ）。
+ * 値は DB から取り、schoolData.js の edu に入る（項目コードは元のデータ CHIBA-HS-EDU-2026.csv と同じ）。
  * 数値は区分（例：400〜600人未満）に分けて、校則と同じ「項目 × 値」で探す・分析・分布に出す。実際の数値は区分と並べて出す。
  *
  * show: false の項目は、比べる必要性が薄そうなもの（検討中）。どの画面にも出さない。出すときは true にするだけでよい。
  * filter: false の項目は、値の種類が多すぎるので、並べると学校の画面にだけ出す（探す・分析・分布には出さない）。
  * 数値の大きい順の並べ替え、順位、「上位◯校」は出さない。区分の名前は数値の範囲だけにする。 */
-import { SCHOOL_DATA } from "../data/schools.js";
+import { SCHOOL_DATA } from "./schoolData.js";
 
 export const NO_DATA = "データなし";
 

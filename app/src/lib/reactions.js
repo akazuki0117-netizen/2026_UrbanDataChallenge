@@ -1,21 +1,6 @@
 /* 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
- * 人数は見本の集計。本番では value_id ごとの件数を受け取る。 */
-import { ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
-
-const PROCEDURE_IDS = ["reason_stated", "revision_procedure", "student_voice", "penalty_stated"];
-const RESTRICT_ON_ARI = ["black_dye", "hairstyle", "underwear_color", "socks_shoes", "cold_wear", "club_required"];
-const RESTRICT_VALUES = ["禁止", "求める", "選べない"];
-const CHOICE_VALUES = ["自由", "一部可", "許可制", "届出制", "選べる", "求めない"];
-
-function ruleKind(itemId, value) {
-  if (RESTRICT_VALUES.includes(value)) return "restrict";
-  if (CHOICE_VALUES.includes(value)) return "choice";
-  if (RESTRICT_ON_ARI.includes(itemId)) {
-    if (value === "あり") return "restrict";
-    if (value === "なし") return "choice";
-  }
-  return "";
-}
+ * 件数と割合は DB の値だけを使い、ここでは増減しない。ブラウザに残すのは、自分がどれを押したかだけ */
+import { ITEMS, RULE_ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
 
 const VALUE_CODES = {
   あり: "yes",
@@ -35,7 +20,8 @@ const VALUE_CODES = {
   確かめられない: "unknown"
 };
 
-export const REACTION_KEY = "kosoku-reactions";
+// 以前の "kosoku-reactions" は DB に数えていない記録なので、読まない
+export const REACTION_KEY = "kosoku-reactions-db";
 export const REACTION_KINDS = [
   { id: "keep", label: "このままでいい" },
   { id: "revisit", label: "見直したい" }
@@ -50,7 +36,10 @@ export function reactable(value) {
   return value !== "書いていない" && isKnown(value);
 }
 
+let unsaved = null; // localStorage に保存できないときだけ、この画面の間の記録を持つ
+
 export function loadReactions() {
+  if (unsaved) return unsaved;
   try {
     const raw = JSON.parse(localStorage.getItem(REACTION_KEY) || "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -64,62 +53,44 @@ export function loadReactions() {
 export function saveReactions(mine) {
   try {
     localStorage.setItem(REACTION_KEY, JSON.stringify(mine));
+    unsaved = null;
   } catch (error) {
-    // 保存できなくても、この画面の間は動く
+    unsaved = mine;
   }
 }
 
-function hashOf(text) {
-  let h = 2166136261;
-  for (const ch of text) {
-    h ^= ch.codePointAt(0);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+// DB の1行 → 画面の件数。形がおかしければ throw（見本の数では補わない）
+export function toCounts(row) {
+  const { value_id: id, keep_count: keep, revisit_count: revisit, total, keep_pct: keepPct, revisit_pct: revisitPct } = row || {};
+  const whole = [keep, revisit].every((n) => Number.isInteger(n) && n >= 0) && total === keep + revisit;
+  const pcts = total === 0
+    ? keepPct === null && revisitPct === null
+    : [keepPct, revisitPct].every((n) => Number.isInteger(n) && n >= 0) && keepPct + revisitPct === 100;
+  if (!id || !whole || !pcts) throw new Error("反応の件数の形が違います：" + JSON.stringify(row));
+  return { id, keep, revisit, total, keepPct, revisitPct, enough: total >= REACTION_MIN };
 }
 
-// 見本の集計。本番では value_id ごとの件数を受け取る。
-function reactionSeed(itemId, value) {
-  const h = hashOf(valueId(itemId, value));
-  let rate;
-  if (PROCEDURE_IDS.includes(itemId)) rate = value === "なし" ? 0.66 : value === "一部" ? 0.42 : 0.2;
-  else if (value === "あいまい") rate = 0.62;
-  else rate = { restrict: 0.74, choice: 0.24 }[ruleKind(itemId, value)] ?? 0.5;
-  rate = Math.min(0.95, Math.max(0.05, rate + ((h % 17) - 8) / 100));
-  const total = h % 29 === 0 ? 2 + (h % 7) : 30 + (h % 230);
-  const revisit = Math.round(total * rate);
-  return { keep: total - revisit, revisit };
-}
-
-export function reactionCounts(itemId, value, myReactions) {
-  const id = valueId(itemId, value);
-  const counts = reactionSeed(itemId, value);
-  const mine = myReactions[id] || "";
-  if (mine) counts[mine] += 1;
-  const total = counts.keep + counts.revisit;
-  return {
-    id,
-    mine,
-    keep: counts.keep,
-    revisit: counts.revisit,
-    total,
-    enough: total >= REACTION_MIN,
-    share: total ? Math.round((counts.revisit / total) * 100) : 0
-  };
+// DB の全行 → { value_id: 件数 }。画面で反応できる決まりが1つでも欠けていれば throw
+export function toAllCounts(rows) {
+  if (!Array.isArray(rows)) throw new Error("反応の件数の形が違います");
+  const all = Object.fromEntries(rows.map((row) => [row?.value_id, toCounts(row)]));
+  const missing = RULE_ITEMS.flatMap((item) => item.values.filter(reactable).map((value) => valueId(item.id, value))).filter((id) => !all[id]);
+  if (missing.length) throw new Error("反応の件数がありません：" + missing.join("、"));
+  return all;
 }
 
 export function reactionText(counts) {
   if (!counts.enough) return `まだ少ない（${counts.total}人）`;
-  return `このままでいい ${100 - counts.share}%・見直したい ${counts.share}%（${counts.total}人）`;
+  return `このままでいい ${counts.keepPct}%・見直したい ${counts.revisitPct}%（${counts.total}人）`;
 }
 
 // 反応の全体：並べた学校ごとに、書いてある決まり（値）への反応を足し、割合にする。「並べる」の上部だけで使う。
-export function schoolReaction(row, items, myReactions) {
+export function schoolReaction(row, items, allCounts) {
   const sum = { keep: 0, revisit: 0, rules: 0 };
   items.forEach((item) => {
     const value = row.values[item.id];
     if (!reactable(value)) return;
-    const counts = reactionCounts(item.id, value, myReactions);
+    const counts = allCounts[valueId(item.id, value)];
     sum.keep += counts.keep;
     sum.revisit += counts.revisit;
     sum.rules += 1;

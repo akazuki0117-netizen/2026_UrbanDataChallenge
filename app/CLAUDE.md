@@ -112,6 +112,14 @@ Vite の SPA なので adapter は不要。React Router を使うなら `spa_fal
 - `deploy.exclude_files` は読まれない。アップロードから外すのは `.gitignore` / `.amplifyignore`
 - `amplify.local.json`（ローカルの dev サーバーの pid などを持つ）はコミットしない
 
+### バックエンド（DB・Data API）
+
+- テーブルとデータは `migrations/` の SQL だけで変える。**一度適用した SQL は直さない・消さない**。変更は `aws amplifygen3 local migration create --description "..."` で新しいファイルを足す
+- 新しいテーブルには、同じ SQL の中で権限（`grant`）・RLS・ポリシーを書く。公開データは `select` だけを許可し、書き込みは付けない
+- 手元の確認は `aws amplifygen3 local run`（Docker が要る）。`.secrets/` はコミットしない
+- `deploy` は `migrations/` もその環境の DB に適用する。**最初のデプロイで、クラウドに DB が作られる**（費用を管理者に確かめてから）
+- `local reset`・`local destroy`・`deploy --allow-destroy` はデータを消すので、ユーザーに確かめてから
+
 ### いつもの流れ（デプロイを頼まれたとき）
 
 ```bash

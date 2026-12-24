@@ -809,6 +809,11 @@ h3 { font-size: 17px; margin: 0; }
 .react-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .react-legend .swatch { background: var(--react); }
 .react-n { color: var(--sub); }
+.react-btn[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.react-btn:disabled { opacity: .5; cursor: not-allowed; border-color: var(--line); }
+.react-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 8px 0; font-size: 14px; }
+.react-notice p { margin: 0; font-weight: 700; }
+.react-fail { margin: 4px 0 0; font-size: 13px; font-weight: 700; }
 
 
 /* 並べる：反応の全体 */

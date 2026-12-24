@@ -1,4 +1,4 @@
-/* 右下のチャット。答えは lib/chat.js が、この画面にあるデータから作る（質問は外へ送らない）。
+/* 右下のチャット。答えは lib/chat.js が、この画面にあるデータから作る（質問は外へ送らない。根拠の場所だけ DB から取る）。
  * 履歴と開いているかどうかは、このタブの中だけ（sessionStorage）に残す */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QUICK, answer } from "../lib/chat.js";
@@ -21,12 +21,6 @@ function loadLog() {
     if (Array.isArray(raw) && raw.length && raw.every(messageOk)) list = raw;
   } catch (error) {
     /* 読めなければ案内から始める */
-  }
-  // 読み込みの途中で閉じたなどで、質問だけ残っていたら答えを足す
-  const last = list[list.length - 1];
-  if (last.role === "user") {
-    const a = answer(last.text);
-    list = list.concat({ role: "bot", lines: a.lines, links: a.links });
   }
   return list;
 }
@@ -89,11 +83,32 @@ export default function Chat() {
   const inputRef = useRef(null);
   const launcherRef = useRef(null);
   const waitRef = useRef(0);
+  const turnRef = useRef(0); // 画面を閉じたあとに届いた答えは使わない
   const guideJump = useRef(false);
 
   useEffect(() => { store(LOG_KEY, JSON.stringify(log.slice(-60))); }, [log]);
   useEffect(() => { store(OPEN_KEY, open ? "1" : "0"); }, [open]);
-  useEffect(() => () => clearTimeout(waitRef.current), []);
+
+  const reply = (q, wait) => {
+    const turn = ++turnRef.current;
+    setBusy(true);
+    waitRef.current = setTimeout(async () => {
+      const a = await answer(q);
+      if (turn !== turnRef.current) return;
+      setLog((current) => current.concat({ role: "bot", lines: a.lines, links: a.links }));
+      setBusy(false);
+    }, wait);
+  };
+
+  useEffect(() => {
+    // 読み込みの途中で閉じたなどで、質問だけ残っていたら答えを足す
+    const last = log[log.length - 1];
+    if (last.role === "user") reply(last.text, 0);
+    return () => {
+      clearTimeout(waitRef.current);
+      turnRef.current++;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 新しい発言が来たら下までスクロールする。案内を出し直したときは、その案内の頭へ
   useLayoutEffect(() => {
@@ -129,14 +144,7 @@ export default function Chat() {
     const q = raw.trim();
     if (!q || busy) return;
     setLog((current) => current.concat({ role: "user", text: q }));
-    setBusy(true);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    waitRef.current = setTimeout(() => {
-      waitRef.current = 0;
-      const a = answer(q);
-      setLog((current) => current.concat({ role: "bot", lines: a.lines, links: a.links }));
-      setBusy(false);
-    }, reduced ? 0 : WAIT_MS);
+    reply(q, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : WAIT_MS);
   };
 
   // 画面内のリンクは、そのまま移動する。狭い画面ではチャットが画面を隠すので閉じる

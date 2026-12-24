@@ -1,6 +1,7 @@
 /* 校則の項目と学校の一覧。mock6 の script.js の、画面を描かない部分。
  * 探す・分析・分布・項目の画面は、校則と学校のデータを同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
-import { SCHOOL_DATA } from "../data/schools.js";
+import { UNKNOWN } from "./ruleValues.js";
+import { SCHOOL_DATA } from "./schoolData.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
 import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
 
@@ -153,7 +154,7 @@ export const RULE_ITEMS = [
 ];
 
 // 文書が見つからない・一部しか読めず、読めた範囲に無い（元のデータでは空欄）。「書いていない」とは別の値として出す
-export const UNKNOWN = "確かめられない";
+export { UNKNOWN };
 RULE_ITEMS.forEach((item) => item.values.push(UNKNOWN));
 
 export const ITEMS = RULE_ITEMS.concat(DATA_ITEMS);
@@ -184,16 +185,19 @@ export const LEDGER_ITEMS = [
 export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, values: { est, branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
-// 学校のデータは schools.js（build_schools.py が校則データから作る）
+// 千葉県立高校の一覧。値は DB から（schoolData.js）
 export const SCHOOLS = SCHOOL_DATA.map((row) => {
   const values = {};
-  RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
+  RULE_ITEMS.forEach((item) => {
+    values[item.id] = row.values[item.id];
+    if (!values[item.id]) throw new Error(`${row.fullName} の ${item.id} がありません`);
+  });
   // 学校のデータは区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
   DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
   // 全国の台帳（設置者、本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
   const ledger = LEDGER_BY_CODE.get(row.code);
   LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
-  return { ...row, pref: ANA_CHIBA, docTitle: row.docTitle || "文書が見つからない", values };
+  return { ...row, pref: ANA_CHIBA, values };
 });
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
 
