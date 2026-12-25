@@ -15,7 +15,8 @@ function placeText(raw, docCount) {
 }
 
 export function toSchoolDetail(row) {
-  if (!row || !row.list_url || !row.checked_on || !row.coverage_status) throw new Error("校則のデータの形が違います");
+  // 掲載先と確認日は、元のデータに無い学校がある（null）。列そのものが無いのは形の違い
+  if (!row || row.list_url === undefined || row.checked_on === undefined || !row.coverage_status) throw new Error("校則のデータの形が違います");
   const docUrls = (row.doc_url || "").split(";").filter(Boolean);
   const evidence = Object.fromEntries((row.evidence || "").split(";").filter(Boolean).map((part) => {
     const eq = part.indexOf("=");
@@ -31,8 +32,8 @@ export function toSchoolDetail(row) {
     values, evidence, docUrls,
     docTitle: row.doc_title || NO_DOC,
     docRevised: row.doc_revised || "",
-    checkedOn: row.checked_on,
+    checkedOn: row.checked_on || "",
     coverage: row.coverage_status,
-    listUrl: row.list_url
+    listUrl: row.list_url || ""
   };
 }

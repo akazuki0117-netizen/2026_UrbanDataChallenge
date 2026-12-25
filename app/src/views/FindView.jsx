@@ -1,16 +1,17 @@
 /* トップ（探す）：学校名と、項目 × 値の条件で学校を絞る。選んだ条件はアドレスに残す */
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
-import { ITEMS, SCHOOLS, findGroups, isRule, itemById, matchingSchools, revisedText } from "../lib/model.js";
+import { ITEMS, findGroups, isRule, itemById, matchingSchools, prefName, revisedText, schoolsIn } from "../lib/model.js";
 import { findPath, trailFind } from "../lib/route.js";
-import { Crumbs, EduShort, SchoolNameButton, SchoolRowButtons, ValChip } from "../components/common.jsx";
+import { Crumbs, EduShort, PrefSelect, SchoolNameButton, SchoolRowButtons, ValChip } from "../components/common.jsx";
 
 export default function FindView({ state }) {
   const { go, announce, findMemo } = useStore();
-  const { filters, q } = state;
+  const { filters, q, pref } = state;
   const [focusId, setFocusId] = useState(findMemo.current.focusId);
   const [draft, setDraft] = useState(q);
-  const rows = matchingSchools(filters, q);
+  const rows = matchingSchools(filters, q, pref);
+  const total = schoolsIn(pref).length;
   const focus = itemById(focusId) || ITEMS.find((item) => filters[item.id]) || ITEMS[0];
   const groups = findGroups();
   const active = ITEMS.filter((item) => filters[item.id]);
@@ -19,7 +20,7 @@ export default function FindView({ state }) {
     setFocusId(id);
     findMemo.current.focusId = id;
   };
-  const replace = (nextFilters, nextQ = q) => go(findPath(nextFilters, nextQ), { replace: true });
+  const replace = (nextFilters, nextQ = q, nextPref = pref) => go(findPath(nextFilters, nextQ, nextPref), { replace: true });
 
   // 条件を変えたら、当てはまる学校の数を読み上げる
   const first = useRef(true);
@@ -29,7 +30,7 @@ export default function FindView({ state }) {
       first.current = false;
       return;
     }
-    announce(`${rows.length} / ${SCHOOLS.length}校`);
+    announce(`${prefName(pref)} ${rows.length} / ${total}校`);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleFilter = (itemId, value) => {
@@ -53,16 +54,18 @@ export default function FindView({ state }) {
   const relax = active.map((item) => {
     const rest = {};
     active.forEach((other) => { if (other.id !== item.id) rest[other.id] = filters[other.id]; });
-    return { key: item.id, label: `${item.label}を外す`, onClick: () => dropFilter(item.id), count: matchingSchools(rest, q).length };
+    return { key: item.id, label: `${item.label}を外す`, onClick: () => dropFilter(item.id), count: matchingSchools(rest, q, pref).length };
   });
-  if (q) relax.unshift({ key: "q", label: `学校名「${q}」を外す`, onClick: () => replace(filters, ""), count: matchingSchools(filters, "").length });
+  if (q) relax.unshift({ key: "q", label: `学校名「${q}」を外す`, onClick: () => replace(filters, ""), count: matchingSchools(filters, "", pref).length });
+  if (pref) relax.unshift({ key: "pref", label: `${prefName(pref)}を外す`, onClick: () => replace(filters, q, 0), count: matchingSchools(filters, q).length });
   const relaxRows = relax.filter((row) => row.count > 0);
 
   return (
     <>
-      <Crumbs items={trailFind(findPath(filters, q))} />
+      <Crumbs items={trailFind(findPath(filters, q, pref))} />
       <h1 className="sr-only">トップ</h1>
       <div className="card find-setup">
+        <PrefSelect value={pref} onChange={(next) => replace(filters, q, next)} />
         <form className="find-q" role="search" onSubmit={(event) => { event.preventDefault(); replace(filters, draft.trim()); }}>
           <label htmlFor="q" className="field-label">学校名</label>
           <div className="field-row">
@@ -71,7 +74,7 @@ export default function FindView({ state }) {
           </div>
         </form>
         <div className="find-bar">
-          <p className="find-total"><strong>{rows.length}</strong> / {SCHOOLS.length}校</p>
+          <p className="find-total"><strong>{rows.length}</strong> / {total}校</p>
           <div className="find-picks">
             {q ? (
               <button type="button" className="find-pick" onClick={() => replace(filters, "")} aria-label={`学校名「${q}」を外す`}>
@@ -83,7 +86,7 @@ export default function FindView({ state }) {
                 {item.label} {value}<span aria-hidden="true"> ×</span>
               </button>
             )))}
-            {active.length || q ? <button type="button" className="find-clear" onClick={() => go("find", { replace: true })}>すべて外す</button> : null}
+            {active.length || q || pref ? <button type="button" className="find-clear" onClick={() => go("find", { replace: true })}>すべて外す</button> : null}
           </div>
         </div>
         <div className="find-item">
@@ -127,7 +130,7 @@ export default function FindView({ state }) {
               {rows.map((row) => (
                 <tr className="school-row" key={row.id}>
                   <td className="t-no">{row.no}</td>
-                  <td className="t-name"><SchoolNameButton row={row} /><span className="t-sub">{row.course}・{row.docTitle}</span></td>
+                  <td className="t-name"><SchoolNameButton row={row} /><span className="t-sub">{[prefName(row.pref), row.course, row.docTitle].filter(Boolean).join("・")}</span></td>
                   {active.map((item) => (
                     <td data-label={item.label} key={item.id}>
                       {item.data ? <EduShort item={item.data} row={row} /> : <ValChip value={row.values[item.id]} />}

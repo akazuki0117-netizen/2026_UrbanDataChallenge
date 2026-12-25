@@ -1,9 +1,11 @@
 /* 校則の項目と学校の一覧。mock6 の script.js の、画面を描かない部分。
  * 探す・分析・分布・項目の画面は、校則と学校のデータを同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
 import { UNKNOWN } from "./ruleValues.js";
-import { SCHOOL_DATA } from "./schoolData.js";
-import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
-import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
+import { DATA_ONLY, PREFS, SCHOOL_DATA } from "./schoolData.js";
+import { GEO_CITIES } from "../data/cities.js";
+import { LEDGER } from "../data/national.js";
+import { GEO_PREFS } from "../data/geo.js";
+import { DATA_ITEMS, NO_DATA, eduBin, hasEdu } from "./edu.js";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
 export const ANA_CHIBA = 12;
@@ -185,7 +187,17 @@ export const LEDGER_ITEMS = [
 export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, values: { est, branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
-// 千葉県立高校の一覧。値は DB から（schoolData.js）
+// 地図（cities.js）は、政令市の区（3桁目が1）を1つの市にまとめている。区のコードは、すぐ前の市のコードにする（12101 → 12100、14131 → 14130）。
+// 地図に無い島の市町村（47207 石垣市など）は、そのまま
+const MAP_CITIES = GEO_CITIES.map(([code]) => code).sort();
+const MAP_CITY_SET = new Set(MAP_CITIES);
+function mapCity(code) {
+  if (!code || MAP_CITY_SET.has(code) || code[2] !== "1") return code;
+  const before = MAP_CITIES.filter((other) => other < code && other.slice(0, 3) === code.slice(0, 3)).pop();
+  return before || code;
+}
+
+// 校則のある学校の一覧。値は DB から（schoolData.js）
 export const SCHOOLS = SCHOOL_DATA.map((row) => {
   const values = {};
   RULE_ITEMS.forEach((item) => {
@@ -197,21 +209,27 @@ export const SCHOOLS = SCHOOL_DATA.map((row) => {
   // 全国の台帳（設置者、本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
   const ledger = LEDGER_BY_CODE.get(row.code);
   LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
-  return { ...row, pref: ANA_CHIBA, values };
+  return { ...row, city: mapCity(row.cityCode), values };
 });
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
 
-// 北海道立高校の学校のデータ。校則はまだ無いので、学校のデータの項目だけ値を持つ（学校の画面は schoolPageById で作る）
-export const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
+// 校則がまだ無い学校。学校のデータの項目だけ値を持つ（学校の画面は schoolPageById で作る）。どの県も同じ形で、県は pref で見分ける
+export const DATA_ONLY_ROWS = DATA_ONLY.map((row) => {
   const values = {};
   DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
-  return { ...row, values };
+  return { ...row, city: mapCity(row.cityCode), values };
 });
 
-// 学校の画面。校則のある千葉県立高校はそのまま、ほかの学校は全国の台帳（と北海道の学校のデータ）から作る。
-// id は台帳と同じ「n + 学校コード」。北海道の「h + 学校コード」でも開ける
+// その種類のデータがある県の、学校の呼び方（千葉県立高校と北海道立高校（全日制））。県が多いときは数で書く
+export function coveredText(rows) {
+  const codes = [...new Set(rows.map((row) => row.pref))].sort((a, b) => a - b);
+  return codes.length > 3 ? `${codes.length}都道府県の公立高校` : codes.map((code) => `${PREFS.get(code).name}立高校`).join("と") + "（全日制）";
+}
+
+// 学校の画面。校則のある学校はそのまま、ほかの学校は全国の台帳（と、あれば学校のデータ）から作る。
+// id は台帳と同じ「n + 学校コード」。以前のリンクの「h + 学校コード」でも開ける
 const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
-const HOKKAIDO_BY_CODE = new Map(HOKKAIDO_ROWS.map((row) => [row.code, row]));
+const DATA_ONLY_BY_CODE = new Map(DATA_ONLY_ROWS.map((row) => [row.code, row]));
 const PLAIN_CACHE = new Map();
 export function schoolPageById(id) {
   if (!id) return null;
@@ -222,7 +240,7 @@ export function schoolPageById(id) {
   if (SCHOOL_BY_CODE.has(code)) return SCHOOL_BY_CODE.get(code);
   if (PLAIN_CACHE.has(code)) return PLAIN_CACHE.get(code);
   const ledger = LEDGER_BY_CODE.get(code);
-  const data = HOKKAIDO_BY_CODE.get(code);
+  const data = DATA_ONLY_BY_CODE.get(code);
   if (!ledger && !data) return null;
   const base = ledger || data;
   const page = {
@@ -238,6 +256,42 @@ export function schoolPageById(id) {
   };
   PLAIN_CACHE.set(code, page);
   return page;
+}
+
+// ---- 数える範囲。pref は都道府県コード、0 は全国 ------------------------------------
+
+export function prefName(pref) {
+  return pref ? GEO_PREFS[pref - 1][1] : "全国";
+}
+
+// 県内・道内・都内・府内
+export function areaName(pref) {
+  return prefName(pref).slice(-1) + "内";
+}
+
+export function schoolsIn(pref) {
+  return pref ? SCHOOLS.filter((row) => row.pref === pref) : SCHOOLS;
+}
+
+// その項目を数えるときの学校。学校のデータの項目は、データを集めていない県の学校を入れない
+export function schoolsFor(item, pref) {
+  return isRule(item) ? schoolsIn(pref) : schoolsIn(pref).filter(hasEdu);
+}
+
+// 学校のデータを、同じ県の中で比べるときの学校（校則がまだ無い学校も入れる）
+export function dataPeers(pref) {
+  return SCHOOLS.concat(DATA_ONLY_ROWS).filter((row) => row.pref === pref && hasEdu(row));
+}
+
+// 校則のある県のコード（小さい順）
+export const RULE_PREFS = [...new Set(SCHOOLS.map((row) => row.pref))].sort((a, b) => a - b);
+
+// 千葉県は公開文書と照らし合わせた値。ほかの県は、人が確認する前の下書き
+export const HAS_DRAFT = RULE_PREFS.some((pref) => pref !== ANA_CHIBA);
+
+// 呼び名：都道府県名や「◯◯市立」を除いた名前（北海道札幌西高校 → 札幌西高校）
+export function callName(row) {
+  return row.name.replace(/^(北海道|東京都|大阪府|京都府|.{2,3}県)立?/, "").replace(/^[^立]{1,6}?[市町村区]立/, "") || row.name;
 }
 
 export function isKnown(value) {
@@ -280,11 +334,16 @@ export function keywordHit(row, q) {
   return words.every((word) => text.includes(word));
 }
 
-export function matchingSchools(filters, q = "") {
-  const ids = Object.keys(filters);
-  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(row.values[id])))
-    .slice()
-    .sort((a, b) => a.no.localeCompare(b.no, "ja"));
+// 県 → 校則一覧の番号 → 学校コードの順
+export function bySchool(a, b) {
+  return a.pref - b.pref || a.no.localeCompare(b.no, "ja") || a.code.localeCompare(b.code);
+}
+
+export function matchingSchools(filters, q = "", pref = 0) {
+  const items = Object.keys(filters).map(itemById);
+  return schoolsIn(pref)
+    .filter((row) => keywordHit(row, q) && items.every((item) => (isRule(item) || hasEdu(row)) && filters[item.id].includes(row.values[item.id])))
+    .sort(bySchool);
 }
 
 export function findGroups(list = ITEMS) {
@@ -298,14 +357,15 @@ export function findGroups(list = ITEMS) {
   return groups;
 }
 
-export const CHECKED_ON = SCHOOLS.reduce((last, row) => (row.checkedOn > last ? row.checkedOn : last), "");
+// 千葉県の校則を最後に確認した日
+export const CHECKED_ON = schoolsIn(ANA_CHIBA).reduce((last, row) => (row.checkedOn > last ? row.checkedOn : last), "");
 
 export function pct(count, total) {
   return total ? Math.round((count / total) * 100) : 0;
 }
 
-export function countOf(itemId, value) {
-  return SCHOOLS.filter((row) => row.values[itemId] === value).length;
+export function countOf(item, value, pref = 0) {
+  return schoolsFor(item, pref).filter((row) => row.values[item.id] === value).length;
 }
 
 // 画面に出す学校名。「若松」だけだと地名に見えるので「高校」まで付ける

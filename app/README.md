@@ -16,23 +16,25 @@ Politica（ポリティカ）のアプリ本体を置く。いまは KOSOKU（[i
 
 ## つくり
 
-- 画面は静的サイト。**千葉県立高校の学校名と「学校のデータ」（所在地・学区・生徒数・入試・進路など）**を、Amplify Gen 3 のバックエンド（PostgreSQL ＋ Data API）から取る（[docs/システム構成.md](../docs/システム構成.md)）。取れないとき（10秒で打ち切り）は、エラーの画面を出す。`src/data/` の値では代用しない。起動・ビルド・デプロイは下の「ローカルで動かす」「デプロイ」のとおり
-- 画面の移動は `#/…` のアドレス（mock6 と同じ）。選んだ条件をアドレスのまま人に送れる。`vite.config.ts` の `base: './'` で、どの階層に置いても動く
+- 画面は静的サイト。**千葉県立・北海道立高校の学校名と「学校のデータ」（所在地・学区・生徒数・入試・進路など）と、千葉県立高校の校則**を、Amplify Gen 3 のバックエンド（PostgreSQL ＋ Data API）から取る（[docs/システム構成.md](../docs/システム構成.md)）。取れないとき（10秒で打ち切り）は、エラーの画面を出す。`src/data/` の値では代用しない。起動・ビルド・デプロイは下の「ローカルで動かす」「デプロイ」のとおり
+- 画面の移動は `#/…` のアドレス（mock6 と同じ）。選んだ条件をアドレスのまま人に送れる。探す・分布で選んだ都道府県は `p=12` のように入る（`#/dist/hair_dye/p=12`）。`p=` が無ければ全国
+- **数える範囲は都道府県ごと**。探す・分布は選んだ範囲（最初は全国）、並べる・学校の「県内」はその学校の県、チャットは質問に県名があればその県。範囲は `src/lib/model.js` の `schoolsIn(pref)`・`schoolsFor(item, pref)` で決める`vite.config.ts` の `base: './'` で、どの階層に置いても動く
 - 並べる学校と、自分がどの反応を押したかは localStorage、チャットの履歴と学校の画面への入り口は sessionStorage にだけ残す
 
 ## データ
 
-`src/data/` は mock6 の `geo.js`・`cities.js`・`schools.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_schools.py`・`build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
+`src/data/` は mock6 の `geo.js`・`cities.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
 
-千葉県立高校の一覧と校則は DB から取るので、`src/data/schools.js` は画面から使っていない（`import-mock` の写しとして残っている）。
+北海道の学校のデータは DB から取るので、`national.js` には写さない（全国の台帳だけ）。千葉県立高校の一覧と校則も DB から取るので、mock6 の `schools.js` も写さない。
 
 ### DB（学校マスター `schools` と、つなぐテーブル）
 
-学校マスター `schools` の `id` を軸に、一覧と詳細をつなぐ。
+学校マスター `schools` の `id` を軸に、一覧と詳細をつなぐ。**県は `prefecture_code` をキーに見分け**、どの県も同じテーブルに入れる（県ごとのテーブルやファイルは作らない）。
 
 ```mermaid
 erDiagram
   prefectures ||--o{ cities : prefecture_code
+  prefectures ||--o{ schools : prefecture_code
   cities ||--o{ schools : city_code
   schools ||--|| school_stats : school_id
   schools ||--|{ school_courses : school_id
@@ -42,13 +44,15 @@ erDiagram
 
 | テーブル | 1行 | 主キー | 中身 |
 |---|---|---|---|
-| `prefectures`・`cities` | 1都道府県・1市区町村（1・45行） | 公的なコード | 名前 |
-| `schools` | 1校（121行） | `id`（自動採番） | 学校マスター。学校コード（重複不可）・学校名・所在地・学区 |
-| `school_stats` | 1校（121行） | `school_id` | 学校全体の値（教員・進路・部活動など。生徒数・入試は定時制も含む） |
-| `school_courses` | 1校×1課程（136行） | `id` | 課程と、県の校則一覧の番号。`is_main` は画面に校則を出す課程、`is_offered` は県の学校データにある課程（佐倉南の全日制だけ `false`） |
-| `school_course_stats` | 1課程（118行） | `course_id` | 全日制だけの生徒数・入試。画面にはこちらを出す |
-| `school_rules` | 1課程（136行） | `course_id` | 校則の値・根拠の場所・文書の情報 |
-| `rule_reaction_counts` | 1つの決まり＝項目 × 値（48行） | `value_id` | 反応の件数（初期値は見本の数） |
+| `prefectures` | 1都道府県（2行） | `prefecture_code` | 名前と、県ごとに違うこと（`stats_scope` 生徒数・入試が全日制だけの値か学校全体の値か、`stats_source` 出典の文言。学校のデータを集めていない県は、どちらも `null`） |
+| `cities` | 1市区町村（176行） | `city_code` | 名前・都道府県コード |
+| `schools` | 1校（326行。千葉121・北海道205） | `id`（自動採番） | 学校マスター。都道府県コード・学校コード（重複不可）・学校名・所在地・学区。略称は千葉県だけ |
+| `school_stats` | 1校（326行） | `school_id` | 学校全体の値（教員・進路・部活動など。生徒数・入試は定時制も含む） |
+| `school_courses` | 1校×1課程（373行） | `id` | 課程（分からなければ `null`）と、県の校則一覧の番号（無い県は `null`）。`is_main` は学校を代表する課程（校則があれば、画面にはこの課程の校則を出す）、`is_offered` は県の学校データにある課程（佐倉南の全日制だけ `false`） |
+| `school_course_stats` | 1課程（118行） | `course_id` | 全日制だけの生徒数・入試。`stats_scope` が「全日制」の県（千葉）は、画面にこちらを出す |
+| `school_rules` | 1課程（136行。千葉だけ） | `course_id` | 校則の値・根拠の場所・文書の情報。一覧ページの URL と確認日は、作業表で空欄なら `null` |
+| `rule_reaction_counts` | 1つの決まり＝項目 × 値（48行） | `value_id` | 反応できる決まりの一覧と、見本の数 |
+| `rule_reactions` | 1つのブラウザ × 1つの決まり | `value_id`・`voter_hash` | 押された反応。API からは読めない |
 
 元の CSV は [`CHIBA-HS-EDU-2026.csv`](../analysis/dataset/chiba-hs-edu/README.md)、[`chiba-high-schools-data`](../analysis/dataset/chiba-high-schools-data/README.md) の 06・12、[`kousoku_items.csv`](../analysis/dataset/chiba-kousoku-data/README.md)。はじめは CSV と同じ形の3つのテーブルに入れ、`*_normalize_schools.sql` で今の形に移した（全セルの一致を確かめてから、元のテーブルを消す）。空欄は `null`。学校のテーブルは、だれでも読めて、API からは書き込めない。
 
@@ -56,27 +60,47 @@ erDiagram
 
 **取り方**：学校が増えても最初の読み込みが重くならないように、一覧（全校分が要る値だけ。校則18項目の値を含む。起動時に1回）と詳細（根拠の場所・文書のリンクなど。学校の画面・並べるの行・チャットで要るときに、その学校だけ）に分ける。
 
-**学校を足すとき**：`cities`・`schools`・`school_stats`・`school_courses`（`is_main` を1つ `true`）・`school_rules` に行を足せば、画面のコードを変えずに出る。`school_rules` がまだ無い学校は画面に出さず、Console に警告を出す。千葉県以外の学校を足すには、画面側の対応（県の区分・文言・地図）が別に要る。
+**学校を足すとき**：`cities`・`schools`・`school_stats`・`school_courses`（`is_main` を1つ `true`）・`school_rules` に行を足せば、画面のコードを変えずに出る。`school_rules` がまだ無い学校は、分析と学校の画面にだけ「学校のデータ」を出す（全日制のある学校だけ）。
+
+**県を足すとき（学校のデータ）**：CSV を `CHIBA-HS-EDU` と同じ形で作り、`scripts/build_prefecture_migration.py` の `PREFECTURES` に1行足して、新しいマイグレーションを作る。分析の地図・学校数・文言は、画面のコードを変えずに変わる。
+
+```
+aws amplifygen3 local migration create --description "insert <県> hs edu"
+python -I -X utf8 scripts/build_prefecture_migration.py <都道府県コード> migrations/<できたファイル>.sql
+```
+
+**全国の校則を足すとき**：作業表（`analysis/dataset/processed/kousoku_national/worksheet_*.csv`）の `coverage_status` が入っている行から SQL を作る。**データの凍結（12/26 18:00）のあとに1回だけ**マイグレーションにする。適用した SQL は直せないので、それより前に作ったものは `migrations/` に置かない。
+
+```
+aws amplifygen3 local migration create --description "insert national kousoku"
+python -I -X utf8 scripts/build_national_rules_migration.py migrations/<できたファイル>.sql
+```
+
+- 定義に無い値や、無い番号の文書を指す根拠があると、一覧を出して止まる。作業表を直して作り直すか、`--skip-invalid` を付けて、その学校だけを除いて作る
+- 載せない県は、スクリプトの `EXCLUDE_PREFECTURES` に都道府県コードを入れる
+- 空欄は推測で埋めず `null` にする。`worker`・`reviewer`・`note` は入れない
+- 残っていることは [残課題](design-drafts/分析画面のDB接続_残課題.md) の 1
 
 | 関数（`src/api/schoolsController.js`） | 返すもの |
 |---|---|
-| `listSchools()` | 全校の `{ id, code, fullName, short, edu }`。`id` は学校マスターの id。`edu` は `src/lib/edu.js` の項目 id ごとの値。画面はこれを使う |
+| `listSchools({ prefectureCode })` | 全校の `{ id, code, fullName, short, pref, rules, edu }`。`prefectureCode`（`"01"` など）を渡すと、その県だけ。`id` は学校マスターの id。`pref` は県、`rules` は校則の値（無ければ `undefined`）。`edu` は `src/lib/edu.js` の項目 id ごとの値。画面はこれを使う |
 | `listSchoolNames()` | 全校の `{ id, code, fullName, short }`（学校コード順） |
 | `getSchoolName(code)` | 1校の `{ id, code, fullName, short }`。無ければ `null` |
 | `getSchoolDetail(schoolId)` | 1校の `school_rules` の1行（画面に出す課程）。無ければ `null`。`src/lib/schoolDetail.js` が画面の形にする |
 
-#### 決まりへの反応（`rule_reaction_counts`）
+#### 決まりへの反応（`rule_reactions`・`rule_reaction_counts`）
 
-「このままでいい」「見直したい」の件数だけを持つ。学校・押した人・日時は記録しない。画面は `src/api/reactionsController.js` から下の関数を呼び、件数の増減は DB だけで行う。localStorage（`kosoku-reactions-db`）に残すのは、自分がどれを押したかだけ。件数を取れないときは、反応の部分だけをエラーにし、見本の数では補わない。
+「このままでいい」「見直したい」を、1つのブラウザ × 1つの決まりに1行で持つ。学校・名前・日時は記録しない。ブラウザは、ブラウザが作るランダムな番号で見分ける。番号は DB に残さず、決まりごとに違うハッシュにするので、DB の中で同じブラウザの反応どうしは結び付けられない。画面は `src/api/reactionsController.js` から下の関数を呼び、件数は DB が数える。localStorage（`kosoku-my-reactions`）に残すのは、自分がどれを押したかと、その番号だけ。件数を取れないときは、反応の部分だけをエラーにし、見本の数では補わない。
 
 | 関数（`POST <バックエンドの URL>/rest/rpc/<名前>`） | 送るもの | 返すもの |
 |---|---|---|
-| `get_rule_reactions` | `p_item_id`（省くと全部） | 決まりごとの件数 `keep_count`・`revisit_count`・`total` と、割合 `keep_pct`・`revisit_pct`（整数。0件なら `null`） |
-| `react_to_rule` | `p_value_id`、`p_from`（今までの反応）、`p_to`（新しい反応）。反応は `keep`・`revisit`・`null`（なし） | その決まりの、最新の件数と割合 |
+| `get_rule_reactions` | `p_item_id`（省くと全部） | 決まりごとの件数（見本の数 ＋ 押された反応）`keep_count`・`revisit_count`・`total` と、割合 `keep_pct`・`revisit_pct`（整数。0件なら `null`） |
+| `set_rule_reaction` | `p_voter`（ブラウザの番号。UUID）、`p_value_id`、`p_reaction`（`keep`・`revisit`・`null`＝取り消し） | その決まりの、最新の件数と割合 |
 
-- 件数を変えられるのは `react_to_rule` だけ（1回に1件まで）。テーブルへの直接の書き込みはできない
-- **初期値は見本の数**で、どの環境にも同じ値が入る。本当の反応を集める前に、初期値を引く SQL を足す
-- 同じ人が何度押したかは区別できない（水増しや、取り消しを使った件数減らしを防げない）。公開の前に、数の見せ方を決める
+- 反応を変えられるのは `set_rule_reaction` だけ。テーブルへの直接の書き込みはできない
+- 同じ内容を何度送っても1件。応答が届かずに押し直しても、二重に数えない。ほかのブラウザの反応は、番号を知らないと変えられない
+- **件数には見本の数を足している**（`rule_reaction_counts` の2列。どの環境にも同じ値が入る）。本当の反応を集める前に、この2列を 0 にする SQL を足す
+- 番号を作り直して大量に送る水増しは防げない。防ぐには、接続元ごとの回数制限が要る（独自の Web ACL。Amplify の有料プランが必要）
 
 CSV を作り直したときは、適用済みの SQL は直さず、`aws amplifygen3 local migration create --description "..."` で新しいファイルを足して差分を書く。`scripts/build_*_migration.py` は、正規化する前のテーブルに入れる SQL を作るものなので、そのままでは使えない。
 
@@ -101,7 +125,7 @@ CSV を作り直したときは、適用済みの SQL は直さず、`aws amplif
 | DB・API | Amplify Gen 3 のバックエンド（PostgreSQL、Data API）。SDK は `@aws-amplifygen3/backend-client-js` |
 | ホスティング | AWS Amplify Gen 3（東京リージョン、Amplify のアプリ名 `cocatrix`。チーム名から） |
 
-画面は静的サイトとして公開する。千葉県立高校の学校名と「学校のデータ」は DB から、校則・北海道・全国・地図のデータは事前に作った `src/data/` から読む。
+画面は静的サイトとして公開する。千葉県と北海道の学校・「学校のデータ」・校則は DB から、全国の台帳と地図は事前に作った `src/data/` から読む。
 
 ## 環境構築（最初に1回）
 

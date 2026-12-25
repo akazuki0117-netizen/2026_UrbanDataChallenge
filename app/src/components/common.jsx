@@ -1,16 +1,10 @@
 /* どの画面でも使う小さな部品 */
 import { Fragment } from "react";
 import { useStore } from "../store.jsx";
-import { VALUE_TONES } from "../lib/model.js";
+import { RULE_PREFS, VALUE_TONES, prefName, schoolsFor, schoolsIn } from "../lib/model.js";
 import { eduMarks, eduText } from "../lib/edu.js";
 
-export function Icon({ d, className }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className}>
-      <path d={d} />
-    </svg>
-  );
-}
+export { Icon } from "./Icon.jsx";
 
 export function PageHead({ eyebrow, title, lead }) {
   return (
@@ -47,6 +41,19 @@ export function ToneChip({ value }) {
 
 export function ValChip({ value }) {
   return <span className="val">{value}</span>;
+}
+
+// 数える範囲を選ぶ欄（トップ・分布）。校則のある県だけを、校数を添えて出す。item を渡すと、その項目を数える学校の数にする
+export function PrefSelect({ value, onChange, item }) {
+  const count = (pref) => (item ? schoolsFor(item, pref) : schoolsIn(pref)).length;
+  return (
+    <label className="map-pref">
+      <span>都道府県</span>
+      <select className="input select" id="pref" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+        {[0, ...RULE_PREFS].map((pref) => <option key={pref} value={pref}>{prefName(pref)}　{count(pref).toLocaleString("ja-JP")}校</option>)}
+      </select>
+    </label>
+  );
 }
 
 // 一覧や地図の上の短い表示：値と時点

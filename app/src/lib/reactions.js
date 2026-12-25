@@ -1,5 +1,5 @@
 /* 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
- * 件数と割合は DB の値だけを使い、ここでは増減しない。ブラウザに残すのは、自分がどれを押したかだけ */
+ * 件数と割合は DB の値だけを使い、ここでは増減しない。ブラウザに残すのは、自分がどれを押したかと、ランダムな番号だけ */
 import { ITEMS, RULE_ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
 
 const VALUE_CODES = {
@@ -20,8 +20,8 @@ const VALUE_CODES = {
   確かめられない: "unknown"
 };
 
-// 以前の "kosoku-reactions" は DB に数えていない記録なので、読まない
-export const REACTION_KEY = "kosoku-reactions-db";
+// 前の形の記録（"kosoku-reactions"・"kosoku-reactions-db"）は、今の DB の反応と結び付かないので読まない
+export const REACTION_KEY = "kosoku-my-reactions";
 export const REACTION_KINDS = [
   { id: "keep", label: "このままでいい" },
   { id: "revisit", label: "見直したい" }
@@ -36,27 +36,59 @@ export function reactable(value) {
   return value !== "書いていない" && isKnown(value);
 }
 
+// このブラウザの記録：voter は押し直しを二重に数えないためのランダムな番号、kinds は決まりごとに自分が押した反応。
+// 番号だけが変わると押した分を取り消せなくなるので、いつも一緒に残す
 let unsaved = null; // localStorage に保存できないときだけ、この画面の間の記録を持つ
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-export function loadReactions() {
+function loadMine() {
   if (unsaved) return unsaved;
   try {
-    const raw = JSON.parse(localStorage.getItem(REACTION_KEY) || "{}");
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-    const kinds = REACTION_KINDS.map((kind) => kind.id);
-    return Object.fromEntries(Object.entries(raw).filter(([, kind]) => kinds.includes(kind)));
+    const { voter, kinds } = JSON.parse(localStorage.getItem(REACTION_KEY)) || {};
+    if (!UUID.test(voter) || !kinds || typeof kinds !== "object") return null;
+    const known = REACTION_KINDS.map((kind) => kind.id);
+    return { voter, kinds: Object.fromEntries(Object.entries(kinds).filter(([, kind]) => known.includes(kind))) };
   } catch (error) {
-    return {};
+    return null;
   }
 }
 
-export function saveReactions(mine) {
+function saveMine(mine) {
   try {
     localStorage.setItem(REACTION_KEY, JSON.stringify(mine));
     unsaved = null;
   } catch (error) {
     unsaved = mine;
   }
+}
+
+// crypto.randomUUID は https か localhost でしか使えないので、getRandomValues から作る（UUID v4）
+function newVoter() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+export function loadReactions() {
+  return loadMine()?.kinds || {};
+}
+
+// 番号は、はじめて押すときに作る。応答を受け取れなくても同じ番号で送り直せるように、送る前に残す
+export function loadVoter() {
+  const mine = loadMine() || { voter: newVoter(), kinds: {} };
+  saveMine(mine);
+  return mine.voter;
+}
+
+// 保存できた反応を記録し、新しい記録を返す。kind が null なら消す
+export function recordReaction(voter, id, kind) {
+  const next = { ...loadReactions() };
+  if (kind) next[id] = kind;
+  else delete next[id];
+  saveMine({ voter, kinds: next });
+  return next;
 }
 
 // DB の1行 → 画面の件数。形がおかしければ throw（見本の数では補わない）

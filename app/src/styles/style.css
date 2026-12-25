@@ -180,6 +180,7 @@ a { color: var(--main); }
 }
 .nav-tray svg { color: var(--main); }
 .nav-tray:hover { border-color: var(--main); }
+.nav .nav-tray:disabled { border-color: var(--line); color: var(--sub); cursor: default; }
 .nav .nav-tray[aria-current="page"] { border-color: var(--main); background: var(--main-soft); color: var(--main); }
 #compare-count {
   display: inline-block;
@@ -222,6 +223,29 @@ main:focus { outline: none; }
 }
 @media (max-width: 720px) {
   main { padding-left: 16px; }
+}
+/* 学校のデータを待っている間（Loading.jsx） */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 60vh;
+  color: var(--sub);
+}
+.loading p { margin: 0; }
+.spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--line);
+  border-top-color: var(--main);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
 }
 .nav-caret {
   display: inline-block;
@@ -453,6 +477,8 @@ h3 { font-size: 17px; margin: 0; }
 }
 .find-setup { display: grid; gap: 10px; }
 .find-setup .find-bar { margin: 0; }
+/* 都道府県のラベルは、「学校名」「項目」（.field-label）と同じく欄の上に置く */
+.find-setup .map-pref { display: grid; justify-items: start; gap: 4px; font-weight: 800; letter-spacing: 0.06em; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .choices.values { padding-top: 2px; }
 .find-item { display: grid; gap: 0; padding-top: 10px; border-top: 1px dashed var(--line); }
@@ -1279,7 +1305,7 @@ h3 { font-size: 17px; margin: 0; }
 .ana-of { margin: 0 0 2px; color: var(--sub); font-size: 12px; line-height: 1.4; }
 .ana-bar { display: flex; height: 30px; gap: 2px; border-radius: 6px; overflow: hidden; }
 .ana-seg { min-width: 0; padding: 0 6px; border: 0; background: var(--tone); color: var(--on-main); font-size: 12px; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; transition: opacity 0.15s, filter 0.15s; }
-.ana-seg.seg-none, .ana-seg.seg-unknown { color: var(--ink); }
+.ana-seg.seg-none, .ana-seg.seg-unknown, .dist-seg.seg-none, .dist-seg.seg-unknown { color: var(--ink); }
 .ana-seg span { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
 .ana-seg:hover { filter: brightness(1.12); }
 .ana-seg.is-dim { opacity: 0.3; }

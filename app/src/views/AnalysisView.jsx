@@ -4,14 +4,14 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
-import { LEDGER_ROWS, RULE_ITEMS, findGroups, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
+import { LEDGER_ROWS, RULE_ITEMS, SCHOOLS, coveredText, findGroups, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
   ANA_CHIBA, ANA_FAMILIES, ANA_GROUP_ICONS, ANA_JAPAN_BOX, ANA_SCHOOL_SHAPE, GEO_PREFS,
   anaArea, anaByCity, anaCity, anaCityArea, anaFamily, anaFit, anaItemById, anaLedgerRows, anaLevels, anaMapRows,
   anaMatch, anaOwnSchool, anaPath, anaPinName, anaPrefAreas, anaPrefCities, anaPrefName, anaRowById, anaRows,
   anaShownCities, anaShownItems, anaTargetBox, anaTip, anaTone, anaValues, parseAnalysisPath, placeAnaMarks
 } from "../lib/analysis.js";
-import { trailAnalysis } from "../lib/route.js";
+import { distPath, trailAnalysis } from "../lib/route.js";
 import { CompareButton, Crumbs, EduShort, Icon, PageHead, ToneChip, ValChip, jumpTo } from "../components/common.jsx";
 
 const n = (count) => count.toLocaleString("ja-JP");
@@ -228,7 +228,7 @@ function Scope({ state, rows, parent }) {
     const ledger = LEDGER_BY_CODE.get(picked.code);
     body = (
       <>
-        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.est}・${ledger.values.branch}` : ""}<br />校則は、千葉県立高校だけです</p>
+        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.est}・${ledger.values.branch}` : ""}<br />校則は、{coveredText(SCHOOLS)}だけです</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool("n" + picked.code)}>学校を開く</button>
         </div>
@@ -335,8 +335,8 @@ function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }) {
         <h3>
           {item.ledger
             ? item.label
-            // 分布の画面は千葉県立高校の項目だけ（全国の台帳には無い）
-            : <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}<span aria-hidden="true"> ›</span></button>}
+            // 分布の画面は、校則のある学校の項目だけ（全国の台帳には無い）
+            : <button type="button" className="t-link" onClick={() => go(distPath(item.id, { pref: state.pref }))}>{item.label}<span aria-hidden="true"> ›</span></button>}
         </h3>
         {mark}
       </div>
@@ -398,7 +398,7 @@ export default function AnalysisView({ state }) {
   const groups = findGroups(anaShownItems(state)).filter((group) => !state.group || group.name === state.group);
   const levels = anaLevels(state);
   const picked = anaRowById(state.schoolId);
-  // 学校の段：この種類の値を持つ行（台帳の行から、千葉県立・北海道立の行を学校コードでたどる）
+  // 学校の段：この種類の値を持つ行（台帳の行から、学校のデータの行を学校コードでたどる）
   const mineRow = picked ? family.rows.find((row) => row.code === picked.code) || null : null;
   const pins = state.city ? anaMapRows(family, state.pref).rows.filter((row) => row.city === state.city).length : 0;
 

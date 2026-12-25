@@ -1,12 +1,13 @@
 /* 項目：校則と学校のデータの項目を、ジャンルごとに並べる。ことばで絞れる */
 import { Fragment, useState } from "react";
 import { useStore } from "../store.jsx";
-import { DATA_ITEMS } from "../lib/edu.js";
-import { ITEMS, RULE_ITEMS, findGroups, isKnown, isRule } from "../lib/model.js";
+import { DATA_ITEMS, hasEdu } from "../lib/edu.js";
+import { ITEMS, RULE_ITEMS, SCHOOLS, findGroups, isKnown, isRule, prefName } from "../lib/model.js";
 import { trailItems } from "../lib/route.js";
 import { Crumbs, PageHead } from "../components/common.jsx";
 
 const GROUPS = findGroups();
+const EDU_PREFS = [...new Set(SCHOOLS.filter(hasEdu).map((row) => prefName(row.pref)))].join("・");
 const TEXTS = new Map(ITEMS.map((item) => [item.id, [item.group, item.label, item.hint].concat(item.values).join(" ").toLowerCase()]));
 
 export default function ItemsView({ state }) {
@@ -33,7 +34,7 @@ export default function ItemsView({ state }) {
           <Fragment key={group.name}>
             {index === 0 ? <p className="fam-h">校則<span>{RULE_ITEMS.length}項目</span></p> : null}
             {index > 0 && !isRule(group.items[0]) && isRule(GROUPS[index - 1].items[0])
-              ? <p className="fam-h">学校のデータ<span>{DATA_ITEMS.length}項目・千葉県教育委員会の公表値</span></p>
+              ? <p className="fam-h">学校のデータ<span>{DATA_ITEMS.length}項目・{EDU_PREFS}の教育委員会の公表値</span></p>
               : null}
             <section className={`item-group${group.name === current ? " is-current" : ""}`} data-group={group.name} hidden={!inGroup}>
               <h2>{group.name} <span className="h-count">{group.items.length}</span></h2>

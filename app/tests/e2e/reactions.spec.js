@@ -1,4 +1,5 @@
-/* 決まりへの反応の API（テーブル rule_reaction_counts と関数2つ）。増やした件数は、必ず元に戻す */
+/* 決まりへの反応の API（テーブル rule_reactions・rule_reaction_counts と関数2つ）。増やした件数は、必ず元に戻す */
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { RULE_ITEMS } from "../../src/lib/model.js";
 import { reactable, valueId } from "../../src/lib/reactions.js";
@@ -12,8 +13,8 @@ const get = async (request, item) => {
   return response.json();
 };
 const one = async (request, id) => (await get(request, id.split(".")[0])).find((row) => row.value_id === id);
-const react = async (request, id, from, to) => {
-  const response = await rpc(request, "react_to_rule", { p_value_id: id, p_from: from, p_to: to });
+const react = async (request, voter, id, reaction) => {
+  const response = await rpc(request, "set_rule_reaction", { p_voter: voter, p_value_id: id, p_reaction: reaction });
   expect(response.status()).toBe(200);
   const rows = await response.json();
   expect(rows).toHaveLength(1);
@@ -43,46 +44,78 @@ test("R03 項目を指定すると、その項目の決まりだけを返す", a
 
 test("R04 押す → 選び直す → 取り消すで、1件ずつ動き、元に戻る", async ({ request }) => {
   const id = "uniform_choice.not_choosable";
+  const me = randomUUID();
   const [keep, revisit] = counts(await one(request, id));
-  expect(counts(await react(request, id, null, "keep"))).toEqual([keep + 1, revisit]);
-  expect(counts(await react(request, id, "keep", "revisit"))).toEqual([keep, revisit + 1]);
-  expect(counts(await react(request, id, "revisit", null))).toEqual([keep, revisit]);
+  expect(counts(await react(request, me, id, "keep"))).toEqual([keep + 1, revisit]);
+  expect(counts(await react(request, me, id, "revisit"))).toEqual([keep, revisit + 1]);
+  expect(counts(await react(request, me, id, null))).toEqual([keep, revisit]);
   expect(counts(await one(request, id))).toEqual([keep, revisit]);
 });
 
-test("R05 30件を同時に送っても、数えもれない", async ({ request }) => {
+test("R05 30のブラウザから同時に送っても、数えもれない", async ({ request }) => {
   const id = "motorbike.notify";
   const [keep, revisit] = counts(await one(request, id));
-  await Promise.all(Array.from({ length: 30 }, () => react(request, id, null, "revisit")));
+  const voters = Array.from({ length: 30 }, () => randomUUID());
+  await Promise.all(voters.map((voter) => react(request, voter, id, "revisit")));
   expect(counts(await one(request, id))).toEqual([keep, revisit + 30]);
-  await Promise.all(Array.from({ length: 30 }, () => react(request, id, "revisit", null)));
+  await Promise.all(voters.map((voter) => react(request, voter, id, null)));
   expect(counts(await one(request, id))).toEqual([keep, revisit]);
 });
 
 test("R06 不正な入力はエラーになり、件数が変わらない", async ({ request }) => {
   const id = "makeup.ban";
   const before = await one(request, id);
-  for (const [value, from, to] of [
-    ["makeup.unwritten", null, "keep"], ["no.such", null, "keep"], [null, null, "keep"], [id, null, "like"], [id, "like", "keep"],
-    [id, "like", null], [id, "keep", "keep"], [id, null, null]
+  const me = randomUUID();
+  for (const [voter, value, reaction] of [
+    [me, "makeup.unwritten", "keep"], [me, "no.such", "keep"], [me, null, "keep"], [me, id, "like"], [me, id, ""], [null, id, "keep"], ["me", id, "keep"]
   ]) {
-    const response = await rpc(request, "react_to_rule", { p_value_id: value, p_from: from, p_to: to });
-    expect(response.status(), JSON.stringify([value, from, to])).toBe(400);
+    const response = await rpc(request, "set_rule_reaction", { p_voter: voter, p_value_id: value, p_reaction: reaction });
+    expect(response.status(), JSON.stringify([voter, value, reaction])).toBe(400);
   }
   expect(await one(request, id)).toEqual(before);
 });
 
-test("R07 テーブルには直接書き込めない", async ({ request }) => {
-  const url = `${local.endpoint}/rest/rule_reaction_counts`;
+test("R07 テーブルには直接書き込めず、だれの反応かの記録は読むこともできない", async ({ request }) => {
   const where = "?value_id=eq.NOT_A_VALUE"; // 権限が誤って付いていても、データを変えない条件
-  expect((await request.post(url, { headers, data: { value_id: "NOT_A_VALUE" } })).status()).toBe(401);
-  expect((await request.patch(url + where, { headers, data: { keep_count: 1 } })).status()).toBe(401);
-  expect((await request.delete(url + where, { headers })).status()).toBe(401);
+  for (const [table, change] of [["rule_reaction_counts", { keep_count: 1 }], ["rule_reactions", { reaction: "keep" }]]) {
+    const url = `${local.endpoint}/rest/${table}`;
+    expect((await request.post(url, { headers, data: { value_id: "NOT_A_VALUE" } })).status(), table).toBe(401);
+    expect((await request.patch(url + where, { headers, data: change })).status(), table).toBe(401);
+    expect((await request.delete(url + where, { headers })).status(), table).toBe(401);
+  }
+  expect((await request.get(`${local.endpoint}/rest/rule_reactions?limit=1`, { headers })).status()).toBe(401);
+});
+
+test("R17 同じブラウザから何度送っても1件。同時に送っても1件", async ({ request }) => {
+  const id = "cold_wear.yes";
+  const me = randomUUID();
+  const [keep, revisit] = counts(await one(request, id));
+  try {
+    await Promise.all(Array.from({ length: 20 }, () => react(request, me, id, "keep")));
+    expect(counts(await react(request, me, id, "keep"))).toEqual([keep + 1, revisit]);
+  } finally { await react(request, me, id, null); }
+  expect(counts(await react(request, me, id, null)), "取り消しを2回送っても、減りすぎない").toEqual([keep, revisit]);
+});
+
+test("R18 ほかのブラウザの反応は、取り消せない。前の関数は使えない", async ({ request }) => {
+  const id = "cold_wear.no";
+  const [me, other] = [randomUUID(), randomUUID()];
+  const [keep, revisit] = counts(await one(request, id));
+  try {
+    await react(request, me, id, "keep");
+    expect(counts(await react(request, other, id, null))).toEqual([keep + 1, revisit]);
+    expect((await rpc(request, "react_to_rule", { p_value_id: id, p_from: "keep", p_to: null })).status()).toBe(404);
+    expect(counts(await one(request, id))).toEqual([keep + 1, revisit]);
+  } finally { await react(request, me, id, null); }
+  expect(counts(await one(request, id))).toEqual([keep, revisit]);
 });
 
 /* ここから画面。決まりはテストごとに分け、同時に動いても数が混ざらないようにする */
 const LIST = "**/rest/rpc/get_rule_reactions*";
-const SAVE = "**/rest/rpc/react_to_rule*";
+const SAVE = "**/rest/rpc/set_rule_reaction*";
+const KEY = "kosoku-my-reactions";
+const VOTER = "00000000-0000-4000-8000-000000000001"; // 押した記録を前もって置くときの番号（DB には送らない）
+const mine = (kinds) => JSON.stringify({ voter: VOTER, kinds });
 const fail = (status, body) => (route) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
 const block = (page, label) => page.locator(".react-card .react").filter({ has: page.locator(".react-q", { hasText: new RegExp(`${label}$`) }) });
 const button = (scope, name) => scope.getByRole("button", { name });
@@ -91,8 +124,8 @@ const REVISIT = "見直したい";
 const shown = (row) => `${KEEP} ${row.keep_pct}%${REVISIT} ${row.revisit_pct}%${row.total}人`;
 // 途中で失敗しても、ON のまま残った分を取り消す
 const undo = async (page, request, id) => {
-  const mine = await page.evaluate((key) => JSON.parse(localStorage.getItem("kosoku-reactions-db") || "{}")[key], id);
-  if (mine) await react(request, id, mine, null);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+  if (saved) await react(request, saved.voter, id, null);
 };
 
 test("R08 画面で OFF→ON、選び直し、ON→OFF が、DB の件数と一致する", async ({ page, request }) => {
@@ -165,7 +198,7 @@ test("R11 保存に失敗したら、ボタンも件数も変わらない", asyn
   await expect(rule.getByRole("alert")).toHaveText("反応を保存できませんでした");
   await expect(button(rule, KEEP)).toHaveAttribute("aria-pressed", "false");
   await expect(rule.locator(".react-result")).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("kosoku-reactions-db"))).toBeNull();
+  expect((await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY)).kinds).toEqual({});
   expect(await one(request, id)).toEqual(start);
 });
 
@@ -179,10 +212,10 @@ const BROKEN = {
 for (const [name, handler] of Object.entries(BROKEN)) {
   test(`R12 件数を取れない（${name}）：人数と割合を出さず、学校と校則は見せる`, async ({ page }) => {
     await page.route(LIST, handler);
-    await page.addInitScript(() => {
+    await page.addInitScript(([key, saved]) => {
       localStorage.setItem("kosoku-compare", '["001","002"]');
-      localStorage.setItem("kosoku-reactions-db", '{"hair_dye.ban":"keep"}'); // 押した記録があっても、割合を出さない
-    });
+      localStorage.setItem(key, saved); // 押した記録があっても、割合を出さない
+    }, [KEY, mine({ "hair_dye.ban": "keep" })]);
     for (const [path, normal] of [["dist/hair_dye", ".react-card .react"], ["school/001", ".rule-table"], ["compare", ".agg-card"]]) {
       await page.goto("about:blank");
       await open(page, path);
@@ -203,10 +236,10 @@ test("R13 画面の数は API の値：応答を書き換えると、表示も�
     const response = await route.fetch();
     await route.fulfill({ response, json: (await response.json()).map((row) => ({ ...row, keep_count: 900, revisit_count: 100, total: 1000, keep_pct: 90, revisit_pct: 10 })) });
   });
-  await page.addInitScript(() => {
+  await page.addInitScript(([key, saved]) => {
     localStorage.setItem("kosoku-compare", '["001","002"]');
-    localStorage.setItem("kosoku-reactions-db", '{"makeup.ban":"keep"}');
-  });
+    localStorage.setItem(key, saved);
+  }, [KEY, mine({ "makeup.ban": "keep" })]);
   await open(page, "dist/makeup");
   await expect(block(page, "禁止").locator(".react-legend")).toHaveText(`${KEEP} 90%${REVISIT} 10%1000人`);
   await page.goto("about:blank");
@@ -219,7 +252,7 @@ test("R13 画面の数は API の値：応答を書き換えると、表示も�
 test("R14 以前の localStorage の記録は使わず、OFF から始まる", async ({ page, request }) => {
   const id = "motorbike.ban";
   const start = await one(request, id);
-  await page.addInitScript(() => localStorage.setItem("kosoku-reactions", '{"motorbike.ban":"keep"}'));
+  await page.addInitScript(() => ["kosoku-reactions", "kosoku-reactions-db"].forEach((key) => localStorage.setItem(key, '{"motorbike.ban":"keep"}')));
   await open(page, "dist/motorbike");
   const rule = block(page, "禁止");
   await expect(button(rule, KEEP)).toBeEnabled();
@@ -265,7 +298,7 @@ test("R16 画面を開くたびに、最新の件数を取り直す", async ({ p
     const response = await route.fetch();
     await route.fulfill({ response, json: (await response.json()).map((row) => ({ ...row, keep_count: total, revisit_count: 0, total, keep_pct: 100, revisit_pct: 0 })) });
   });
-  await page.addInitScript(() => localStorage.setItem("kosoku-reactions-db", '{"makeup.ban":"keep"}'));
+  await page.addInitScript(([key, saved]) => localStorage.setItem(key, saved), [KEY, mine({ "makeup.ban": "keep" })]);
   await open(page, "dist/makeup");
   const count = block(page, "禁止").locator(".react-n");
   await expect(count).toHaveText("100人");
@@ -274,4 +307,52 @@ test("R16 画面を開くたびに、最新の件数を取り直す", async ({ p
   await expect(page.locator(".find-total")).toBeVisible();
   await page.evaluate(() => { location.hash = "#/dist/makeup"; });
   await expect(count).toHaveText("200人");
+});
+
+test("R19 保存できたのに応答が届かず、押し直しても、1件しか数えない", async ({ page, request }) => {
+  const id = "part_time_job.permit";
+  const start = await one(request, id);
+  await page.route(SAVE, async (route) => { await route.fetch(); await route.abort(); }); // DB には届き、応答だけが届かない
+  await open(page, "dist/part_time_job");
+  const rule = block(page, "許可制");
+  try {
+    await button(rule, KEEP).click();
+    await expect(rule.getByRole("alert")).toHaveText("反応を保存できませんでした");
+    expect((await one(request, id)).keep_count).toBe(start.keep_count + 1);
+    await page.unroute(SAVE);
+    await button(rule, KEEP).click();
+    await expect(button(rule, KEEP)).toHaveAttribute("aria-pressed", "true");
+    expect((await one(request, id)).keep_count).toBe(start.keep_count + 1);
+  } finally { await undo(page, request, id); }
+  expect(await one(request, id)).toEqual(start);
+});
+
+test("R20 送るのは、ランダムな番号・決まりの ID・反応だけ。番号は押すまで作らない", async ({ page, request }) => {
+  const id = "part_time_job.free";
+  await open(page, "dist/part_time_job");
+  const rule = block(page, "自由");
+  await expect(button(rule, KEEP)).toBeEnabled();
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  try {
+    const sent = page.waitForRequest(SAVE);
+    await button(rule, KEEP).click();
+    const body = (await sent).postDataJSON();
+    expect(body).toEqual({ p_voter: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/), p_value_id: id, p_reaction: "keep" });
+    await expect(button(rule, KEEP)).toHaveAttribute("aria-pressed", "true");
+  } finally { await undo(page, request, id); }
+});
+
+test("R21 学校・反応を開いて押しても、取得したデータを Console に出さない", async ({ page, request }) => {
+  const id = "black_dye.no";
+  const logs = [];
+  page.on("console", (message) => { if (["log", "info", "table", "dir"].includes(message.type())) logs.push(message.text()); });
+  await open(page, "school/001");
+  await expect(page.locator(".rule-table:not(.edu-table)").first()).toBeVisible();
+  await open(page, "dist/black_dye");
+  const rule = block(page, "なし");
+  try {
+    await button(rule, KEEP).click();
+    await expect(button(rule, KEEP)).toHaveAttribute("aria-pressed", "true");
+  } finally { await undo(page, request, id); }
+  expect(logs.filter((text) => !text.includes("React DevTools")), "開発モードの React の案内は除く").toEqual([]);
 });

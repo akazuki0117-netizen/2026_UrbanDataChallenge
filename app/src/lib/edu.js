@@ -5,10 +5,12 @@
  * show: false の項目は、比べる必要性が薄そうなもの（検討中）。どの画面にも出さない。出すときは true にするだけでよい。
  * filter: false の項目は、値の種類が多すぎるので、並べると学校の画面にだけ出す（探す・分析・分布には出さない）。
  * 数値の大きい順の並べ替え、順位、「上位◯校」は出さない。区分の名前は数値の範囲だけにする。 */
-import { SCHOOL_DATA } from "./schoolData.js";
+import { PREFS, SCHOOL_DATA } from "./schoolData.js";
 
 export const NO_DATA = "データなし";
 
+// 千葉県の、項目ごとの出典。ほかの県は prefectures.stats_source の1つだけ
+const CHIBA = 12;
 export const EDU_SOURCES = {
   list: { name: "県立中・高等学校名簿", when: "2026年6月" },
   area: { name: "全日制普通科の通学区域", when: "2025年9月" },
@@ -55,13 +57,18 @@ export const EDU_ITEMS = [
 export const EDU_SHOWN = EDU_ITEMS.filter((item) => item.show);
 export const EDU_GROUP_NAMES = [...new Set(EDU_SHOWN.map((item) => item.group))];
 
+// 学校のデータを集めた学校か。集めた学校は、課程（A08）が必ず分かっている（北海道の市立高校などは、校則だけで課程が空）
+export function hasEdu(row) {
+  return Boolean(PREFS.get(row.pref).source && row.edu.A08);
+}
+
 // 校則は全日制なのに、ほかの値が定時制のものしかない学校（佐倉南）。数値は出さない
 export function eduOtherCourse(item, row) {
-  return item.kind !== "text" && !row.edu.A08.includes("全日制");
+  return hasEdu(row) && item.kind !== "text" && !row.edu.A08.includes("全日制");
 }
 
 export function eduHas(item, row) {
-  return !eduOtherCourse(item, row) && row.edu[item.id] !== "";
+  return hasEdu(row) && !eduOtherCourse(item, row) && row.edu[item.id] !== "";
 }
 
 function eduNum(n, digits, grouping) {
@@ -105,29 +112,39 @@ export function eduYear(item, row) {
   return month ? `${year}年${Number(month)}月卒` : `${year}年度`;
 }
 
-export function eduYears(item) {
-  return [...new Set(SCHOOL_DATA.map((row) => eduYear(item, row)).filter(Boolean))].sort();
+export function eduYears(item, rows) {
+  return [...new Set(rows.map((row) => eduYear(item, row)).filter(Boolean))].sort();
 }
 
 // 値の下に添える注記（時点、定時制を含む）
 export function eduMarks(item, row) {
   if (!eduHas(item, row)) return [];
-  return [eduYear(item, row), item.scope === "all" && row.edu.A08.includes("定時制") ? "定時制を含む" : ""].filter(Boolean);
+  // 生徒数が学校全体の値の県（北海道）では、全日制だけの項目にも定時制の分が入る
+  const all = item.scope === "all" || (item.id === "B01" && PREFS.get(row.pref).scope === "学校全体");
+  return [eduYear(item, row), all && row.edu.A08.includes("定時制") ? "定時制を含む" : ""].filter(Boolean);
 }
 
-export function eduSource(item) {
+export function eduSource(item, rows) {
   const source = EDU_SOURCES[item.source];
-  return `千葉県教育委員会「${source.name}」${source.when ? `（${source.when}）` : ""}`;
+  return [...new Set(rows.filter(hasEdu).map((row) => row.pref))].sort((a, b) => a - b)
+    .map((pref) => (pref === CHIBA ? `千葉県教育委員会「${source.name}」${source.when ? `（${source.when}）` : ""}` : PREFS.get(pref).source)).join("、");
 }
 
 // 分布の画面の説明と、探すの項目の説明
-function eduHint(item) {
-  const years = eduYears(item);
-  const missing = SCHOOL_DATA.filter((row) => !eduHas(item, row)).length;
+export function eduHint(item, all) {
+  const rows = all.filter(hasEdu);
+  if (!rows.length) return `${item.note || ""}この範囲の学校のデータは、まだ集めていません。`;
+  const years = eduYears(item, rows);
+  const missing = rows.filter((row) => !eduHas(item, row)).length;
+  const prefs = [...new Set(rows.map((row) => row.pref))].map((pref) => PREFS.get(pref));
+  const whole = prefs.filter((pref) => pref.scope === "学校全体").map((pref) => pref.name).join("・");
   return [
-    `${eduSource(item)}。`,
+    `${eduSource(item, rows)}。`,
     item.note || "",
-    item.scope === "ft" ? "定時制を併設する学校も、全日制だけの値です。" : "",
+    item.scope === "ft" && prefs.some((pref) => pref.scope !== "学校全体")
+      ? `${whole ? `${whole}のほかは、` : ""}定時制を併設する学校も、全日制だけの値です。` : "",
+    item.id === "B01" && whole ? `${whole}は、すべての課程を合わせた値です。` : "",
+    prefs.length > 1 ? "県によって時点と数え方が違います。" : "",
     item.scope === "all" ? "定時制を併設する学校は、定時制の分も含みます。" : "",
     years.length > 1 ? `時点が学校によって違います（${years.join("・")}）。` : "",
     missing ? `${NO_DATA}は、県の資料に値がない学校です（${missing}校）。` : ""
@@ -151,13 +168,13 @@ export const DATA_ITEMS = EDU_SHOWN.filter((item) => item.filter !== false).map(
   group: edu.group,
   label: edu.label,
   values: eduValues(edu),
-  hint: eduHint(edu),
+  hint: eduHint(edu, SCHOOL_DATA),
   data: edu
 }));
 
-// 県内の中央値。時点が違う学校は混ぜない（SCHOOL_DATA と SCHOOLS は同じ学校・同じ edu）
-export function eduMedian(item, year) {
-  const list = SCHOOL_DATA.filter((other) => eduHas(item, other) && eduYear(item, other) === year)
+// rows の中央値。時点が違う学校は混ぜない。rows は1つの県の学校にする（県によって時点と数え方が違う）
+export function eduMedian(item, year, rows) {
+  const list = rows.filter((other) => eduHas(item, other) && eduYear(item, other) === year)
     .map((other) => Number(other.edu[item.id]))
     .sort((a, b) => a - b);
   const mid = list.length >> 1;

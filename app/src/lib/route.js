@@ -1,5 +1,5 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { ITEMS, itemById, schoolPageById } from "./model.js";
+import { ITEMS, RULE_PREFS, itemById, schoolPageById } from "./model.js";
 import { anaLevels, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 export function parseHash(hash) {
@@ -7,14 +7,22 @@ export function parseHash(hash) {
   const head = parts[0] || "home";
   if (head === "items") return { view: "items", group: parts[1] || "" };
   if (head === "dist" && itemById(parts[1])) {
-    return { view: "dist", itemId: parts[1], openValue: parts[2] || "" };
+    const rest = parts.slice(2);
+    return { view: "dist", itemId: parts[1], pref: parsePref(rest), openValue: rest.find((part) => !part.startsWith("p=")) || "" };
   }
-  if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)) };
+  if (head === "find") return { view: "find", pref: parsePref(parts.slice(1)), filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") return { view: "compare" };
   // トップは「探す」の画面。条件のない状態で開く
-  return { view: "find", filters: {}, q: "" };
+  return { view: "find", pref: 0, filters: {}, q: "" };
+}
+
+// p=12 のように、都道府県コードで書く。無ければ（校則の無い県でも）0＝全国
+function parsePref(parts) {
+  const found = parts.find((part) => part.startsWith("p="));
+  const pref = found ? Number(found.slice(2)) : 0;
+  return RULE_PREFS.includes(pref) ? pref : 0;
 }
 
 function parseFilters(parts) {
@@ -36,13 +44,18 @@ function parseQuery(parts) {
   return found ? found.slice(2).trim() : "";
 }
 
-export function findPath(filters, q = "") {
+export function distPath(itemId, { openValue = "", pref = 0 } = {}) {
+  return ["dist", itemId].concat(RULE_PREFS.includes(pref) ? `p=${pref}` : [], openValue ? encodeURIComponent(openValue) : []).join("/");
+}
+
+export function findPath(filters, q = "", pref = 0) {
   const parts = ITEMS.map((item) => {
     const values = filters[item.id];
     if (!values || !values.length) return "";
     return item.id + "=" + values.map((value) => encodeURIComponent(value)).join(",");
   }).filter(Boolean);
   if (q) parts.unshift("q=" + encodeURIComponent(q));
+  if (pref) parts.unshift("p=" + pref);
   return parts.length ? "find/" + parts.join("/") : "find";
 }
 
@@ -68,8 +81,8 @@ export function trailItems() {
 
 export function trailDist(state) {
   const item = itemById(state.itemId);
-  const trail = trailItems().concat({ label: item.label, path: "dist/" + item.id });
-  if (state.openValue) trail.push({ label: state.openValue, path: "dist/" + item.id + "/" + encodeURIComponent(state.openValue) });
+  const trail = trailItems().concat({ label: item.label, path: distPath(item.id, { pref: state.pref }) });
+  if (state.openValue) trail.push({ label: state.openValue, path: distPath(item.id, state) });
   return trail;
 }
 

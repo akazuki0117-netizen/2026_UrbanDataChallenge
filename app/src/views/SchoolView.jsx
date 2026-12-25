@@ -1,20 +1,27 @@
 /* 学校：1校の学校のデータと校則18項目を、同じ形で見る。根拠の場所と、決まりへの反応のボタンを添える。
- * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校のデータで画面を作る */
+ * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば学校のデータで画面を作る */
 import { useSchoolDetails } from "../lib/useSchoolDetails.js";
 import { useStore } from "../store.jsx";
-import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.js";
-import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.js";
+import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse, hasEdu } from "../lib/edu.js";
+import { ANA_CHIBA, DATA_ONLY_ROWS, RULE_ITEMS, SCHOOLS, areaName, coveredText, dataPeers, findGroups, prefName, revisedText, schoolPageById } from "../lib/model.js";
+import { PREFS } from "../lib/schoolData.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { reactable } from "../lib/reactions.js";
-import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
+import { distPath, trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
 import { ReactionButtons, ReactionNotice } from "../components/Reactions.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
-// peers：区分が同じ学校を数える範囲。linked：項目名から分布の画面へ行けるか（分布は千葉県立高校だけ）
-function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, source }) {
+// 同じ県の学校と比べる。linked：項目名から分布の画面へ行けるか（分布は校則のある学校だけ）
+function EduSchoolCard({ row, linked = true }) {
   const { go } = useStore();
+  if (!hasEdu(row)) return <NoEduCard />;
+  const area = areaName(row.pref);
+  const peers = dataPeers(row.pref);
+  const source = row.pref === ANA_CHIBA
+    ? "千葉県教育委員会の公表値をもとにしています。"
+    : `${PREFS.get(row.pref).source}をもとにしています。県によって時点と数え方が違います。`;
   return (
     <section className="card rules" aria-labelledby="g-edu">
       <h2 id="g-edu" className="jump-target">学校のデータ</h2>
@@ -33,7 +40,7 @@ function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, s
               return (
                 <tr key={item.id}>
                   <th scope="row" className="r-item">
-                    {listed && linked ? <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button> : item.label}
+                    {listed && linked ? <button type="button" className="t-link" onClick={() => go(distPath(item.id, { pref: row.pref }))}>{item.label}</button> : item.label}
                   </th>
                   <td className="r-val">{eduHas(item, row) ? <EduShort item={item} row={row} /> : <span className="val val-none">{NO_DATA}</span>}</td>
                   <td className="r-where">
@@ -45,7 +52,16 @@ function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, s
           </tbody>
         ))}
       </table>
-      <p className="edu-lead">{source || "千葉県教育委員会の公表値をもとにしています。項目名を押すと、県内の分布と出典を見られます。"}</p>
+      <p className="edu-lead">{source}{linked ? `項目名を押すと、${area}の分布と出典を見られます。` : ""}</p>
+    </section>
+  );
+}
+
+function NoEduCard() {
+  return (
+    <section className="card rules" aria-labelledby="g-edu">
+      <h2 id="g-edu" className="jump-target">学校のデータ</h2>
+      <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、まだ集めていません。学校のデータは、{coveredText(SCHOOLS.concat(DATA_ONLY_ROWS).filter(hasEdu))}だけです。</p>
     </section>
   );
 }
@@ -60,7 +76,7 @@ function Where({ text }) {
 function schoolTrail(row, schoolEntry) {
   const from = schoolEntry && schoolEntry.id === row.id ? schoolEntry : null;
   const trail = from && from.kind === "dist"
-    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "" })
+    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "", pref: from.pref || 0 })
     : from && from.kind === "find"
       ? trailFind(from.path)
       : from && from.kind === "compare"
@@ -82,7 +98,7 @@ function BackButton({ back }) {
   ) : null;
 }
 
-// 校則も千葉県の学校のデータも無い学校。全国の台帳の値と、あれば北海道の学校のデータを出す
+// 校則も千葉県の学校のデータも無い学校。全国の台帳の値と、あれば学校のデータを出す
 function PlainSchoolView({ row }) {
   const { go, schoolEntry } = useStore();
   const { trail, back } = schoolTrail(row, schoolEntry);
@@ -116,18 +132,10 @@ function PlainSchoolView({ row }) {
           </nav>
         </aside>
         <div className="school-main">
-          {row.data ? (
-            <EduSchoolCard row={row.data} peers={HOKKAIDO_ROWS} area="道内" linked={false}
-              source="北海道教育委員会 Kitapath の値（たたき台）をもとにしています。県によって時点と数え方が違います。" />
-          ) : (
-            <section className="card rules" aria-labelledby="g-edu">
-              <h2 id="g-edu" className="jump-target">学校のデータ</h2>
-              <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、まだ集めていません。学校のデータは、千葉県立高校と北海道立高校（全日制）だけです。</p>
-            </section>
-          )}
+          {row.data ? <EduSchoolCard row={row.data} linked={false} /> : <NoEduCard />}
           <section className="card rules" aria-labelledby="g-rules">
             <h2 id="g-rules" className="jump-target">校則</h2>
-            <p className="edu-lead">この学校の校則は、まだ集めていません。校則の{RULE_ITEMS.length}項目は、千葉県立高校（全日制）だけです。</p>
+            <p className="edu-lead">この学校の校則は、まだ集めていません。校則の{RULE_ITEMS.length}項目は、{coveredText(SCHOOLS)}だけです。</p>
           </section>
           <p className="edu-lead">学校の名前と種類は、文部科学省『学校コード一覧』をもとにしています。</p>
           <BackButton back={back} />
@@ -161,17 +169,19 @@ function RuleSchoolView({ row }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${row.no}・${row.course}`} title={row.fullName} />
+      <PageHead eyebrow={[row.no || prefName(row.pref), row.course].filter(Boolean).join("・")} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
             <h2 className="side-h">基本情報</h2>
             <dl className="info">
+              {row.no ? null : <div><dt>都道府県</dt><dd>{prefName(row.pref)}</dd></div>}
+              {!row.no && row.edu.A10 ? <div><dt>所在地</dt><dd>{row.edu.A10}</dd></div> : null}
               {detail ? (
                 <>
                   <div><dt>文書の種類</dt><dd>{detail.docTitle}</dd></div>
                   <div><dt>改訂日</dt><dd>{revisedText(detail)}</dd></div>
-                  <div><dt>確認日</dt><dd>{detail.checkedOn}</dd></div>
+                  {detail.checkedOn ? <div><dt>確認日</dt><dd>{detail.checkedOn}</dd></div> : null}
                   {detail.coverage === "全部" ? null : <div><dt>読めた範囲</dt><dd>{detail.coverage}</dd></div>}
                   {detail.docUrls.length ? (
                     <div><dt>校則の文書</dt><dd>
@@ -183,7 +193,7 @@ function RuleSchoolView({ row }) {
                       ))}
                     </dd></div>
                   ) : null}
-                  <div><dt>掲載先</dt><dd><a href={detail.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
+                  {detail.listUrl ? <div><dt>掲載先</dt><dd><a href={detail.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div> : null}
                 </>
               ) : <div><dt>校則の文書</dt><dd>{error ? "読み込めませんでした" : "読み込んでいます"}</dd></div>}
             </dl>
@@ -222,7 +232,7 @@ function RuleSchoolView({ row }) {
                     const none = !reactable(value);
                     return (
                       <tr className={none ? "is-none" : undefined} key={item.id}>
-                        <th scope="row" className="r-item"><button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button></th>
+                        <th scope="row" className="r-item"><button type="button" className="t-link" onClick={() => go(distPath(item.id, { pref: row.pref }))}>{item.label}</button></th>
                         <td className="r-val"><ToneChip value={value} /></td>
                         <td className="r-where">{none ? "—" : <Where text={detail.evidence[item.id] || "記録なし"} />}</td>
                         <td className="r-react">{none ? <span className="r-none">—</span> : <ReactionButtons item={item} value={value} />}</td>

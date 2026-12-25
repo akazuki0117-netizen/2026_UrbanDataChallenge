@@ -2,8 +2,8 @@
  * 反応の件数は DB の値。並べる学校と、自分がどの反応を押したかはこのブラウザ（localStorage）、入り口はこのタブ（sessionStorage）にだけ残す */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { schoolById } from "./lib/model.js";
-import { listReactions, reactToRule } from "./api/reactionsController.js";
-import { REACTION_KEY, REACTION_KINDS, loadReactions, saveReactions, toAllCounts, toCounts } from "./lib/reactions.js";
+import { listReactions, saveReaction } from "./api/reactionsController.js";
+import { REACTION_KEY, REACTION_KINDS, loadReactions, loadVoter, recordReaction, toAllCounts, toCounts } from "./lib/reactions.js";
 import { parseHash, findPath, viewKey } from "./lib/route.js";
 import { anaPath } from "./lib/analysis.js";
 
@@ -80,7 +80,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (route.view === "find") findMemo.current.route = findPath(route.filters);
+    if (route.view === "find") findMemo.current.route = findPath(route.filters, "", route.pref);
   }, [route]);
 
   const go = useCallback((path, options) => {
@@ -144,22 +144,18 @@ export function StoreProvider({ children }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  // 件数の増減は DB で行う。保存できてから、返ってきた件数と、自分が押した記録を画面に反映する
+  // 件数は DB が数える。保存できてから、返ってきた件数と、自分が押した記録を画面に反映する
   const toggleReaction = useCallback(async (id, kind) => {
     if (reactionData.status !== "ready" || savingRef.current.has(id)) return;
     savingRef.current.add(id);
     setSavingReactions([...savingRef.current]);
     setFailedReaction("");
-    const from = loadReactions()[id] || null;
-    const to = from === kind ? null : kind;
+    const voter = loadVoter();
+    const to = loadReactions()[id] === kind ? null : kind;
     try {
-      const counts = toCounts(await reactToRule(id, from, to));
+      const counts = toCounts(await saveReaction(voter, id, to));
       reactionSeq.current++; // 保存の前に始めた取り直しの結果は、もう古い
-      const next = { ...loadReactions() };
-      if (to) next[id] = to;
-      else delete next[id];
-      saveReactions(next);
-      setReactions(next);
+      setReactions(recordReaction(voter, id, to));
       setReactionData((data) => (data.counts ? { ...data, counts: { ...data.counts, [id]: counts } } : data));
       const label = REACTION_KINDS.find((row) => row.id === kind).label;
       setStatus(to ? `${label}を押しました` : `${label}を取り消しました`);
@@ -175,8 +171,8 @@ export function StoreProvider({ children }) {
   // 学校の画面を開く。どこから来たかを覚えて、パンくずと「戻る」に使う
   const openSchool = useCallback((id, fromMenu) => {
     let entry;
-    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "" };
-    else if (!fromMenu && route.view === "find") entry = { id, kind: "find", path: findPath(route.filters) };
+    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "", pref: route.pref };
+    else if (!fromMenu && route.view === "find") entry = { id, kind: "find", path: findPath(route.filters, "", route.pref) };
     else if (!fromMenu && route.view === "analysis") entry = { id, kind: "analysis", path: anaPath(route) };
     else entry = { id, kind: "compare" };
     setSchoolEntry(entry);

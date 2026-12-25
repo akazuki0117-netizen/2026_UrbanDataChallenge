@@ -2,12 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
-import { Icon } from "./common.jsx";
-
-const LOGO = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20v-4h3v4";
-const MAP = "m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5";
-const LIST = "M9 6h12M9 12h12M9 18h12M3.5 6h1.5M3.5 12h1.5M3.5 18h1.5";
-const TRAY = "M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z";
+import HeaderBar from "./HeaderBar.jsx";
 
 function CompareMenu({ menuRef }) {
   const { compareIds, toggleCompare, openSchool, go, findMemo, menuOpen } = useStore();
@@ -43,7 +38,6 @@ export default function Header({ onHome }) {
   const barRef = useRef(null);
   const menuRef = useRef(null);
   const trayRef = useRef(null);
-  const view = route.view;
 
   // ヘッダーの高さ（一覧を開くと伸びる）を CSS に渡す。見出しへ移るときの余白に使う
   useLayoutEffect(() => {
@@ -92,37 +86,18 @@ export default function Header({ onHome }) {
     button.classList.add("pulse");
   }, [pulse]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const current = (on) => (on ? "page" : undefined);
   return (
-    <header className="bar" ref={barRef}>
-      <button type="button" className="logo" id="go-home" aria-label="KOSOKU トップ" onClick={onHome}>
-        <Icon d={LOGO} /><span>KOSOKU</span>
-      </button>
-      <nav className="nav" aria-label="画面">
-        <button type="button" className="nav-tab" id="go-analysis" aria-current={current(view === "analysis")} onClick={() => go("analysis")}>
-          <Icon d={MAP} /><span>分析</span>
-        </button>
-        <button type="button" className="nav-tab" id="go-items" aria-current={current(view === "items" || view === "dist")} onClick={() => go("items")}>
-          <Icon d={LIST} /><span>項目</span>
-        </button>
-        <button
-          type="button"
-          className="nav-tray"
-          id="go-compare"
-          ref={trayRef}
-          aria-haspopup="true"
-          aria-expanded={menuOpen ? "true" : "false"}
-          aria-controls="compare-menu"
-          aria-current={current(view === "compare")}
-          aria-label={`並べる（${compareIds.length}校）`}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <Icon d={TRAY} /><span>並べる</span>
-          <span id="compare-count" className={compareIds.length ? "" : "is-zero"}>{compareIds.length}</span>
-          <span className="nav-caret" aria-hidden="true"></span>
-        </button>
-      </nav>
+    <HeaderBar
+      view={route.view}
+      go={go}
+      onHome={onHome}
+      count={compareIds.length}
+      menuOpen={!!menuOpen}
+      onToggleMenu={() => setMenuOpen(!menuOpen)}
+      barRef={barRef}
+      trayRef={trayRef}
+    >
       <CompareMenu menuRef={menuRef} />
-    </header>
+    </HeaderBar>
   );
 }

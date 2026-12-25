@@ -1,16 +1,18 @@
 /* 並べる：最大3校を、学校を列、項目を行にして並べる。上に反応の全体、横に見どころ、下に学校のデータ */
 import { useStore } from "../store.jsx";
 import {
-  EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
+  EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear, hasEdu
 } from "../lib/edu.js";
-import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
+import { RULE_ITEMS, UNKNOWN, areaName, countOf, dataPeers, differItems, differs, findGroups, pct, schoolById, schoolsIn, shortName } from "../lib/model.js";
 import { schoolReaction } from "../lib/reactions.js";
-import { trailHome } from "../lib/route.js";
+import { distPath, trailHome } from "../lib/route.js";
 import { useSchoolDetails } from "../lib/useSchoolDetails.js";
 import { ReactionNotice } from "../components/Reactions.jsx";
 import { Crumbs, EduShort, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
+// 分布へ移るときの範囲：並べた学校が同じ県ならその県、違えば全国
+const samePref = (rows) => (rows.every((row) => row.pref === rows[0].pref) ? rows[0].pref : 0);
 
 function AggBar({ row, counts }) {
   const agg = schoolReaction(row, RULE_ITEMS, counts);
@@ -151,7 +153,8 @@ function CompareTable({ rows }) {
   const allDiffer = differCount === RULE_ITEMS.length;
   const cell = (item, row, open) => {
     const value = row.values[item.id];
-    const count = countOf(item.id, value);
+    const count = countOf(item, value, row.pref);
+    const total = schoolsIn(row.pref).length;
     const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : placeOf(item, row);
     return (
       <td key={row.id}>
@@ -160,7 +163,7 @@ function CompareTable({ rows }) {
         {open ? (
           <span className="cmp-more">
             <span>根拠：{place}</span>
-            <span>県内：{pct(count, SCHOOLS.length)}%（{count} / {SCHOOLS.length}校）</span>
+            <span>{areaName(row.pref)}：{pct(count, total)}%（{count} / {total}校）</span>
           </span>
         ) : null}
       </td>
@@ -191,7 +194,7 @@ function CompareTable({ rows }) {
               <tr className="cmp-detail" key={item.id + "-more"}>
                 <td colSpan={rows.length + 1}>
                   {error ? <button type="button" className="btn sub btn-small" onClick={reload}>根拠の場所をもう一度読み込む</button> : null}
-                  <button type="button" className="btn sub btn-small" onClick={() => go("dist/" + item.id)}>{item.label}の分布と反応を見る<span aria-hidden="true"> ›</span></button>
+                  <button type="button" className="btn sub btn-small" onClick={() => go(distPath(item.id, { pref: samePref(rows) }))}>{item.label}の分布と反応を見る<span aria-hidden="true"> ›</span></button>
                 </td>
               </tr>
             );
@@ -227,17 +230,18 @@ function EduCell({ item, row, open }) {
       <td>
         <span className="sr-only">{row.name}：</span>
         <span className="val val-none">{NO_DATA}</span>
-        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : "県の資料に値がない"}</span></span> : null}
+        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : hasEdu(row) ? "県の資料に値がない" : "まだ集めていない"}</span></span> : null}
       </td>
     );
   }
   let more = null;
   if (open && item.bins) {
-    const median = eduMedian(item, eduYear(item, row));
-    more = <span className="cmp-more"><span>県内の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
+    const median = eduMedian(item, eduYear(item, row), dataPeers(row.pref));
+    more = <span className="cmp-more"><span>{areaName(row.pref)}の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
   } else if (open) {
-    const same = SCHOOLS.filter((other) => eduHas(item, other) && other.edu[item.id] === row.edu[item.id]).length;
-    more = <span className="cmp-more"><span>県内：{same} / {SCHOOLS.length}校</span></span>;
+    const peers = dataPeers(row.pref);
+    const same = peers.filter((other) => eduHas(item, other) && other.edu[item.id] === row.edu[item.id]).length;
+    more = <span className="cmp-more"><span>{areaName(row.pref)}：{same} / {peers.length}校</span></span>;
   }
   return (
     <td>
@@ -267,7 +271,7 @@ function EduTable({ rows }) {
                 const notes = [
                   years.size > 1 ? "学校によって時点が違います" : "",
                   open && item.note ? item.note : "",
-                  open ? `出典：${eduSource(item)}` : ""
+                  open && rows.some(hasEdu) ? `出典：${eduSource(item, rows)}` : ""
                 ].filter(Boolean);
                 return (
                   <tr className={`cmp-row${open ? " is-open" : ""}`} id={`cmp-r-${key}`} key={key}>
@@ -275,7 +279,7 @@ function EduTable({ rows }) {
                       <button type="button" className="cmp-item" aria-expanded={open ? "true" : "false"} onClick={() => toggleCompareRow(key)}><span>{item.label}</span></button>
                       {notes.map((note) => <span className="edu-note" key={note}>{note}</span>)}
                       {open && eduItemOf(item) ? (
-                        <button type="button" className="t-link edu-note" onClick={() => go("dist/" + item.id)}>{item.label}の分布を見る<span aria-hidden="true"> ›</span></button>
+                        <button type="button" className="t-link edu-note" onClick={() => go(distPath(item.id, { pref: samePref(rows) }))}>{item.label}の分布を見る<span aria-hidden="true"> ›</span></button>
                       ) : null}
                     </th>
                     {rows.map((row) => <EduCell key={row.id} item={item} row={row} open={open} />)}

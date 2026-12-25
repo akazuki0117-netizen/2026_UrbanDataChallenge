@@ -1,6 +1,6 @@
 /* データを取れないとき：エラーの画面だけを出し、手元のデータ（src/data/ のモック）を出さない */
 import { expect, test } from "@playwright/test";
-import { DETAIL, NO_DATA, REST, expectOnlyError, open, readSchool, rewrite } from "./helpers.js";
+import { DETAIL, NO_DATA, REST, expectOnlyError, hasRules, open, readSchool, rewrite } from "./helpers.js";
 
 const json = (status, body) => (route) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
 
@@ -58,16 +58,28 @@ test("E10 値だけが空（null）：「データなし」と出し、モック
   expect(new Set(Object.values(items))).toEqual(new Set([NO_DATA]));
 });
 
-test("E11 待っている間：モックを先に見せない", async ({ page }) => {
+test("E11 待っている間：ヘッダー・フッターとくるくるを出し、モックを先に見せない", async ({ page }) => {
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   await page.route(REST, async (route) => { await gate; await route.continue(); });
   await page.goto("/#/find");
   await page.waitForTimeout(1500);
   expect(await page.locator(".school-row, .edu-table").count()).toBe(0);
-  expect(await page.locator("body").innerText()).not.toContain("高校");
+  await expect(page.locator(".bar")).toBeVisible();
+  await expect(page.locator(".foot")).toBeVisible();
+  await expect(page.locator(".spinner")).toBeVisible();
+  await expect(page.locator("#go-compare")).toBeDisabled();
+  expect(await page.locator("main").innerText()).toBe("学校のデータを読み込んでいます");
+  // 待っている間に押したタブの画面が、読み込んだあとに開く
+  await page.locator("#go-analysis").click();
+  await expect(page.locator("#go-analysis")).toHaveAttribute("aria-current", "page");
   release();
-  await expect(page.locator(".find-total")).toHaveText("121 / 121校");
+  await expect(page.locator("#root h1").first()).toBeAttached({ timeout: 15_000 });
+  await expect(page).toHaveTitle(/分析/);
+  await expect(page.locator(".spinner")).toHaveCount(0);
+  await expect(page.locator("#go-compare")).toBeEnabled();
+  await page.locator("#go-home").click();
+  await expect(page.locator(".find-total")).toHaveText(/^(\d+) \/ \1校$/);
 });
 
 test("E12 直ったあと、「もう一度読み込む」で元の画面に戻る", async ({ page }) => {
@@ -126,7 +138,7 @@ for (const [name, change] of Object.entries({
   "校則の列が無い": (rules) => Object.fromEntries(Object.entries(rules).filter(([key]) => key !== "hair_dye"))
 })) {
   test(`E15 一覧の校則がおかしい（${name}）：手元の校則で補わず、エラーの画面だけ`, async ({ page }) => {
-    await rewrite(page, (rows) => rows.map((row, i) => i ? row : { ...row, school_courses: row.school_courses.map((item) => ({ ...item, school_rules: change(item.school_rules) })) }));
+    await rewrite(page, (rows) => rows.map((row, i) => i !== rows.findIndex(hasRules) ? row : { ...row, school_courses: row.school_courses.map((item) => ({ ...item, school_rules: item.school_rules && change(item.school_rules) })) }));
     await page.goto("/#/find");
     await expectOnlyError(page);
   });

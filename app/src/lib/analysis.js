@@ -1,12 +1,12 @@
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
- * 項目の種類は3つ。校則は千葉県立高校だけ、学校のデータは千葉県立・北海道立高校、全国の台帳は全国のすべての高校。
- * どの都道府県も、市区町村 → 学校まで入れる。学校の画面（校則）があるのは千葉県立高校だけ。 */
+ * 項目の種類は3つ。校則と学校のデータは、DB にある県の学校だけ。全国の台帳は全国のすべての高校。
+ * どの都道府県も、市区町村 → 学校まで入れる。校則の画面があるのは、校則のある学校だけ。 */
 import { GEO_PREFS } from "../data/geo.js";
 import { GEO_CITIES, GEO_AREAS } from "../data/cities.js";
 import { LEDGER_DATE } from "../data/national.js";
-import { DATA_ITEMS } from "./edu.js";
+import { DATA_ITEMS, hasEdu } from "./edu.js";
 import {
-  ANA_CHIBA, HOKKAIDO_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, itemById, shortName
+  ANA_CHIBA, DATA_ONLY_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, callName, coveredText, isKnown, itemById, shortName
 } from "./model.js";
 
 export { ANA_CHIBA, GEO_PREFS };
@@ -29,12 +29,12 @@ export const ANA_GROUP_ICONS = {
 };
 export const ANA_SCHOOL_SHAPE = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4";
 
-const DATA_ROWS = SCHOOLS.concat(HOKKAIDO_ROWS);
+const DATA_ROWS = SCHOOLS.concat(DATA_ONLY_ROWS).filter(hasEdu);
 
 // 項目の種類。分析の画面では、どれか1つの帯を出す。rows はその種類の値を持つ学校
 export const ANA_FAMILIES = [
-  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: "校則は、千葉県立高校（全日制）だけを集めています。" },
-  { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: "学校のデータは、千葉県立高校と北海道立高校（全日制）です。県によって時点と数え方が違います。" },
+  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: `校則は、${coveredText(SCHOOLS)}だけを集めています。` },
+  { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: `学校のデータは、${coveredText(DATA_ROWS)}です。県によって時点と数え方が違います。` },
   { id: "ledger", label: "全国の台帳", items: LEDGER_ITEMS, rows: LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）です。` }
 ];
 const LEDGER_FAMILY = ANA_FAMILIES[2];
@@ -79,15 +79,16 @@ export function anaShownCities(state) {
   return state.area ? cities.filter(([code]) => anaCityArea(code) === anaArea(state.area)) : cities;
 }
 
-// 地図で選べる学校：千葉県立高校、北海道立高校、全国の台帳。id の頭で見分ける（001 / h… / n…）
+// 地図で選べる学校。校則の無い学校は、台帳も学校のデータも同じ id（n + 学校コード）で、学校のデータの行を先に使う。
+// 以前のリンクの h… は n… と読む
 let anaRowIndex = null;
 export function anaRowById(id) {
   if (!id) return null;
-  if (!anaRowIndex) anaRowIndex = new Map(SCHOOLS.concat(HOKKAIDO_ROWS, LEDGER_ROWS).map((row) => [row.id, row]));
-  return anaRowIndex.get(id) || null;
+  if (!anaRowIndex) anaRowIndex = new Map(LEDGER_ROWS.concat(DATA_ONLY_ROWS, SCHOOLS).map((row) => [row.id, row]));
+  return anaRowIndex.get(id.replace(/^h/, "n")) || null;
 }
 
-// 学校の画面がある学校（千葉県立高校）。台帳の行からも、学校コードでたどる
+// 校則の画面がある学校。台帳の行からも、学校コードでたどる
 export function anaOwnSchool(row) {
   return row ? SCHOOLS.find((other) => other.code === row.code) || null : null;
 }
@@ -233,8 +234,7 @@ export function anaByCity(rows) {
 
 // ピンに書く短い名前（「東京都立」「北海道」「◯◯市立」などを省く）
 export function anaPinName(row) {
-  if (SCHOOLS.includes(row)) return shortName(row);
-  return row.name.replace(/^(北海道|東京都|大阪府|京都府|.{2,3}県)立?/, "").replace(/^[^立]{1,6}?[市町村区]立/, "") || row.name;
+  return row.no ? shortName(row) : callName(row);
 }
 
 // ---- 地図の上の丸・ピンの置き場所（描いたあとに DOM を測って決める） ----------------------

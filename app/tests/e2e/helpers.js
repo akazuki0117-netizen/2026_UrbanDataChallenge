@@ -71,6 +71,30 @@ export const SCHOOLS = edu.map((row) => {
     rules: RULE_IDS.map((id) => ({ "": "確かめられない", "抽象的な表現のみ": "あいまい" })[rule[id]] ?? rule[id])
   };
 });
+// 北海道：校則はまだ無く、学校のデータだけ。画面に出すのは全日制のある学校
+const [hkCodes, , ...hkRows] = parseCsv("hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv");
+const hkAll = hkRows.map((row) => Object.fromEntries(hkCodes.map((code, i) => [code, row[i]])));
+// 定時制・通信制だけの学校。校則があるときだけ、数値を「データなし」にして数に入れる（千葉県の3校と同じ）
+export const HOKKAIDO_PART_TIME = hkAll.filter((row) => !row.A08.includes("全日制")).map((row) => row.A05);
+export const HOKKAIDO = hkAll.filter((row) => row.A08.includes("全日制")).map((row) => ({
+  code: row.A05, fullName: row.A06, address: row.A10,
+  items: {
+    "所在地（市区町村）": row.A04, "学区": row.A14,
+    "生徒数": show(row.B01, 0, "人"), "女子生徒の割合": NO_DATA, "教員1人当たりの生徒数": NO_DATA,
+    "募集人員": show(row.C02, 0, "人"), "倍率": NO_DATA,
+    "大学進学の割合": show(row.D03, 1, "%"), "専修学校進学の割合": show(row.D05, 1, "%"), "就職の割合": show(row.D06, 1, "%"), "部活動の加入率": NO_DATA
+  }
+}));
+// 他県の校則：作業表の、読めた範囲が書いてある行。1校に2行あれば、画面に出す課程（全日制 → 定時制 → 通信制の順）
+const COURSES = ["全日制", "", "定時制", "通信制"];
+export const NATIONAL = Object.values(["Maci-as", "aichi", "akazuki0117-netizen", "tmzwx4a-hub"]
+  .flatMap((name) => objects(parseCsv(`processed/kousoku_national/worksheet_${name}.csv`)))
+  .filter((row) => row.coverage_status)
+  .reduce((map, row) => {
+    const old = map[row.school_code];
+    return { ...map, [row.school_code]: old && COURSES.indexOf(old.course) < COURSES.indexOf(row.course) ? old : row };
+  }, {}))
+  .map((row) => ({ code: row.school_code, pref: Number(row.prefecture_code), name: row.school_name, rules: RULE_IDS.map((id) => ({ "": "確かめられない", "抽象的な表現のみ": "あいまい" })[row[id]] ?? row[id]) }));
 export const schoolOf = (name) => SCHOOLS.find((s) => s.name === name);
 
 export const REST = "**/rest/schools*";
@@ -104,6 +128,19 @@ export async function readSchool(page) {
     links: [...document.querySelectorAll(".info a")].map((el) => el.getAttribute("href"))
   }));
 }
+
+// 他県の校則が DB に入っているか（データの凍結までは、入れた環境と入れていない環境がある）
+export const hasNational = (await (await fetch(`${local.endpoint}/rest/schools?select=id&prefecture_code=eq.13&limit=1`, { headers: HEADERS })).json()).length > 0;
+
+// 一覧の応答を、いくつかの県だけにする（1回の応答に収まり、書き換えたときに総数を合わせやすい）
+export function onlyPrefs(route, codes) {
+  const url = new URL(route.request().url());
+  url.searchParams.set("prefecture_code", `in.(${codes.join(",")})`);
+  return route.fetch({ url: url.href });
+}
+
+// 一覧の応答の行が、校則のある学校（千葉県）か
+export const hasRules = (row) => row.school_courses.some((item) => item.is_main && item.school_rules);
 
 // API の応答を書き換えて返す
 export async function rewrite(page, change) {

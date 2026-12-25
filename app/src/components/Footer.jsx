@@ -1,3 +1,5 @@
+import { SCHOOL_DATA } from "../lib/schoolData.js";
+
 const SOURCES = [
   { href: "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html", label: "千葉県の校則一覧" },
   { label: "千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理" },
@@ -12,14 +14,17 @@ const SOURCES = [
   { label: "日本財団18歳意識調査（2024年3月）" }
 ];
 
+// 読み込み中の画面でも使うので、model.js は読み込まない（SCHOOL_DATA は、読み込み中は空）
 export default function Footer() {
+  const prefs = new Set(SCHOOL_DATA.map((row) => row.pref)).size;
+  const many = prefs > 1;
   return (
     <footer className="foot">
       <div className="foot-inner">
         <div className="foot-about">
           <p className="foot-logo">KOSOKU</p>
-          <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
-          <p>値は、公開されている校則をもとにした AI の下書きを、文書と照らし合わせたものです。人がすべてを読み直してはいないので、正しくは各校の文書で確かめてください。反応の人数と割合は見本です。</p>
+          <p>{many ? `${prefs}都道府県の公立高校` : "千葉県立高校（全日制）"}の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
+          <p>{many ? "千葉県の" : ""}値は、公開されている校則をもとにした AI の下書きを、文書と照らし合わせたものです。{many ? "ほかの県の値は、人が確認する前の AI の下書きです。" : ""}人がすべてを読み直してはいないので、正しくは各校の文書で確かめてください。反応の人数と割合は見本です。</p>
         </div>
         <nav className="foot-col" aria-label="画面">
           <p className="foot-h">画面</p>
