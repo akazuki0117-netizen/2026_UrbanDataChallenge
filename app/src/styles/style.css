@@ -1401,7 +1401,7 @@ h3 { font-size: 17px; margin: 0; }
 .rules .edu-lead { padding: 0 16px; }
 .rules .edu-lead:last-child { margin-bottom: 14px; }
 .edu-table .edu-ghead th { padding-top: 12px; color: var(--sub); font-size: 13px; font-weight: 800; }
-.edu-table .r-where { font-size: 13px; color: var(--sub); }
+.edu-table .r-where { width: 200px; font-size: 13px; color: var(--sub); }
 
 /* 分布：数値の並び（1点＝1校） */
 .strip-lead { margin: 0 0 12px; color: var(--sub); font-size: 14px; }
@@ -1419,3 +1419,58 @@ h3 { font-size: 17px; margin: 0; }
 .strip-row .strip-year + .strip-plot { margin-top: 18px; }
 .strip-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--sub); font-size: 12px; font-variant-numeric: tabular-nums; }
 .strip-source { margin: 10px 0 0; color: var(--sub); font-size: 12px; }
+
+/* 市区町村の条件、アドレスで開いた比較の知らせ、反応の注記 */
+.find-city .select { width: 100%; max-width: 28em; }
+.find-city .select {
+  font-weight: 700;
+  appearance: none;
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+.cmp-shared { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.cmp-shared p { margin: 0; font-size: 14px; }
+.react-note { margin: 0 0 8px; color: var(--sub); font-size: 14px; }
+
+/* 狭い画面の表：字を14px以上、押す所を高さ40px以上にする。横にはスクロールさせない */
+@media (max-width: 720px) {
+  /* 学校の一覧 */
+  .t-sub { font-size: 14px; line-height: 1.5; }
+  .data-table td[data-label]::before { font-size: 14px; }
+  .data-table td.t-name { flex: 1 1 calc(100% - 4em); }
+  .data-table .t-link { min-height: 32px; font-size: 16px; }
+  .data-table td.t-act .row { display: grid; grid-template-columns: 1fr 1fr; }
+  .t-act .btn, .school-list .btn { min-height: 44px; padding: 6px 16px; }
+  .school-list .school-row > .row { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  /* 並べる：学校名の行を、表を読んでいる間ずっと上に残す */
+  .cmp-table thead { position: sticky; top: var(--bar-h); z-index: 2; }
+  .cmp-table thead tr { position: static; }
+  .cmp-table thead th { overflow-wrap: anywhere; }
+  .cmp-table thead .t-link { min-height: 40px; font-size: 14px; line-height: 1.35; }
+  .cmp-item { width: 100%; min-height: 40px; align-items: center; font-size: 15px; }
+  .cmp-item::before, .cmp-item[aria-expanded="true"]::before { align-self: center; }
+  /* 3校でも「書いていない」が1行に収まる幅にする */
+  .cmp-table .val { padding: 0 4px; border-radius: 10px; font-size: 14px; text-align: center; }
+  .cmp-table tr > td, .cmp-table thead th { padding-left: 6px; padding-right: 6px; overflow-wrap: anywhere; }
+  .cmp-more, .edu-mark, .edu-note { font-size: 14px; }
+  .cmp-jump, .cmp-toggle { min-height: 40px; }
+  .cmp-shared .btn { width: 100%; min-height: 44px; }
+  .fact-head, .fact-lines, .fact-go { font-size: 14px; }
+  /* 学校の決まりの表 */
+  .rule-table .t-link { min-height: 32px; }
+  .rule-table td.r-where, .edu-lead, .edu-table .edu-ghead th { font-size: 14px; }
+  .rule-table td.r-where.is-blank { display: none; }
+  .edu-table td.r-where::before { content: none; }
+  .rule-table .react-btns { display: grid; grid-template-columns: 1fr 1fr; }
+  .rule-table .react-btn, .react-btn { min-height: 44px; font-size: 14px; }
+  /* 条件と値のボタン、パンくず */
+  .choice, .find-pick, .dist-key { min-height: 40px; }
+  .find-clear, .crumbs button, .menu-name { min-height: 32px; }
+  .menu-remove { min-height: 40px; padding: 2px 14px; }
+  .find-item-hint, .field-label, .dist-key-n { font-size: 14px; }
+  .foot { font-size: 14px; }
+  .foot-col { gap: 8px; }
+}

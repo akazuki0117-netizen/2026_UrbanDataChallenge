@@ -1,11 +1,12 @@
 /* 並べる：最大3校を、学校を列、項目を行にして並べる。上に反応の全体、横に見どころ、下に学校のデータ */
+import { useEffect } from "react";
 import { useStore } from "../store.jsx";
 import {
   EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
 } from "../lib/edu.js";
 import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
 import { schoolReaction } from "../lib/reactions.js";
-import { trailHome } from "../lib/route.js";
+import { comparePath, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
@@ -14,7 +15,7 @@ function AggBar({ row }) {
   const { reactions } = useStore();
   const agg = schoolReaction(row, RULE_ITEMS, reactions);
   const text = agg.total
-    ? `${row.name}：このままでいい ${agg.keep}%・見直したい ${agg.revisit}%（${agg.rules}項目・${agg.total}人）`
+    ? `${row.name}（見本の数）：このままでいい ${agg.keep}%・見直したい ${agg.revisit}%（${agg.rules}項目・${agg.total}人）`
     : `${row.name}：反応の対象になる決まりなし`;
   const seg = (kind, value, label) => (value ? (
     <span className={`agg-seg is-${kind}`} style={{ flex: `${value} ${value} 0` }} title={text}>
@@ -32,10 +33,11 @@ function AggBar({ row }) {
   );
 }
 
+// 人数と割合は見本。実在の学校への評価に見えないよう、見出しと説明に見本と書く
 function ReactionCompare({ rows }) {
   return (
     <section aria-labelledby="sec-1">
-      <SecHead title="反応の全体" id="sec-1" />
+      <SecHead title="反応の全体（見本）" id="sec-1" />
       <div className="card agg-card">
         <div className="agg-head">
           <p className="agg-lead">学校ごとに、書いてある決まりへの反応を足した割合。<strong>人数と割合は見本で、実際に集めた反応ではありません</strong></p>
@@ -75,8 +77,10 @@ function CompareFacts({ rows }) {
     : tops.length > 1
       ? `多いのは${tops.map((group) => group.name).join("と")}`
       : `いちばん多いのは${tops[0].name}`;
+  // 1校だけが書いていない決まり。ほかの学校にも「書いていない」「確かめられない」がある項目は数えない
+  const written = (row, item) => ![UNKNOWN, "書いていない"].includes(row.values[item.id]);
   const unwritten = rows
-    .map((row) => ({ row, items: differ.filter((item) => row.values[item.id] === "書いていない") }))
+    .map((row) => ({ row, items: differ.filter((item) => row.values[item.id] === "書いていない" && rows.every((other) => other === row || written(other, item))) }))
     .reduce((best, entry) => (entry.items.length > (best ? best.items.length : 0) ? entry : best), null);
   // どの見どころも「数字＋単位 / 何のことか / 内訳（あれば） / 移動先」の同じ形にそろえる
   const facts = [{
@@ -279,16 +283,34 @@ function EduTable({ rows }) {
   );
 }
 
-export default function CompareView() {
-  const { compareIds, go, findMemo } = useStore();
-  const rows = compareIds.map(schoolById);
+export default function CompareView({ state }) {
+  const { compareIds, replaceCompare, go, findMemo } = useStore();
+  // アドレスに学校があればその学校、無ければこのブラウザの一覧。一覧で開いたときは、アドレスにも学校を残す
+  const own = !state.ids.length && !state.missing;
+  const rows = (own ? compareIds : state.ids).map(schoolById);
+  useEffect(() => {
+    if (own && compareIds.length) go(comparePath(compareIds), { replace: true });
+  }, [own, compareIds, go]);
+  const shared = state.ids.length > 0 && state.ids.slice().sort().join() !== compareIds.slice().sort().join();
+  const notes = (
+    <>
+      {state.missing ? <p className="card" role="alert">このアドレスの学校のうち、見つからないものがありました。</p> : null}
+      {shared ? (
+        <div className="card cmp-shared">
+          <p>アドレスで開いた{rows.length}校です。あなたの「並べる」の一覧（{compareIds.length}校）は変わっていません。</p>
+          <button type="button" className="btn sub btn-small" onClick={() => replaceCompare(state.ids)}>{compareIds.length ? "一覧をこの学校に入れかえる" : "この学校を一覧に入れる"}</button>
+        </div>
+      ) : null}
+    </>
+  );
   const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "並べる";
-  const trail = trailHome().concat({ label: "並べる", path: "compare" });
+  const trail = trailHome().concat({ label: "並べる", path: comparePath(rows.map((row) => row.id)) });
   if (rows.length < 2) {
     return (
       <>
         <Crumbs items={trail} />
         <PageHead eyebrow={`${rows.length} / 3校`} title={title} />
+        {notes}
         <div className="card">
           <p className="meta"><strong>{rows.length}</strong> / 3</p>
           <div className="row">
@@ -304,6 +326,7 @@ export default function CompareView() {
     <>
       <Crumbs items={trail} />
       <h1 className="sr-only">{title}</h1>
+      {notes}
       <ReactionCompare rows={rows} />
       <div className="cmp-split">
         <CompareFacts rows={rows} />

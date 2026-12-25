@@ -1,5 +1,5 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { ITEMS, itemById, schoolPageById } from "./model.js";
+import { CITY_FILTER, ITEMS, cityName, itemById, schoolById, schoolPageById } from "./model.js";
 import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 export function parseHash(hash) {
@@ -12,7 +12,12 @@ export function parseHash(hash) {
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
-  if (head === "compare") return { view: "compare" };
+  if (head === "compare") {
+    // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
+    const wanted = [...new Set((parts[1] || "").split(",").filter(Boolean))];
+    const ids = wanted.filter((id) => schoolById(id)).slice(0, 3);
+    return { view: "compare", ids, missing: ids.length < Math.min(wanted.length, 3) };
+  }
   // トップは「探す」の画面。条件のない状態で開く。無い学校や項目のアドレスのときは、そのことも知らせる
   return { view: "find", filters: {}, q: "", page: 1, missing: head !== "home" };
 }
@@ -22,9 +27,14 @@ function parseFilters(parts) {
   parts.forEach((part) => {
     const eq = part.indexOf("=");
     if (eq < 1) return;
+    const picked = part.slice(eq + 1).split(",");
+    if (part.slice(0, eq) === CITY_FILTER) {
+      const cities = [...new Set(picked)].filter(cityName);
+      if (cities.length) filters[CITY_FILTER] = cities;
+      return;
+    }
     const item = itemById(part.slice(0, eq));
     if (!item) return;
-    const picked = part.slice(eq + 1).split(",");
     const values = item.values.filter((value) => picked.includes(value));
     if (values.length) filters[item.id] = values;
   });
@@ -48,9 +58,14 @@ export function findPath(filters, q = "", page = 1) {
     if (!values || !values.length) return "";
     return item.id + "=" + values.map((value) => encodeURIComponent(value)).join(",");
   }).filter(Boolean);
+  if (filters[CITY_FILTER] && filters[CITY_FILTER].length) parts.unshift(`${CITY_FILTER}=${filters[CITY_FILTER].join(",")}`);
   if (q) parts.unshift("q=" + encodeURIComponent(q));
   if (page > 1) parts.push("p=" + page);
   return parts.length ? "find/" + parts.join("/") : "find";
+}
+
+export function comparePath(ids) {
+  return ids.length ? "compare/" + ids.join(",") : "compare";
 }
 
 export function distPath(itemId, value = "", page = 1) {

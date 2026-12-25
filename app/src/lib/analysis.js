@@ -35,7 +35,7 @@ const DATA_ROWS = SCHOOLS.concat(HOKKAIDO_ROWS);
 export const ANA_FAMILIES = [
   { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: "校則は、千葉県立高校（全日制）だけを集めています。" },
   { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: "学校のデータは、千葉県立高校と北海道立高校（全日制）です。県によって時点と数え方が違います。" },
-  { id: "ledger", label: "全国の台帳", items: LEDGER_ITEMS, rows: LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）です。` }
+  { id: "ledger", label: "全国の台帳", items: LEDGER_ITEMS, rows: LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）の学校の数と種類です。校則は入っていません。` }
 ];
 const LEDGER_FAMILY = ANA_FAMILIES[2];
 

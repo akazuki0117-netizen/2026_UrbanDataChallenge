@@ -3,8 +3,12 @@
  * 学校のデータ（生徒数・倍率・進路など）も、区分ごとの学校数と、学校ごとの値で答える。数値の大きい順の一覧は出さない。 */
 import { SCHOOL_DATA_VERSION } from "../data/schools.js";
 import { DATA_ITEMS, eduHas, eduMarks, eduOtherCourse, eduSource, eduText } from "./edu.js";
-import { CHECKED_ON, ITEMS, LIST_URL, RULE_ITEMS, SCHOOLS, countOf, isKnown, matchingSchools, shortName } from "./model.js";
-import { findPath } from "./route.js";
+import { GEO_CITIES } from "../data/cities.js";
+import { GEO_PREFS, anaLedgerRows, anaPath, anaPrefName, anaValues } from "./analysis.js";
+import {
+  ANA_CHIBA, CHECKED_ON, CITY_FILTER, HOKKAIDO_ROWS, ITEMS, LIST_URL, RULE_ITEMS, SCHOOLS, cityName, isKnown, matchingSchools, shortName
+} from "./model.js";
+import { comparePath, findPath } from "./route.js";
 
 export const QUICK = [
   "何ができるサイト？",
@@ -54,56 +58,158 @@ const ALIASES = {
 // ---- 質問を読む（純関数） --------------------------------------------------
 
 export function norm(text) {
-  return String(text).normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  return String(text).normalize("NFKC").toLowerCase().replace(/\s+/g, "").replace(/ヶ/g, "ケ");
 }
 
 function findItems(q) {
   const hits = [];
   ITEMS.forEach((item) => {
     const words = [item.label].concat(ALIASES[item.id] || []);
-    let best = -1;
+    // 当たった言葉のうち、いちばん前の始まりと、いちばん後ろの終わり（値は、項目の言葉のあとから探す）
+    let at = -1;
+    let end = -1;
     words.forEach((word) => {
-      const at = q.indexOf(norm(word));
-      if (at >= 0 && (best < 0 || at < best)) best = at;
+      const from = q.indexOf(norm(word));
+      if (from < 0) return;
+      if (at < 0 || from < at) at = from;
+      end = Math.max(end, from + norm(word).length);
     });
-    if (best >= 0) hits.push({ item, at: best });
+    if (at >= 0) hits.push({ item, at, end });
   });
   // 「黒染め」は「染め」も含むので、より長く当たった項目を残すため、黒く染め直す指導を優先する
   if (hits.some((h) => h.item.id === "black_dye")) {
     const rest = hits.filter((h) => h.item.id !== "hair_dye" || /染髪|茶髪|脱色|パーマ|カラー/.test(q));
-    return rest.sort((a, b) => a.at - b.at).map((h) => h.item);
+    return rest.sort((a, b) => a.at - b.at);
   }
-  return hits.sort((a, b) => a.at - b.at).map((h) => h.item);
+  return hits.sort((a, b) => a.at - b.at);
 }
 
-// 長い名前から見る（「市川東」を「市川」に、「柏の葉」を「柏」に取り違えない）。
-// 「千葉県」「千葉の高校」は県のこととして読み、1文字の学校名は「柏高校」「柏のスマホ」の形だけ拾う
-function findSchools(q) {
-  let rest = q.replace(/千葉(?=県|の(学校|高校|校則))/g, "　");
-  const hits = SCHOOLS.filter((row) => new RegExp(`(^|\\D)${row.no}(?!\\d)`).test(q));
+// 質問の中の場所：都道府県と、千葉県の市区町村。見つけた言葉は rest から消し、学校名と取り違えないようにする。
+// 「船橋市」「船橋の学校」「船橋でスマホ禁止の学校」は市、「船橋高校」「船橋のスマホ」は学校名として読む。千葉も同じで、「千葉の学校」は県のこと
+const PREFS = GEO_PREFS.map(([code, name]) => ({ code, name, base: name.replace(/[都府県]$/, "") }));
+const OTHER_CITIES = GEO_CITIES.filter(([code]) => !code.startsWith(String(ANA_CHIBA)));
+const CHIBA_CITIES = GEO_CITIES.filter(([code]) => code.startsWith(String(ANA_CHIBA)))
+  .map(([code, name]) => ({ code, name: norm(name), label: name, base: norm(name).slice(0, -1) }));
+const LISTING = "(?=(?:の|で|に|にある|内の)[^、。]*(?:学校|高校|校則))";
+// 言葉としても使うので、後ろの形を見る県名（「大分ちがう」「三重に」）
+const WORDY_PREFS = [24, 44];
+
+function findPlaces(q) {
+  let rest = q;
+  const prefs = [];
+  const cities = [];
+  const take = (pattern, list, code) => {
+    if (!pattern.test(rest)) return;
+    rest = rest.replace(pattern, "　");
+    if (!list.includes(code)) list.push(code);
+  };
+  // 市区町村は、県名より先に見る（「千葉市」を千葉県に、「山形市」を山形県だけに取り違えない）
+  CHIBA_CITIES.forEach((city) => take(new RegExp(city.name, "g"), cities, city.code));
+  // 学校名（「柏の葉」など）は、場所の言葉として読まない
+  const hidden = [];
+  SCHOOLS.map((row) => norm(row.short)).sort((a, b) => b.length - a.length).forEach((short) => {
+    if (short.length < 3 || CHIBA_CITIES.some((city) => city.base === short) || !rest.includes(short)) return;
+    hidden.push(short);
+    rest = rest.split(short).join(`<${hidden.length - 1}>`);
+  });
+  const bases = CHIBA_CITIES.filter((city) => city.base !== "千葉" && (city.base.length > 1 || city.base === "柏" || city.base === "旭"));
+  // 「船橋と市川の学校」のように並べた場所も、まとめて読む
+  const run = rest.match(new RegExp(`(?:(?:${bases.map((city) => city.base).join("|")})(?:と|や|、|,|・)?)+${LISTING}`));
+  if (run) bases.forEach((city) => { if (run[0].includes(city.base)) take(new RegExp(city.base, "g"), cities, city.code); });
+  // 東京都は「京都」を含むので、東京を先に見る
+  PREFS.slice().sort((a, b) => (b.code === 13) - (a.code === 13)).forEach((pref) => {
+    take(new RegExp(pref.name, "g"), prefs, pref.code);
+    if (pref.code === ANA_CHIBA) take(new RegExp(pref.base + LISTING, "g"), prefs, pref.code);
+    else take(new RegExp(pref.base + (WORDY_PREFS.includes(pref.code) ? LISTING : ""), "g"), prefs, pref.code);
+  });
+  // ほかの県の市区町村（「横浜市」「新宿区」）は、その県のこととして読む。同じ名前が複数の県にあれば、最初の県。
+  // 千葉県の市区町村があるときは見ない（「千葉市中央区」を東京都の中央区と取り違えない）
+  if (!cities.length) OTHER_CITIES.forEach(([code, name]) => {
+    if (norm(name).length > 2) take(new RegExp(norm(name), "g"), prefs, Number(code.slice(0, 2)));
+  });
+  // 「千葉と東京のスマホ」のように、ほかの県と並べた千葉は、千葉高校ではなく県のこと
+  if (prefs.some((pref) => pref !== ANA_CHIBA)) take(/千葉(?!高校|高等学校)/g, prefs, ANA_CHIBA);
+  rest = rest.replace(/<(\d+)>/g, (all, index) => hidden[Number(index)]);
+  return { prefs, cities, rest };
+}
+
+// 質問の中の学校番号。「加入率が100以上」「定員が120」のような数を番号と取り違えないよう、次の形だけを番号と読む：
+// 0で始まる3桁（001）、「No.」「学校番号」付き、質問の先頭の番号とその並び（「100のスマホ」「026と100を比べて」）
+const NO_HEAD = /^(?:no\.?)?\d{3}(?:[と、,・や](?:no\.?)?\d{3})*(?=$|の(?!学校|高校)|を)/;
+function schoolNos(q) {
+  const head = q.match(NO_HEAD);
+  return [
+    ...[...q.matchAll(/(?:^|[^\d.])(0\d{2})(?![\d.%人校倍年月])/g)].map((m) => m[1]),
+    ...[...q.matchAll(/(?:no\.?|学校番号)(\d{3})(?!\d)/g)].map((m) => m[1]),
+    ...(head ? head[0].match(/\d{3}/g) : [])
+  ];
+}
+
+// 長い名前から見る（「市川東」を「市川」に、「柏の葉」を「柏」に取り違えない）。1文字の学校名は「柏高校」「柏のスマホ」の形だけ拾う。
+// 質問に出てきた順に返す
+function findSchools(q, places) {
+  let rest = places;
+  const nos = schoolNos(q);
+  const hits = SCHOOLS.filter((row) => nos.includes(row.no)).map((row) => ({ row, at: q.indexOf(row.no) }));
   SCHOOLS.slice().sort((a, b) => b.short.length - a.short.length).forEach((row) => {
     const short = norm(row.short);
     const found = short.length > 1
       ? rest.includes(short)
-      : new RegExp(`(^|[^一-龠])${short}(高校|高等学校|の|は|$)`).test(rest);
+      : new RegExp(`(^|[^一-龠])${short}(高校|高等学校|の|は|と|、|・|$)`).test(rest);
     if (!found) return;
-    rest = rest.split(short).join("　");
-    if (!hits.includes(row)) hits.push(row);
+    const at = rest.indexOf(short);
+    rest = rest.split(short).join("　".repeat(short.length));
+    if (!hits.some((hit) => hit.row === row)) hits.push({ row, at });
   });
-  return hits;
+  return hits.sort((a, b) => a.at - b.at).map((hit) => hit.row);
 }
 
-function findValue(item, q) {
+const NEGATION = "(?:(?:では|じゃ|で|が|は|の|も|されて|して|に(?:なって|されて|して))?(?:い|あり)?(?:ない|なく|なかった|ません)|以外)";
+function findValues(item, q) {
   // 長い値から見る（「一部可」と「一部」、「求めない」と「求める」を取り違えない）
-  return item.values.slice().sort((a, b) => b.length - a.length).find((value) => q.includes(norm(value))) || "";
+  // 「禁止ではない」「禁止以外」のように打ち消した値は、当たりにしない（逆の答えになるため、値ごとの学校数を答える）
+  let rest = q;
+  const found = item.values.slice().sort((a, b) => b.length - a.length).filter((value) => {
+    const word = norm(value);
+    rest = rest.replace(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + NEGATION, "g"), "　");
+    if (!rest.includes(word)) return false;
+    rest = rest.split(word).join("　");
+    return true;
+  });
+  return item.values.filter((value) => found.includes(value));
+}
+
+// 項目ごとの値を読む。値は、その項目の言葉から次の項目の言葉までの間で探す（「スマホが禁止でバイトが許可制」）。
+// 「スマホとバイトが禁止」のように並べた項目は、後ろの項目の値を使う。項目が1つなら、質問の全体で探す（「禁止のスマホ」）
+function readItems(hits, q) {
+  const list = hits.map(({ item, end }, index) => {
+    const next = hits[index + 1];
+    const part = hits.length === 1 ? q : q.slice(end, next ? Math.max(end, next.at) : q.length);
+    return { item, part, values: findValues(item, part) };
+  });
+  for (let i = list.length - 2; i >= 0; i -= 1) {
+    if (/^(と|や|も|、|,|・|と、|や、)?$/.test(list[i].part)) {
+      list[i].values = list[i].item.values.filter((value) => list[i + 1].values.includes(value));
+    }
+  }
+  return list;
 }
 
 function itemPath(item) {
   return `#/dist/${item.id}`;
 }
 
-function findHref(item, value) {
-  return `#/${findPath({ [item.id]: [value] }, "")}`;
+function cityFilter(cities) {
+  return cities.length ? { [CITY_FILTER]: cities } : {};
+}
+
+// 答えの対象の言い方：「千葉県立高校119校」「船橋市の県立高校8校」
+function scopeText(cities, rows) {
+  return cities.length ? `${cities.map(cityLabel).join("・")}の県立高校${rows.length}校` : `千葉県立高校${rows.length}校`;
+}
+
+function cityLabel(code) {
+  return cityName(code) || CHIBA_CITIES.find((city) => city.code === code).label;
 }
 
 function schoolList(rows) {
@@ -111,33 +217,98 @@ function schoolList(rows) {
   return rows.length > 10 ? `${names} ほか${rows.length - 10}校` : names;
 }
 
-function sharesLine(item) {
-  const parts = item.values
-    .map((value) => ({ value, count: countOf(item.id, value) }))
+function shares(item, rows) {
+  return anaValues(item, rows)
+    .map((value) => ({ value, count: rows.filter((row) => row.values[item.id] === value).length }))
     .filter((part) => part.count > 0)
-    .map((part) => `${part.value} ${part.count}校`);
-  return `${SCHOOLS.length}校のうち、${parts.join("・")}です。`;
+    .map((part) => `${part.value} ${part.count}校`)
+    .join("・");
 }
 
-function answerItem(item, q) {
-  const value = findValue(item, q);
-  if (value) {
-    const rows = matchingSchools({ [item.id]: [value] });
-    return {
-      lines: rows.length
-        ? [`「${item.label}」が「${value}」の学校は、${SCHOOLS.length}校のうち${rows.length}校です（${schoolList(rows)}）。`]
-        : [`「${item.label}」が「${value}」の学校は、${SCHOOLS.length}校の中にはありません。`],
-      links: [
-        rows.length ? { label: "この条件で探す", href: findHref(item, value) } : null,
-        { label: `「${item.label}」の分布を見る`, href: itemPath(item) }
-      ].filter(Boolean)
-    };
+// 項目についての答え。値がある項目は条件としてすべて満たす学校を、値がない項目は、その学校の中での値ごとの学校数を答える
+function answerItems(list, cities) {
+  const base = matchingSchools(cityFilter(cities));
+  const scope = scopeText(cities, base);
+  if (!base.length) return answerCities(cities);
+  const conds = list.filter((entry) => entry.values.length);
+  const open = list.filter((entry) => !entry.values.length).map((entry) => entry.item);
+  const filters = { ...cityFilter(cities), ...Object.fromEntries(conds.map((entry) => [entry.item.id, entry.values])) };
+  const rows = matchingSchools(filters);
+  const lines = [];
+  if (conds.length) {
+    const text = conds.map(({ item, values }) => `「${item.label}」が${values.map((value) => `「${value}」`).join("か")}`).join("で、");
+    lines.push(rows.length
+      ? `${text}の学校は、${scope}のうち${rows.length}校です（${schoolList(rows)}）。`
+      : `${text}の学校は、${scope}の中にはありません。`);
   }
-  const lines = [`「${item.label}」は、${sharesLine(item)}`, item.hint];
-  if (item.data) lines.push("数値の大きい順の一覧や順位は出していません。分布の画面で、1校ずつの位置を見られます。");
-  if (item.values.includes("書いていない")) lines.push("「書いていない」は、自由という意味ではありません。文書に書かれていない、という値です。");
-  if (item.standard) lines.push(`外の基準：${item.standard.text}（${item.standard.source}）`);
-  return { lines, links: [{ label: "分布を見る", href: itemPath(item) }] };
+  const shown = rows.length ? open.slice(0, 4) : [];
+  shown.forEach((item) => {
+    lines.push(`「${item.label}」は、${conds.length ? `その${rows.length}校` : scope}のうち、${shares(item, rows)}です。`);
+  });
+  if (rows.length && open.length > shown.length) lines.push(`ほかに「${open.slice(4).map((item) => item.label).join("」「")}」も見つかりました。分けて聞くと、分布を答えます。`);
+  if (!conds.length && open.length === 1) lines.push(open[0].hint);
+  if (open.some((item) => item.data)) lines.push("数値の大きい順の一覧や順位は出していません。分布の画面で、1校ずつの位置を見られます。");
+  if (lines.some((line) => line.includes("書いていない"))) {
+    lines.push("「書いていない」は、自由という意味ではありません。文書に書かれていない、という値です。");
+  }
+  if (!conds.length && open.length === 1 && open[0].standard) lines.push(`外の基準：${open[0].standard.text}（${open[0].standard.source}）`);
+  return {
+    lines,
+    links: [
+      (conds.length || cities.length) && rows.length ? { label: "この条件で探す", href: `#/${findPath(filters)}` } : null,
+      ...list.slice(0, 4).map(({ item }) => ({ label: `「${item.label}」の分布を見る`, href: itemPath(item) }))
+    ].filter(Boolean)
+  };
+}
+
+// 市区町村だけを聞かれたとき：その市区町村の学校をすべて挙げる
+function answerCities(cities) {
+  const lines = cities.map((code) => {
+    const rows = matchingSchools(cityFilter([code]));
+    return rows.length
+      ? `${cityLabel(code)}の千葉県立高校（全日制）は${rows.length}校です（${rows.map(shortName).join("、")}）。`
+      : `${cityLabel(code)}には、このデータに入っている千葉県立高校（全日制）はありません。`;
+  });
+  const known = cities.filter(cityName);
+  return {
+    lines,
+    links: [known.length
+      ? { label: "この市区町村の学校を見る", href: `#/${findPath(cityFilter(known))}` }
+      : { label: "条件で探す", href: "#/find" }]
+  };
+}
+
+const HOKKAIDO = 1;
+// 県だけを聞かれたとき（「千葉の学校」）
+function answerChiba() {
+  return {
+    lines: [`このデータに入っているのは、千葉県立高校（全日制）${SCHOOLS.length}校です。項目名や市区町村名といっしょに聞くと、当てはまる学校を答えます（例：「船橋市の学校」「スマホが禁止の学校」）。`],
+    links: [{ label: "条件で探す", href: "#/find" }, { label: "項目の一覧を見る", href: "#/items" }]
+  };
+}
+
+// 千葉県以外の都道府県：校則はまだ無い。千葉の数で答えない。学校のデータがある北海道は、その項目の学校数を答える
+function answerPrefs(prefs, list) {
+  const names = prefs.map(anaPrefName).join("・");
+  const data = list.map((entry) => entry.item).filter((item) => item.data).slice(0, 4);
+  const lines = [`${names}の校則は、まだ集めていません。校則の値があるのは、千葉県立高校（全日制）${SCHOOLS.length}校だけです。`];
+  if (data.length && prefs.some((pref) => pref !== HOKKAIDO)) lines.push("学校のデータがあるのも、千葉県立高校と北海道立高校（全日制）だけです。");
+  if (prefs.includes(HOKKAIDO)) {
+    data.forEach((item) => {
+      const has = HOKKAIDO_ROWS.some((row) => isKnown(row.values[item.id]));
+      lines.push(has
+        ? `北海道立高校（全日制）${HOKKAIDO_ROWS.length}校の「${item.label}」は、${shares(item, HOKKAIDO_ROWS)}です。千葉県とは時点と数え方が違います。`
+        : `北海道立高校の「${item.label}」は、元の資料に値がありません。`);
+    });
+  }
+  lines.push(`全国の台帳にある高校の数は、${prefs.map((pref) => `${anaPrefName(pref)}が${anaLedgerRows(pref).length.toLocaleString("ja-JP")}校`).join("、")}です（国立・公立・私立の合計）。`);
+  return {
+    lines,
+    links: prefs.slice(0, 4).map((pref) => ({
+      label: `${anaPrefName(pref)}を分析の地図で見る`,
+      href: `#/${anaPath({ pref, area: "", city: "", schoolId: "", fam: data.length && pref === HOKKAIDO ? "data" : "ledger", group: "", on: null })}`
+    })).concat(list.length ? { label: `千葉県の「${list[0].item.label}」の分布を見る`, href: itemPath(list[0].item) } : [])
+  };
 }
 
 function answerSchoolData(row, item) {
@@ -188,9 +359,33 @@ function answerSchool(row) {
   };
 }
 
+// 学校が2校以上、または項目が2つ以上：学校ごとに1行で答える
+const SCHOOL_MAX = 6;
+function answerSchools(rows, items) {
+  const shown = rows.slice(0, SCHOOL_MAX);
+  const shownItems = items.slice(0, 6);
+  const text = (row, item) => (item.data ? eduText(item.data, row) : row.values[item.id]);
+  const lines = shown.map((row) => (shownItems.length
+    ? `${row.name}：${shownItems.map((item) => `${item.label}は「${text(row, item)}」`).join("、")}`
+    : `${row.name}：文書は「${row.docTitle}」、${cityName(row.city)}`));
+  if (rows.length > shown.length) lines.push(`ほかに${rows.slice(SCHOOL_MAX).map(shortName).join("、")}も見つかりました。分けて聞いてください。`);
+  if (items.length > shownItems.length) lines.push(`ほかに「${items.slice(6).map((item) => item.label).join("」「")}」も見つかりました。分けて聞いてください。`);
+  if (shownItems.some((item) => shown.some((row) => row.values[item.id] === "書いていない"))) {
+    lines.push("「書いていない」は、自由という意味ではありません。文書に書かれていない、という値です。");
+  }
+  if (shownItems.length) lines.push("根拠の場所や出典は、学校の画面と分布の画面で見られます。");
+  const trio = shown.slice(0, 3);
+  return {
+    lines,
+    links: (trio.length > 1 ? [{ label: rows.length > 3 ? `はじめの3校（${trio.map(shortName).join("・")}）を並べて見る` : `${trio.length}校を並べて見る`, href: `#/${comparePath(trio.map((row) => row.id))}` }] : [])
+      .concat(shown.map((row) => ({ label: `${row.name}を開く`, href: `#/school/${row.id}` })))
+  };
+}
+
+const RANKING = /おすすめ|オススメ|いい学校|良い学校|一番|ランキング|順位|ゆるい|厳しい|きびしい|どこがいい|偏差値|入りやすい|難しい|上位|トップ(?!ページ|画面|に戻|へ戻)/;
 const TOPICS = [
   {
-    test: /おすすめ|オススメ|いい学校|良い学校|一番|ランキング|順位|ゆるい|厳しい|きびしい|どこがいい|偏差値|入りやすい|難しい|上位|トップ/,
+    test: RANKING,
     answer: () => ({
       lines: [
         "学校の順位やおすすめは出していません。校則の良し悪しも決めません。偏差値も扱っていません。",
@@ -216,16 +411,16 @@ const TOPICS = [
     answer: () => ({
       lines: [
         "学校の画面やトップの学校一覧で「並べる」を押すと、最大3校まで入ります。",
-        "ヘッダーの「並べる」から一覧を開き、2校以上で「並べて見る」を押すと、学校を列、項目を行にした表が出ます。校則は、はじめは値が違う項目だけを出します。その下に、生徒数や倍率、進路などの学校のデータも並びます。"
+        "ヘッダーの「並べる」から一覧を開き、2校以上で「並べて見る」を押すと、学校を列、項目を行にした表が出ます。画面のアドレスを送ると、同じ比較を開けます。校則は、はじめは値が違う項目だけを出します。その下に、生徒数や倍率、進路などの学校のデータも並びます。"
       ],
       links: [{ label: "並べる学校を探す", href: "#/find" }]
     })
   },
   {
-    test: /探|条件|絞/,
+    test: /探|条件|絞|トップ/,
     answer: () => ({
       lines: [
-        "トップの画面で項目と値を選ぶと、選んだ項目をすべて満たす学校が出ます。同じ項目で値を複数選ぶと、どれかに当てはまる学校が出ます。",
+        "トップの画面で項目と値を選ぶと、選んだ項目をすべて満たす学校が出ます。同じ項目で値を複数選ぶと、どれかに当てはまる学校が出ます。市区町村でも絞れます。",
         "選んだ条件は画面のアドレスに残るので、そのまま人に送れます。"
       ],
       links: [{ label: "トップを開く", href: "#/find" }]
@@ -235,8 +430,8 @@ const TOPICS = [
     test: /反応|このままでいい|見直したい|投票|押す/,
     answer: () => ({
       lines: [
-        "「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。押したあと、その項目の分布の画面で、ほかの人の割合が見られます。",
-        "ほかの人の人数と割合は見本で、実際に集めた反応ではありません。学校の校則1つずつには押せません。押した記録は、このブラウザにだけ残ります。"
+        "「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。「書いていない」にも押せます。",
+        "反応はまだ集めていません。「並べる」の画面の人数と割合は見本で、実際に集めた反応ではありません。押した反応は、その学校ではなく、同じ項目と値の決まり全体へのものです。押した記録は、このブラウザにだけ残ります。"
       ],
       links: [{ label: "項目の一覧を見る", href: "#/items" }]
     })
@@ -248,7 +443,7 @@ const TOPICS = [
         `千葉県立高校（全日制）${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（校則データ ${SCHOOL_DATA_VERSION}・確認日 ${CHECKED_ON}）。`,
         "値は、AI の下書きを公開文書と照らし合わせたもので、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せず、掲載先へリンクします。",
         "生徒数・入試・進路などの学校のデータは、千葉県教育委員会の公表値（教育便覧、志願者確定数、地域協議会の基礎資料など）を整理したものです。項目ごとの出典と時点は、分布の画面に書いています。",
-        "「このままでいい」「見直したい」の人数と割合は見本です。"
+        "誤りを見つけたら、画面の下の「誤りを見つけたら」から知らせてください。"
       ],
       links: [{ label: "千葉県の校則一覧", href: LIST_URL, external: true }]
     })
@@ -278,7 +473,11 @@ const TOPICS = [
     })
   },
   {
-    test: /^(こんにちは|こんばんは|おはよう|はじめまして|ありがとう|どうも)/,
+    test: /^(こんにちは|こんばんは|おはよう)/,
+    answer: () => ({ lines: ["こんにちは。項目名（地毛証明、スマホ、アルバイトなど）か、学校名を入れてください。"], links: [] })
+  },
+  {
+    test: /^(ありがとう|どうも)/,
     answer: () => ({ lines: ["どういたしまして。項目名（地毛証明、スマホ、アルバイトなど）か、学校名を入れてください。"], links: [] })
   }
 ];
@@ -295,17 +494,32 @@ function fallback() {
   };
 }
 
+// 正式名の「千葉県立」「県立」は、学校名が続くときだけ先に外す（「千葉県立柏高等学校」の「千葉県」を場所として読まない）。
+// 直前が漢字のときは外さない（「神奈川県立柏高校」を柏高校と取り違えない）
+const FORMAL = new RegExp(`(^|[^一-龠])(?:千葉)?県立(?=(?:${SCHOOLS.map((row) => norm(row.short)).sort((a, b) => b.length - a.length).join("|")})(?:高校|高等学校))`, "g");
+
 export function answer(text) {
-  const q = norm(text);
-  const items = findItems(q);
-  const schools = findSchools(q);
-  if (schools.length && items.length) return answerSchoolItem(schools[0], items[0]);
-  if (items.length && !/並べ|比べ|比較/.test(q)) {
-    const first = answerItem(items[0], q);
-    if (items.length > 1) first.lines.push(`ほかに「${items.slice(1, 3).map((item) => item.label).join("」「")}」も見つかりました。1つずつ聞くと、分布を答えます。`);
-    return first;
-  }
-  if (schools.length) return answerSchool(schools[0]);
+  const q = norm(text).replace(FORMAL, "$1");
+  const { prefs, cities, rest } = findPlaces(q);
+  const schools = findSchools(q, rest);
+  const list = readItems(findItems(rest), rest);
+  const items = list.map((entry) => entry.item);
+  const others = prefs.filter((pref) => pref !== ANA_CHIBA);
+  const comparing = /並べ|比べ|比較/.test(q);
   const topic = TOPICS.find((t) => t.test.test(text.normalize("NFKC")));
-  return topic ? topic.answer() : fallback();
+  let result;
+  if (schools.length > 1 || (schools.length && items.length > 1)) result = answerSchools(schools, items);
+  else if (schools.length) result = items.length ? answerSchoolItem(schools[0], items[0]) : answerSchool(schools[0]);
+  else if (!items.length && RANKING.test(q)) result = topic.answer();
+  else if (others.length && !prefs.includes(ANA_CHIBA) && !cities.length) return answerPrefs(others, list);
+  else if (items.length && (!comparing || cities.length)) result = answerItems(list, cities);
+  else if (cities.length) result = answerCities(cities);
+  else if (topic) result = topic.answer();
+  else result = prefs.includes(ANA_CHIBA) ? answerChiba() : fallback();
+  const lines = result.lines.slice();
+  if (/(市|私|国)立(?!市)/.test(q) && (schools.length || cities.length || items.length)) {
+    lines.unshift("このデータに、市立・私立・国立の高校は入っていません。千葉県立高校（全日制）について答えます。");
+  }
+  if (others.length) lines.push(`${others.map(anaPrefName).join("・")}の校則は、まだ集めていません。`);
+  return { ...result, lines };
 }

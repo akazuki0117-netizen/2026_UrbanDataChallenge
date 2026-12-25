@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
+import { comparePath } from "../lib/route.js";
 import { Icon } from "./common.jsx";
 
 const LOGO = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20v-4h3v4";
@@ -40,7 +41,7 @@ function CompareMenu({ menuRef, onClose }) {
         </ul>
       ) : <p className="menu-empty">0校</p>}
       <div className="menu-foot">
-        {rows.length >= 2 ? <button type="button" className="btn" onClick={() => leave("compare")}>並べて見る</button> : null}
+        {rows.length >= 2 ? <button type="button" className="btn" onClick={() => leave(comparePath(compareIds))}>並べて見る</button> : null}
         {rows.length < 3 ? (
           <div className="row">
             <button type="button" className="btn sub" onClick={() => leave("items")}>項目から選ぶ</button>

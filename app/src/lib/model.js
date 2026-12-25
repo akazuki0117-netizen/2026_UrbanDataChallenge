@@ -2,6 +2,7 @@
  * 探す・分析・分布・項目の画面は、校則と学校のデータを同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
 import { SCHOOL_DATA } from "../data/schools.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
+import { GEO_CITIES } from "../data/cities.js";
 import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
@@ -162,16 +163,9 @@ export function isRule(item) {
   return !item.data;
 }
 
-// 全国の台帳（national.js）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる
+// 全国の台帳（national.js）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる。
+// 校則は公立だけを集めているので、設置者は項目にしない（私立の校則もあるように読めるため）
 export const LEDGER_ITEMS = [
-  {
-    id: "est",
-    group: "学校の種類",
-    label: "設置者",
-    values: ["国立", "公立", "私立"],
-    hint: "公立は、都道府県立と市町村立などです。",
-    ledger: true
-  },
   {
     id: "branch",
     group: "学校の種類",
@@ -181,7 +175,7 @@ export const LEDGER_ITEMS = [
     ledger: true
   }
 ];
-export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, values: { est, branch } }));
+export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, isPublic: est === "公立", values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
 // 学校のデータは schools.js（build_schools.py が校則データから作る）
@@ -190,7 +184,7 @@ export const SCHOOLS = SCHOOL_DATA.map((row) => {
   RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
   // 学校のデータは区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
   DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
-  // 全国の台帳（設置者、本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
+  // 全国の台帳（本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
   const ledger = LEDGER_BY_CODE.get(row.code);
   LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
   return { ...row, pref: ANA_CHIBA, docTitle: row.docTitle || "文書が見つからない", values };
@@ -281,9 +275,20 @@ export function keywordHit(row, q) {
   return words.every((word) => text.includes(word));
 }
 
+// 市区町村の条件は、項目（ITEMS）ではなく学校の場所で見る。filters には city として、市区町村コードを入れる
+export const CITY_FILTER = "city";
+export const SCHOOL_CITIES = GEO_CITIES
+  .map(([code, name]) => ({ code, name, count: SCHOOLS.filter((row) => row.city === code).length }))
+  .filter((city) => city.count)
+  .sort((a, b) => a.code.localeCompare(b.code));
+const CITY_NAMES = new Map(SCHOOL_CITIES.map((city) => [city.code, city.name]));
+export function cityName(code) {
+  return CITY_NAMES.get(code) || "";
+}
+
 export function matchingSchools(filters, q = "") {
   const ids = Object.keys(filters);
-  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(row.values[id])))
+  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : row.values[id])))
     .slice()
     .sort((a, b) => a.no.localeCompare(b.no, "ja"));
 }

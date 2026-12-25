@@ -7,7 +7,7 @@ import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { reactable } from "../lib/reactions.js";
 import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
-import { ReactionButtons } from "../components/Reactions.jsx";
+import { ReactionButtons, ReactionNote } from "../components/Reactions.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
@@ -63,7 +63,7 @@ function schoolTrail(row, schoolEntry) {
     : from && from.kind === "find"
       ? trailFind(from.path)
       : from && from.kind === "compare"
-        ? trailHome().concat({ label: "並べる", path: "compare" })
+        ? trailHome().concat({ label: "並べる", path: from.path || "compare" })
         : from && from.kind === "analysis"
           ? trailAnalysisBack(from.path)
           : trailHome();
@@ -87,12 +87,13 @@ function PlainSchoolView({ row }) {
   const { trail, back } = schoolTrail(row, schoolEntry);
   const city = anaCity(row.city);
   const ledger = row.ledger;
+  const outOfScope = Boolean(ledger) && !ledger.isPublic; // 校則を集める対象は公立だけ
   const place = row.data && row.data.edu.A10;
   const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: row.data ? "data" : "ledger", group: "", on: null });
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={[anaPrefName(row.pref), ledger ? ledger.values.est : "", ledger ? ledger.values.branch : ""].filter(Boolean).join("・")} title={row.fullName} />
+      <PageHead eyebrow={[anaPrefName(row.pref), ledger ? ledger.values.branch : ""].filter(Boolean).join("・")} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
@@ -101,7 +102,6 @@ function PlainSchoolView({ row }) {
               <div><dt>都道府県</dt><dd>{anaPrefName(row.pref)}</dd></div>
               {city ? <div><dt>市区町村</dt><dd>{city[1]}</dd></div> : null}
               {place ? <div><dt>所在地</dt><dd>{place}</dd></div> : null}
-              {ledger ? <div><dt>設置者</dt><dd>{ledger.values.est}</dd></div> : null}
               {ledger ? <div><dt>本校・分校</dt><dd>{ledger.values.branch}</dd></div> : null}
               <div><dt>学校コード</dt><dd>{row.code}</dd></div>
             </dl>
@@ -121,12 +121,16 @@ function PlainSchoolView({ row }) {
           ) : (
             <section className="card rules" aria-labelledby="g-edu">
               <h2 id="g-edu" className="jump-target">学校のデータ</h2>
-              <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、まだ集めていません。学校のデータは、千葉県立高校と北海道立高校（全日制）だけです。</p>
+              <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、{outOfScope ? "" : "まだ"}集めていません。学校のデータは、千葉県立高校と北海道立高校（全日制）だけです。</p>
             </section>
           )}
           <section className="card rules" aria-labelledby="g-rules">
             <h2 id="g-rules" className="jump-target">校則</h2>
-            <p className="edu-lead">この学校の校則は、まだ集めていません。校則の{RULE_ITEMS.length}項目は、千葉県立高校（全日制）だけです。</p>
+            <p className="edu-lead">
+              {outOfScope
+                ? "この学校の校則は掲載しておりません。"
+                : `この学校の校則は、まだ集めていません。校則の${RULE_ITEMS.length}項目は、千葉県立高校（全日制）だけです。`}
+            </p>
           </section>
           <p className="edu-lead">学校の名前と種類は、文部科学省『学校コード一覧』をもとにしています。</p>
           <BackButton back={back} />
@@ -193,6 +197,7 @@ function RuleSchoolView({ row }) {
         </aside>
         <div className="school-main">
           <EduSchoolCard row={row} />
+          <ReactionNote />
           {RULE_GROUPS.map((group, index) => (
             <section className="card rules" aria-labelledby={`g-${index}`} key={group.name}>
               <h2 id={`g-${index}`} className="jump-target">{group.name} <span className="h-count">{group.items.length}</span></h2>
@@ -202,11 +207,12 @@ function RuleSchoolView({ row }) {
                   {group.items.map((item) => {
                     const value = row.values[item.id];
                     const none = !reactable(value);
+                    const blank = none || value === "書いていない"; // 根拠の場所が無い値
                     return (
                       <tr className={none ? "is-none" : undefined} key={item.id}>
                         <th scope="row" className="r-item"><button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button></th>
                         <td className="r-val"><ToneChip value={value} /></td>
-                        <td className="r-where">{none ? "—" : <Where text={row.evidence[item.id] || "記録なし"} />}</td>
+                        <td className={`r-where${blank ? " is-blank" : ""}`}>{blank ? "—" : <Where text={row.evidence[item.id] || "記録なし"} />}</td>
                         <td className="r-react">{none ? <span className="r-none">—</span> : <ReactionButtons item={item} value={value} />}</td>
                       </tr>
                     );

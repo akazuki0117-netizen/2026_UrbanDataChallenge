@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 この CLAUDE.md は `app/` の運用方法と、AWS Amplify Gen 3 でデプロイするときのルールを書く。
 
-アプリの名前は **Politica（ポリティカ）**。`cocatrix` はチーム名で、Amplify のアプリ名にも使っている（Amplify のアプリ名は改名できないので、このまま使う）。
+アプリの名前は **KOSOKU**（仮。前は Politica。下の手順の AWS のプロファイル名 `politica` は、そのまま使う）。`cocatrix` はチーム名で、Amplify のアプリ名にも使っている（Amplify のアプリ名は改名できないので、このまま使う）。
 
 ## 環境構築（何も入っていない PC から、1人1回）
 
@@ -80,7 +80,7 @@ Amplify **Gen 3** は AWS CLI v2 のサブコマンド `aws amplifygen3` で操�
 
 ### アプリについて
 
-- **Politica は Amplify のアプリ `cocatrix`（リージョン `ap-northeast-1`）に載せる。作成済み**。`aws amplifygen3 create` は実行しない
+- **KOSOKU は Amplify のアプリ `cocatrix`（リージョン `ap-northeast-1`）に載せる。作成済み**。`aws amplifygen3 create` は実行しない
 - アプリ名は URL の `<app>.amplify.app` になり、後から改名できない。`amplify.jsonc` の `name` は必ず `cocatrix`
 - **デプロイ（`aws amplifygen3 deploy`）は、ユーザーに頼まれたときだけ実行する**。コードを直したついでや、確認のためにデプロイしない
 - **デプロイ先は基本 `preview`**。`production`（本番）に出すのは、ユーザーが「本番に」と**はっきり書いたときだけ**。「デプロイして」だけなら `preview` に出す
