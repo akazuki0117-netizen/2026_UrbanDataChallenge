@@ -228,7 +228,7 @@ function Scope({ state, rows, parent }) {
     const ledger = LEDGER_BY_CODE.get(picked.code);
     body = (
       <>
-        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.est}・${ledger.values.branch}` : ""}<br />校則は、千葉県立高校だけです</p>
+        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />校則は、千葉県立高校だけです</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool("n" + picked.code)}>学校を開く</button>
         </div>
@@ -333,9 +333,9 @@ function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }) {
     <div className={`ana-item${anyPicked ? " is-on" : ""}`}>
       <div className="ana-h">
         <h3>
-          {item.ledger
+          {item.ledger || (state.pref && state.pref !== ANA_CHIBA)
             ? item.label
-            // 分布の画面は千葉県立高校の項目だけ（全国の台帳には無い）
+            // 分布の画面は千葉県立高校だけなので、全国の台帳の項目と、ほかの都道府県を見ているときは、つながない
             : <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}<span aria-hidden="true"> ›</span></button>}
         </h3>
         {mark}
@@ -509,7 +509,7 @@ export default function AnalysisView({ state }) {
   return (
     <>
       <Crumbs items={trailAnalysis(state)} />
-      <PageHead eyebrow={`全国の高校${n(LEDGER_ROWS.length)}校・校則${RULE_ITEMS.length}項目・学校のデータ${DATA_ITEMS.length}項目`} title="分析" />
+      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（公立高校だけ）・学校のデータ${DATA_ITEMS.length}項目・全国の台帳${n(LEDGER_ROWS.length)}校`} title="分析" />
       <div className="dash">
         <section className="card dash-map jump-target" id="ana-map" aria-label={`地図：${levels[levels.length - 1].name}`}>
           <div className="map-stage" data-level={levels.length} ref={stageRef} onPointerMove={onPointerMove}

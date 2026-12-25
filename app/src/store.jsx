@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { schoolById } from "./lib/model.js";
 import { loadReactions, saveReactions, REACTION_KINDS } from "./lib/reactions.js";
-import { parseHash, findPath } from "./lib/route.js";
+import { parseHash, comparePath, findPath } from "./lib/route.js";
 import { anaPath } from "./lib/analysis.js";
 
 const STORAGE_KEY = "kosoku-compare";
@@ -74,7 +74,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (route.view === "find") findMemo.current.route = findPath(route.filters);
+    if (route.view === "find") findMemo.current.route = findPath(route.filters, route.q, route.page);
   }, [route]);
 
   const go = useCallback((path, options) => {
@@ -100,11 +100,21 @@ export function StoreProvider({ children }) {
     const next = adding ? compareIds.concat(id) : compareIds.filter((other) => other !== id);
     setCompareIds(next);
     saveCompare(next);
+    // 自分の一覧を並べて見ているときは、アドレスの学校もそろえる（人から届いたアドレスの学校は変えない）
+    if (route.view === "compare" && comparePath(route.ids) === comparePath(compareIds)) go(comparePath(next), { replace: true });
     setStatus(adding
       ? `${row.name}を並べる対象に入れました（${next.length} / 3）`
       : `${row.name}を並べる対象から外しました（${next.length} / 3）`);
     if (adding) setPulse((n) => n + 1);
-  }, [compareIds]);
+  }, [compareIds, route, go]);
+
+  // 人から届いたアドレスの学校を、自分の一覧に入れる（いまの一覧と入れかえる）
+  const replaceCompare = useCallback((ids) => {
+    setCompareIds(ids);
+    saveCompare(ids);
+    setStatus(`${ids.length}校を並べる一覧に入れました`);
+    setPulse((n) => n + 1);
+  }, []);
 
   const toggleReaction = useCallback((id, kind) => {
     const next = { ...reactions };
@@ -119,14 +129,14 @@ export function StoreProvider({ children }) {
   // 学校の画面を開く。どこから来たかを覚えて、パンくずと「戻る」に使う
   const openSchool = useCallback((id, fromMenu) => {
     let entry;
-    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "" };
-    else if (!fromMenu && route.view === "find") entry = { id, kind: "find", path: findPath(route.filters) };
+    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "", page: route.page };
+    else if (!fromMenu && route.view === "find") entry = { id, kind: "find", path: findPath(route.filters, route.q, route.page) };
     else if (!fromMenu && route.view === "analysis") entry = { id, kind: "analysis", path: anaPath(route) };
-    else entry = { id, kind: "compare" };
+    else entry = { id, kind: "compare", path: comparePath(!fromMenu && route.view === "compare" && route.ids.length ? route.ids : compareIds) };
     setSchoolEntry(entry);
     saveEntry(entry);
     go("school/" + id);
-  }, [route, go]);
+  }, [route, go, compareIds]);
 
   const toggleCompareRow = useCallback((id, force) => {
     setCompareOpen((current) => {
@@ -139,7 +149,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     hash, route, go, announce, status, setStatus,
-    compareIds, toggleCompare, pulse,
+    compareIds, toggleCompare, replaceCompare, pulse,
     menuOpen, setMenuOpen,
     reactions, toggleReaction,
     schoolEntry, openSchool,

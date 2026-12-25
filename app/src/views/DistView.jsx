@@ -2,8 +2,8 @@
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
 import { RULE_ITEMS, SCHOOLS, isRule, itemById, pct, segTone } from "../lib/model.js";
-import { trailDist } from "../lib/route.js";
-import { Crumbs, EduShort, PageHead, SchoolRowButtons, ValChip } from "../components/common.jsx";
+import { distPath, trailDist } from "../lib/route.js";
+import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 import { ReactionCard } from "../components/Reactions.jsx";
 
 // 1校を1つの点にして、数値の位置に並べる。点の色は区分の色。同じ位置の点は上に積む。
@@ -84,9 +84,9 @@ export default function DistView({ state }) {
   }));
   const openPart = parts.find((part) => part.value === state.openValue && part.rows.length);
   const pick = (value) => {
-    const next = state.openValue === value ? "" : "/" + encodeURIComponent(value);
-    go("dist/" + state.itemId + next, { replace: true });
+    go(distPath(state.itemId, state.openValue === value ? "" : value), { replace: true });
   };
+  const { pageRows, listRef, pager } = usePages(openPart ? openPart.rows : [], state.page, (page) => distPath(state.itemId, state.openValue, page));
   // 前後の項目は、校則なら校則、学校のデータなら学校のデータの中で動く
   const family = isRule(item) ? RULE_ITEMS : DATA_ITEMS;
   const index = family.findIndex((row) => row.id === item.id);
@@ -97,7 +97,7 @@ export default function DistView({ state }) {
       <Crumbs items={trailDist(state)} />
       <PageHead eyebrow={item.group} title={item.label} lead={item.hint} />
       <div className="card dist-chart">
-        <p className="dist-total">{total}校の内訳</p>
+        <p className="dist-total">千葉県立高校{total}校の内訳</p>
         <div className="dist-bar" role="group" aria-label={`${item.label}の内訳`}>
           {parts.filter((part) => part.rows.length).map((part) => {
             const n = part.rows.length;
@@ -130,10 +130,10 @@ export default function DistView({ state }) {
         </div>
       </div>
       {openPart ? (
-        <section className="card dist-list" aria-labelledby="dist-list-h">
+        <section className="card dist-list paged" aria-labelledby="dist-list-h" tabIndex={-1} ref={listRef}>
           <h2 id="dist-list-h"><ValChip value={openPart.value} />の学校 <span className="h-count">{openPart.rows.length}</span></h2>
           <ul className="school-list">
-            {openPart.rows.map((row) => (
+            {pageRows.map((row) => (
               <li className="school-row" key={row.id}>
                 <p>
                   <span className="no">{row.no}・{row.course}</span><br /><strong>{row.name}</strong>
@@ -143,6 +143,7 @@ export default function DistView({ state }) {
               </li>
             ))}
           </ul>
+          <Pagination {...pager} />
         </section>
       ) : <p className="dist-guide">帯か下の値を押すと、その値の学校を表示します。</p>}
       {isRule(item) ? <ReactionCard item={item} /> : <EduStrip item={item} openValue={openPart ? openPart.value : ""} />}

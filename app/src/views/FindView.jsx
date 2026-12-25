@@ -1,9 +1,9 @@
 /* トップ（探す）：学校名と、項目 × 値の条件で学校を絞る。選んだ条件はアドレスに残す */
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
-import { ITEMS, SCHOOLS, findGroups, isRule, itemById, matchingSchools, revisedText } from "../lib/model.js";
+import { CITY_FILTER, ITEMS, SCHOOLS, SCHOOL_CITIES, cityName, findGroups, isRule, itemById, matchingSchools, revisedText } from "../lib/model.js";
 import { findPath, trailFind } from "../lib/route.js";
-import { Crumbs, EduShort, SchoolNameButton, SchoolRowButtons, ValChip } from "../components/common.jsx";
+import { Crumbs, EduShort, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 
 export default function FindView({ state }) {
   const { go, announce, findMemo } = useStore();
@@ -11,9 +11,11 @@ export default function FindView({ state }) {
   const [focusId, setFocusId] = useState(findMemo.current.focusId);
   const [draft, setDraft] = useState(q);
   const rows = matchingSchools(filters, q);
+  const { page, pageCount, pageRows, listRef, pager } = usePages(rows, state.page, (next) => findPath(filters, q, next));
   const focus = itemById(focusId) || ITEMS.find((item) => filters[item.id]) || ITEMS[0];
   const groups = findGroups();
   const active = ITEMS.filter((item) => filters[item.id]);
+  const cities = filters[CITY_FILTER] || [];
 
   const pickFocus = (id) => {
     setFocusId(id);
@@ -21,20 +23,22 @@ export default function FindView({ state }) {
   };
   const replace = (nextFilters, nextQ = q) => go(findPath(nextFilters, nextQ), { replace: true });
 
-  // 条件を変えたら、当てはまる学校の数を読み上げる
+  // 学校名の条件が変わったときだけ、入力欄をそろえる（絞り込む前の入力は、ほかの条件を選んでも残す）
+  useEffect(() => { setDraft(q); }, [q]);
+
+  // 条件やページを変えたら、当てはまる学校の数とページを読み上げる
   const first = useRef(true);
   useEffect(() => {
-    setDraft(q);
     if (first.current) {
       first.current = false;
       return;
     }
-    announce(`${rows.length} / ${SCHOOLS.length}校`);
+    announce(`${rows.length} / ${SCHOOLS.length}校${pageCount > 1 ? `、${page} / ${pageCount}ページ` : ""}`);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleFilter = (itemId, value) => {
     pickFocus(itemId);
-    const next = {};
+    const next = cities.length ? { [CITY_FILTER]: cities } : {};
     ITEMS.forEach((item) => {
       const current = filters[item.id] || [];
       const values = item.id === itemId
@@ -50,18 +54,27 @@ export default function FindView({ state }) {
     replace(next);
   };
 
-  const relax = active.map((item) => {
-    const rest = {};
-    active.forEach((other) => { if (other.id !== item.id) rest[other.id] = filters[other.id]; });
-    return { key: item.id, label: `${item.label}を外す`, onClick: () => dropFilter(item.id), count: matchingSchools(rest, q).length };
+  const pickCities = (codes) => {
+    const next = { ...filters };
+    if (codes.length) next[CITY_FILTER] = codes;
+    else delete next[CITY_FILTER];
+    replace(next);
+  };
+
+  const relax = Object.keys(filters).map((id) => {
+    const rest = { ...filters };
+    delete rest[id];
+    const label = id === CITY_FILTER ? "市区町村" : itemById(id).label;
+    return { key: id, label: `${label}を外す`, onClick: () => dropFilter(id), count: matchingSchools(rest, q).length };
   });
   if (q) relax.unshift({ key: "q", label: `学校名「${q}」を外す`, onClick: () => replace(filters, ""), count: matchingSchools(filters, "").length });
   const relaxRows = relax.filter((row) => row.count > 0);
 
   return (
     <>
-      <Crumbs items={trailFind(findPath(filters, q))} />
+      <Crumbs items={trailFind(findPath(filters, q, page))} />
       <h1 className="sr-only">トップ</h1>
+      {state.missing ? <p className="card" role="alert">このアドレスの画面は見つかりませんでした。トップを表示しています。</p> : null}
       <div className="card find-setup">
         <form className="find-q" role="search" onSubmit={(event) => { event.preventDefault(); replace(filters, draft.trim()); }}>
           <label htmlFor="q" className="field-label">学校名</label>
@@ -70,6 +83,14 @@ export default function FindView({ state }) {
             <button type="submit" className="btn btn-small">絞り込む</button>
           </div>
         </form>
+        <div className="find-city">
+          <label htmlFor="find-city" className="field-label">市区町村</label>
+          <select id="find-city" className="input select" value={cities.length > 1 ? "many" : cities[0] || ""} onChange={(event) => pickCities(event.target.value ? [event.target.value] : [])}>
+            <option value="">すべて</option>
+            {cities.length > 1 ? <option value="many" disabled>{cities.length}つの市区町村</option> : null}
+            {SCHOOL_CITIES.map((city) => <option key={city.code} value={city.code}>{city.name}（{city.count}校）</option>)}
+          </select>
+        </div>
         <div className="find-bar">
           <p className="find-total"><strong>{rows.length}</strong> / {SCHOOLS.length}校</p>
           <div className="find-picks">
@@ -78,12 +99,17 @@ export default function FindView({ state }) {
                 学校名「{q}」<span aria-hidden="true"> ×</span>
               </button>
             ) : null}
+            {cities.map((code) => (
+              <button type="button" className="find-pick" key={code} onClick={() => pickCities(cities.filter((other) => other !== code))} aria-label={`市区町村の${cityName(code)}を外す`}>
+                {cityName(code)}<span aria-hidden="true"> ×</span>
+              </button>
+            ))}
             {active.flatMap((item) => filters[item.id].map((value) => (
               <button type="button" className="find-pick" key={item.id + value} onClick={() => toggleFilter(item.id, value)} aria-label={`${item.label}の${value}を外す`}>
                 {item.label} {value}<span aria-hidden="true"> ×</span>
               </button>
             )))}
-            {active.length || q ? <button type="button" className="find-clear" onClick={() => go("find", { replace: true })}>すべて外す</button> : null}
+            {active.length || cities.length || q ? <button type="button" className="find-clear" onClick={() => { setDraft(""); go("find", { replace: true }); }}>すべて外す</button> : null}
           </div>
         </div>
         <div className="find-item">
@@ -112,7 +138,7 @@ export default function FindView({ state }) {
         </div>
       </div>
       {rows.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap paged" role="region" aria-label="学校の一覧" tabIndex={-1} ref={listRef}>
           <table className="data-table">
             <thead>
               <tr>
@@ -124,10 +150,10 @@ export default function FindView({ state }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {pageRows.map((row) => (
                 <tr className="school-row" key={row.id}>
                   <td className="t-no">{row.no}</td>
-                  <td className="t-name"><SchoolNameButton row={row} /><span className="t-sub">{row.course}・{row.docTitle}</span></td>
+                  <td className="t-name"><SchoolNameButton row={row} /><span className="t-sub">{cityName(row.city)}・{row.course}・{row.docTitle}</span></td>
                   {active.map((item) => (
                     <td data-label={item.label} key={item.id}>
                       {item.data ? <EduShort item={item.data} row={row} /> : <ValChip value={row.values[item.id]} />}
@@ -150,6 +176,7 @@ export default function FindView({ state }) {
           ) : null}
         </div>
       )}
+      <Pagination {...pager} />
     </>
   );
 }

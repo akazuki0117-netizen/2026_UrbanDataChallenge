@@ -1,5 +1,5 @@
 /* どの画面でも使う小さな部品 */
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { VALUE_TONES } from "../lib/model.js";
 import { eduMarks, eduText } from "../lib/edu.js";
@@ -111,4 +111,53 @@ export function jumpTo(id) {
 
 export function SecHead({ title, id }) {
   return <h2 className="sec-h" id={id}>{title}</h2>;
+}
+
+// 一覧の1ページに出す学校の数
+const PAGE_SIZE = 20;
+
+// 一覧をページに分ける。wanted はアドレスのページ（多すぎるときは最後のページ）、pathOf はページからアドレスを作る。
+// ページを移ったら、listRef の一覧の先頭へ戻す（ほかの操作では、スクロールもフォーカスも残す）
+export function usePages(rows, wanted, pathOf) {
+  const { go } = useStore();
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(wanted, pageCount);
+  const start = (page - 1) * PAGE_SIZE;
+  const pageRows = rows.slice(start, start + PAGE_SIZE);
+  const listRef = useRef(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    if (!listRef.current) return;
+    listRef.current.scrollIntoView({ block: "start" });
+    listRef.current.focus({ preventScroll: true });
+  }, [page]);
+  const onPick = (next) => {
+    moved.current = true;
+    go(pathOf(next));
+  };
+  return { page, pageCount, pageRows, listRef, pager: { page, pageCount, from: start + 1, to: start + pageRows.length, total: rows.length, onPick } };
+}
+
+// 一覧のページ送り。ページが多いときは、最初・最後・いまの前後だけを出し、間は「…」にする
+export function Pagination({ page, pageCount, from, to, total, onPick }) {
+  if (pageCount < 2) return null;
+  const pages = [];
+  for (let n = 1; n <= pageCount; n += 1) {
+    if (pageCount <= 7 || n === 1 || n === pageCount || Math.abs(n - page) <= 1) pages.push(n);
+    else if (pages[pages.length - 1] > 0) pages.push(-n);
+  }
+  return (
+    <nav className="pages" aria-label="一覧のページ">
+      <p className="pages-range">{from}〜{to} / {total}校</p>
+      <div className="pages-row">
+        <button type="button" className="page-btn" disabled={page === 1} onClick={() => onPick(page - 1)}><span aria-hidden="true">‹ </span>前へ</button>
+        {pages.map((n) => (n > 0 ? (
+          <button type="button" className="page-btn" key={n} aria-label={`${n}ページ`} aria-current={n === page ? "page" : undefined} onClick={() => { if (n !== page) onPick(n); }}>{n}</button>
+        ) : <span className="pages-gap" key={n} aria-hidden="true">…</span>))}
+        <button type="button" className="page-btn" disabled={page === pageCount} onClick={() => onPick(page + 1)}>次へ<span aria-hidden="true"> ›</span></button>
+      </div>
+    </nav>
+  );
 }

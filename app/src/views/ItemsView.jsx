@@ -2,18 +2,18 @@
 import { Fragment, useState } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
-import { ITEMS, RULE_ITEMS, findGroups, isKnown, isRule } from "../lib/model.js";
+import { ITEMS, RULE_ITEMS, findGroups, foldText, isKnown, isRule } from "../lib/model.js";
 import { trailItems } from "../lib/route.js";
 import { Crumbs, PageHead } from "../components/common.jsx";
 
 const GROUPS = findGroups();
-const TEXTS = new Map(ITEMS.map((item) => [item.id, [item.group, item.label, item.hint].concat(item.values).join(" ").toLowerCase()]));
+const TEXTS = new Map(ITEMS.map((item) => [item.id, foldText([item.group, item.label, item.hint].concat(item.values).join(" "))]));
 
 export default function ItemsView({ state }) {
   const { go } = useStore();
   const [query, setQuery] = useState("");
   const current = GROUPS.some((group) => group.name === state.group) ? state.group : "";
-  const words = query.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+  const words = foldText(query).split(/\s+/).filter(Boolean);
   const hit = (item) => words.every((word) => TEXTS.get(item.id).includes(word));
   const shown = ITEMS.filter(hit).length;
   const trail = trailItems();
