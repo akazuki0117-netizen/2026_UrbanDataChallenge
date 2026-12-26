@@ -4,6 +4,7 @@ import { useStore } from "../store.jsx";
 import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.js";
 import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
+import { linkNote } from "../lib/permission.js";
 import { reactable } from "../lib/reactions.js";
 import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
@@ -150,6 +151,7 @@ function RuleSchoolView({ row }) {
   const selected = compareIds.includes(row.id);
   const full = compareIds.length >= 3 && !selected;
   const { trail, back } = schoolTrail(row, schoolEntry);
+  const note = linkNote(row.pref); // 許諾を得ていない県は、リンクの代わりに理由を出す
   const compareText = selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる";
   const onCompare = (event) => {
     if (full) {
@@ -174,7 +176,7 @@ function RuleSchoolView({ row }) {
               {row.coverage === "全部" ? null : <div><dt>読めた範囲</dt><dd>{row.coverage}</dd></div>}
               {row.docUrls.length ? (
                 <div><dt>校則の文書</dt><dd>
-                  {row.docUrls.map((url, index) => (
+                  {note || row.docUrls.map((url, index) => (
                     <span key={url}>
                       {index ? <br /> : null}
                       <a href={url} target="_blank" rel="noopener noreferrer">{row.docUrls.length > 1 ? `文書${index + 1}` : "校則の文書"}</a>
@@ -182,7 +184,7 @@ function RuleSchoolView({ row }) {
                   ))}
                 </dd></div>
               ) : null}
-              <div><dt>掲載先</dt><dd><a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
+              <div><dt>掲載先</dt><dd>{note || <a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a>}</dd></div>
             </dl>
             <div className="side-actions">
               <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>{compareText}</button>

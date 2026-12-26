@@ -1,14 +1,18 @@
+import { LIST_URL } from "../lib/model.js";
+import { linkNote } from "../lib/permission.js";
+
 // 誤りの連絡先
 const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallenge/issues";
 
+// pref のある行は教育委員会のページ。許諾を得た県だけリンクにする
 const SOURCES = [
-  { href: "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html", label: "千葉県の校則一覧" },
+  { pref: 12, href: LIST_URL, label: "千葉県の校則一覧" },
   { label: "千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理" },
   { href: "https://nlftp.mlit.go.jp/ksj/", label: "国土数値情報（行政区域データ）を加工" },
   { href: "https://msearch.gsi.go.jp/", label: "国土地理院（学校の位置）" },
   { href: "https://www.mext.go.jp/b_menu/toukei/mext_01087.html", label: "文部科学省 学校コード（2025年5月1日時点）を加工" },
   { href: "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P29-2023.html", label: "国土数値情報（学校データ、2023年度）を加工" },
-  { href: "https://kitapath.hokkaido-c.ed.jp/", label: "北海道教育委員会 Kitapath（北海道立高校）" },
+  { pref: 1, href: "https://kitapath.hokkaido-c.ed.jp/", label: "北海道教育委員会 Kitapath（北海道立高校）" },
   { label: "生徒指導提要（2022年12月改訂）" },
   { label: "文部科学省の通知（2025年7月）" },
   { label: "千葉県議会での県教委の答弁（2025年11月）" },
@@ -38,9 +42,12 @@ export default function Footer() {
         </nav>
         <div className="foot-col">
           <p className="foot-h">出典</p>
-          {SOURCES.map((row) => (row.href
-            ? <a key={row.label} href={row.href} target="_blank" rel="noopener noreferrer">{row.label}</a>
-            : <span key={row.label}>{row.label}</span>))}
+          {SOURCES.map((row) => {
+            const note = row.pref ? linkNote(row.pref) : "";
+            return row.href && !note
+              ? <a key={row.label} href={row.href} target="_blank" rel="noopener noreferrer">{row.label}</a>
+              : <span key={row.label}>{row.label}{note ? `（リンクは${note}）` : ""}</span>;
+          })}
         </div>
       </div>
     </footer>

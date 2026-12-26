@@ -8,6 +8,7 @@ import { GEO_PREFS, anaLedgerRows, anaPath, anaPrefName, anaValues } from "./ana
 import {
   ANA_CHIBA, CHECKED_ON, CITY_FILTER, HOKKAIDO_ROWS, ITEMS, LIST_URL, RULE_ITEMS, SCHOOLS, cityName, isKnown, matchingSchools, shortName
 } from "./model.js";
+import { linkNote } from "./permission.js";
 import { comparePath, findPath } from "./route.js";
 
 export const QUICK = [
@@ -441,11 +442,12 @@ const TOPICS = [
     answer: () => ({
       lines: [
         `千葉県立高校（全日制）${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（校則データ ${SCHOOL_DATA_VERSION}・確認日 ${CHECKED_ON}）。`,
-        "値は、AI の下書きを公開文書と照らし合わせたもので、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せず、掲載先へリンクします。",
+        "値は、AI の下書きを公開文書と照らし合わせたもので、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せていません。",
+        linkNote(ANA_CHIBA) ? `千葉県の校則一覧と各校の文書へのリンクは、${linkNote(ANA_CHIBA)}です。` : "各校の文書へは、学校の画面からリンクしています。",
         "生徒数・入試・進路などの学校のデータは、千葉県教育委員会の公表値（教育便覧、志願者確定数、地域協議会の基礎資料など）を整理したものです。項目ごとの出典と時点は、分布の画面に書いています。",
         "誤りを見つけたら、画面の下の「誤りを見つけたら」から知らせてください。"
       ],
-      links: [{ label: "千葉県の校則一覧", href: LIST_URL, external: true }]
+      links: linkNote(ANA_CHIBA) ? [] : [{ label: "千葉県の校則一覧", href: LIST_URL, external: true }]
     })
   },
   {
