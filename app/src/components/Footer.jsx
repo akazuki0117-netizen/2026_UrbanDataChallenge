@@ -1,14 +1,18 @@
+import { LIST_URL } from "../lib/model.js";
+import { linkNote } from "../lib/permission.js";
+
 // 誤りの連絡先
 const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallenge/issues";
 
-const SOURCES: { href?: string; label: string }[] = [
-  { href: "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html", label: "千葉県の校則一覧" },
+// pref のある行は教育委員会のページ。許諾を得た県だけリンクにする
+const SOURCES = [
+  { pref: 12, href: LIST_URL, label: "千葉県の校則一覧" },
   { label: "千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理" },
   { href: "https://nlftp.mlit.go.jp/ksj/", label: "国土数値情報（行政区域データ）を加工" },
   { href: "https://msearch.gsi.go.jp/", label: "国土地理院（学校の位置）" },
   { href: "https://www.mext.go.jp/b_menu/toukei/mext_01087.html", label: "文部科学省 学校コード（2025年5月1日時点）を加工" },
   { href: "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P29-2023.html", label: "国土数値情報（学校データ、2023年度）を加工" },
-  { href: "https://kitapath.hokkaido-c.ed.jp/", label: "北海道教育委員会 Kitapath（北海道立高校）" },
+  { pref: 1, href: "https://kitapath.hokkaido-c.ed.jp/", label: "北海道教育委員会 Kitapath（北海道立高校）" },
   { label: "生徒指導提要（2022年12月改訂）" },
   { label: "文部科学省の通知（2025年7月）" },
   { label: "千葉県議会での県教委の答弁（2025年11月）" },
@@ -21,7 +25,7 @@ export default function Footer() {
       <div className="foot-inner">
         <div className="foot-about">
           <p className="foot-logo">KOSOKU</p>
-          <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
+          <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。トップでは全国の高校を探せます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
           <p>値は、公開されている校則をもとにした AI の下書きを、文書と照らし合わせたものです。人がすべてを読み直してはいないので、正しくは各校の文書で確かめてください。</p>
           <p>
             <strong>誤りを見つけたら：</strong>
@@ -34,13 +38,17 @@ export default function Footer() {
           <a href="#/">トップ</a>
           <a href="#/analysis">分析</a>
           <a href="#/items">項目</a>
+          <a href="#/data">データ</a>
           <a href="#/compare">並べる</a>
         </nav>
         <div className="foot-col">
           <p className="foot-h">出典</p>
-          {SOURCES.map((row) => (row.href
-            ? <a key={row.label} href={row.href} target="_blank" rel="noopener noreferrer">{row.label}</a>
-            : <span key={row.label}>{row.label}</span>))}
+          {SOURCES.map((row) => {
+            const note = row.pref ? linkNote(row.pref) : "";
+            return row.href && !note
+              ? <a key={row.label} href={row.href} target="_blank" rel="noopener noreferrer">{row.label}</a>
+              : <span key={row.label}>{row.label}{note ? `（リンクは${note}）` : ""}</span>;
+          })}
         </div>
       </div>
     </footer>

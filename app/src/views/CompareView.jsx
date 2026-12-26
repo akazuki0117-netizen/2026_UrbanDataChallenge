@@ -1,24 +1,23 @@
 /* 並べる：最大3校を、学校を列、項目を行にして並べる。上に反応の全体、横に見どころ、下に学校のデータ */
 import { useEffect } from "react";
-import { useStore } from "../store.tsx";
+import { useStore } from "../store.jsx";
 import {
   EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
-} from "../lib/edu.ts";
-import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolsByIds, shortName } from "../lib/model.ts";
-import { schoolReaction } from "../lib/reactions.ts";
-import { comparePath, trailHome } from "../lib/route.ts";
-import { Crumbs, EduShort, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.tsx";
-import type { CompareRoute, EduItem, Item, ReactionKind, School } from "../types.ts";
+} from "../lib/edu.js";
+import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
+import { schoolReaction } from "../lib/reactions.js";
+import { comparePath, trailHome } from "../lib/route.js";
+import { CSV_ICON, Crumbs, EduShort, Icon, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
-function AggBar({ row }: { row: School }) {
+function AggBar({ row }) {
   const { reactions } = useStore();
   const agg = schoolReaction(row, RULE_ITEMS, reactions);
   const text = agg.total
     ? `${row.name}（見本の数）：このままでいい ${agg.keep}%・見直したい ${agg.revisit}%（${agg.rules}項目・${agg.total}人）`
     : `${row.name}：反応の対象になる決まりなし`;
-  const seg = (kind: ReactionKind, value: number, label: string) => (value ? (
+  const seg = (kind, value, label) => (value ? (
     <span className={`agg-seg is-${kind}`} style={{ flex: `${value} ${value} 0` }} title={text}>
       {value >= 10 ? <span>{value >= 32 ? <span className="agg-word">{label} </span> : null}{value}%</span> : null}
     </span>
@@ -35,7 +34,7 @@ function AggBar({ row }: { row: School }) {
 }
 
 // 人数と割合は見本。実在の学校への評価に見えないよう、見出しと説明に見本と書く
-function ReactionCompare({ rows }: { rows: School[] }) {
+function ReactionCompare({ rows }) {
   return (
     <section aria-labelledby="sec-1">
       <SecHead title="反応の全体（見本）" id="sec-1" />
@@ -56,29 +55,18 @@ function ReactionCompare({ rows }: { rows: School[] }) {
 }
 
 // 表の行へ移り、その行の開閉ボタンにフォーカスを置く
-function jumpToRow(id: string): void {
+function jumpToRow(id) {
   requestAnimationFrame(() => {
     const target = document.getElementById("cmp-r-" + id);
     if (!target) return;
     target.scrollIntoView({ block: "start" });
-    const toggle = target.querySelector<HTMLElement>(".cmp-item");
+    const toggle = target.querySelector(".cmp-item");
     if (toggle) toggle.focus({ preventScroll: true });
   });
 }
 
-// 見どころの1枚。lines は内訳の [項目, 値]
-interface Fact {
-  head: string;
-  num: number;
-  unit: string;
-  what: string;
-  lines: [name: string, value: string][];
-  onClick: () => void;
-  go: string;
-}
-
 // 見どころ：並べた学校の違いから、見出しを2つまで作る。押すと隣の「項目ごとの比較」の表の行へ移る。
-function CompareFacts({ rows }: { rows: School[] }) {
+function CompareFacts({ rows }) {
   const { toggleCompareRow } = useStore();
   const differ = differItems(rows);
   const groups = RULE_GROUPS.map((group, index) => ({ ...group, index, n: group.items.filter((item) => differ.includes(item)).length }));
@@ -90,12 +78,12 @@ function CompareFacts({ rows }: { rows: School[] }) {
       ? `多いのは${tops.map((group) => group.name).join("と")}`
       : `いちばん多いのは${tops[0].name}`;
   // 1校だけが書いていない決まり。ほかの学校にも「書いていない」「確かめられない」がある項目は数えない
-  const written = (row: School, item: Item) => ![UNKNOWN, "書いていない"].includes(row.values[item.id]);
+  const written = (row, item) => ![UNKNOWN, "書いていない"].includes(row.values[item.id]);
   const unwritten = rows
     .map((row) => ({ row, items: differ.filter((item) => row.values[item.id] === "書いていない" && rows.every((other) => other === row || written(other, item))) }))
-    .reduce<{ row: School; items: Item[] } | null>((best, entry) => (entry.items.length > (best ? best.items.length : 0) ? entry : best), null);
+    .reduce((best, entry) => (entry.items.length > (best ? best.items.length : 0) ? entry : best), null);
   // どの見どころも「数字＋単位 / 何のことか / 内訳（あれば） / 移動先」の同じ形にそろえる
-  const facts: Fact[] = [{
+  const facts = [{
     head: "決まりが違う項目",
     num: differ.length,
     unit: `項目 / ${RULE_ITEMS.length}`,
@@ -113,7 +101,7 @@ function CompareFacts({ rows }: { rows: School[] }) {
       num: unwritten.items.length,
       unit: "項目",
       what: `${shortName(unwritten.row)}は書いていない`,
-      lines: shown.map((item): [string, string] => [item.label, others.map((row) => row.values[item.id]).join("・")])
+      lines: shown.map((item) => [item.label, others.map((row) => row.values[item.id]).join("・")])
         .concat(unwritten.items.length > shown.length ? [[`ほか${unwritten.items.length - shown.length}項目`, ""]] : []),
       onClick: () => {
         toggleCompareRow(firstId, true);
@@ -144,18 +132,18 @@ function CompareFacts({ rows }: { rows: School[] }) {
   );
 }
 
-function HeadCells({ rows }: { rows: School[] }) {
+function HeadCells({ rows }) {
   return rows.map((row) => (
     <th scope="col" key={row.id}><SchoolNameButton row={row}>{shortName(row)}</SchoolNameButton></th>
   ));
 }
 
-function CompareTable({ rows }: { rows: School[] }) {
+function CompareTable({ rows }) {
   const { go, compareAll, setCompareAll, compareOpen, toggleCompareRow } = useStore();
-  const differ = (item: Item) => differs(item, rows);
+  const differ = (item) => differs(item, rows);
   const differCount = RULE_ITEMS.filter(differ).length;
   const allDiffer = differCount === RULE_ITEMS.length;
-  const cell = (item: Item, row: School, open: boolean) => {
+  const cell = (item, row, open) => {
     const value = row.values[item.id];
     const count = countOf(item.id, value);
     const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
@@ -225,7 +213,7 @@ function CompareTable({ rows }: { rows: School[] }) {
   );
 }
 
-function EduCell({ item, row, open }: { item: EduItem; row: School; open: boolean }) {
+function EduCell({ item, row, open }) {
   if (!eduHas(item, row)) {
     const other = eduOtherCourse(item, row);
     return (
@@ -254,7 +242,7 @@ function EduCell({ item, row, open }: { item: EduItem; row: School; open: boolea
 }
 
 // 数値はほぼ必ず違うので「違う項目だけ」は効かせない。大小の色分け・並べ替え・点数は付けない
-function EduTable({ rows }: { rows: School[] }) {
+function EduTable({ rows }) {
   const { go, compareOpen, toggleCompareRow } = useStore();
   return (
     <section className="cmp-edu" aria-labelledby="sec-4">
@@ -295,11 +283,11 @@ function EduTable({ rows }: { rows: School[] }) {
   );
 }
 
-export default function CompareView({ state }: { state: CompareRoute }) {
-  const { compareIds, replaceCompare, go, findMemo } = useStore();
+export default function CompareView({ state }) {
+  const { compareIds, replaceCompare, go, findMemo, downloadCsv } = useStore();
   // アドレスに学校があればその学校、無ければこのブラウザの一覧。一覧で開いたときは、アドレスにも学校を残す
   const own = !state.ids.length && !state.missing;
-  const rows = schoolsByIds(own ? compareIds : state.ids);
+  const rows = (own ? compareIds : state.ids).map(schoolById);
   useEffect(() => {
     if (own && compareIds.length) go(comparePath(compareIds), { replace: true });
   }, [own, compareIds, go]);
@@ -315,14 +303,16 @@ export default function CompareView({ state }: { state: CompareRoute }) {
       ) : null}
     </>
   );
-  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "並べる";
+  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "学校を並べる";
   const trail = trailHome().concat({ label: "並べる", path: comparePath(rows.map((row) => row.id)) });
+  const crossNote = <>項目どうしの関係は、<button type="button" className="t-link" onClick={() => go("analysis")}>分析</button>の「項目をかけ合わせる」で見られます。</>;
   if (rows.length < 2) {
     return (
       <>
         <Crumbs items={trail} />
         <PageHead eyebrow={`${rows.length} / 3校`} title={title} />
         {notes}
+        <p className="cmp-lead">選んだ学校（3校まで）の校則を、同じ項目ごとに横に並べて見比べます。{crossNote}</p>
         <div className="card">
           <p className="meta"><strong>{rows.length}</strong> / 3</p>
           <div className="row">
@@ -339,6 +329,10 @@ export default function CompareView({ state }: { state: CompareRoute }) {
       <Crumbs items={trail} />
       <h1 className="sr-only">{title}</h1>
       {notes}
+      <div className="cmp-top">
+        <p className="cmp-lead">学校どうしを、同じ項目ごとに横に並べています。{crossNote}</p>
+        <button type="button" className="btn btn-small sub cmp-csv" onClick={() => downloadCsv(rows, `並べた${rows.length}校`)}><Icon d={CSV_ICON} /><span>並べた{rows.length}校をダウンロード（CSV）</span></button>
+      </div>
       <ReactionCompare rows={rows} />
       <div className="cmp-split">
         <CompareFacts rows={rows} />

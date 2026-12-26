@@ -1,36 +1,24 @@
 /* 分析：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
  * 帯の色の部分を押すと、その値の学校がどこにあるかを地図の濃淡で示す。
  * 地図の寄り方（viewBox のアニメーション）と、丸・ピンの置き場所は、描いたあとに DOM を測って決める */
-import { useEffect, useLayoutEffect, useRef } from "react";
-import type { PointerEvent, ReactNode } from "react";
-import { useStore } from "../store.tsx";
-import type { StoreValue } from "../store.tsx";
-import { DATA_ITEMS } from "../lib/edu.ts";
-import { LEDGER_ROWS, RULE_ITEMS, findGroups, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.ts";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useStore } from "../store.jsx";
+import { DATA_ITEMS } from "../lib/edu.js";
+import { ITEMS, LEDGER_ROWS, RULE_ITEMS, findGroups, isRule, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
   ANA_CHIBA, ANA_FAMILIES, ANA_GROUP_ICONS, ANA_JAPAN_BOX, ANA_SCHOOL_SHAPE, GEO_PREFS,
-  anaAreaOf, anaByCity, anaCityArea, anaCityOf, anaFamily, anaFit, anaItemById, anaLedgerRows, anaLevels, anaMapRows,
+  anaArea, anaByCity, anaCity, anaCityArea, anaFamily, anaFit, anaItemById, anaLedgerRows, anaLevels, anaMapRows,
   anaMatch, anaOwnSchool, anaPath, anaPinName, anaPrefAreas, anaPrefCities, anaPrefName, anaRowById, anaRows,
   anaShownCities, anaShownItems, anaTargetBox, anaTip, anaTone, anaValues, parseAnalysisPath, placeAnaMarks
-} from "../lib/analysis.ts";
-import { trailAnalysis } from "../lib/route.ts";
-import { CompareButton, Crumbs, EduShort, Icon, PageHead, ToneChip, ValChip, jumpTo } from "../components/common.tsx";
-import type { AnaRow, AnaState, AnalysisRoute, Box, FamilyId, Item, Point, ViewBox } from "../types.ts";
+} from "../lib/analysis.js";
+import { trailAnalysis } from "../lib/route.js";
+import { CompareButton, Crumbs, EduShort, Icon, PageHead, ToneChip, ValChip, jumpTo } from "../components/common.jsx";
 
-// 地図の範囲や、比べる相手の範囲
-interface RowScope {
-  name: string;
-  rows: AnaRow[];
-}
-// 押した形：p は都道府県、a は振興局、c は市区町村
-type ShapeKind = "p" | "a" | "c";
-type Move = (path: string) => void;
-
-const n = (count: number) => count.toLocaleString("ja-JP");
+const n = (count) => count.toLocaleString("ja-JP");
 
 // ---- 地図の形 --------------------------------------------------------------------
 
-function MapShapes({ state, onShape }: { state: AnaState; onShape: (kind: ShapeKind, code: string) => void }) {
+function MapShapes({ state, onShape }) {
   const family = anaFamily(state);
   const all = family.rows;
   const prefs = GEO_PREFS.map(([code, name, d]) => {
@@ -41,10 +29,10 @@ function MapShapes({ state, onShape }: { state: AnaState; onShape: (kind: ShapeK
     const tip = rows.length ? anaTip(name, rows, state.on) : `${name}　${family.label}はまだありません（全国の台帳では${ledger}校）`;
     return (
       <path key={code} className={`geo-pref ${rows.length ? "is-live" : "is-link"}`} style={style} d={d} data-tip={tip}
-        onClick={() => onShape("p", String(code))} />
+        onClick={() => onShape("p", code)} />
     );
   });
-  let cities: ReactNode = null;
+  let cities = null;
   const areaList = state.pref ? anaPrefAreas(state.pref) : [];
   if (state.pref) {
     const { rows, plain } = anaMapRows(family, state.pref);
@@ -76,20 +64,84 @@ function MapShapes({ state, onShape }: { state: AnaState; onShape: (kind: ShapeK
     }));
   }
   // 選んでいる市の輪郭が隣の面に隠れないよう、最後に線だけを重ねる
-  const ring = state.city ? <path className="geo-ring" d={anaCityOf(state.city)[2]} />
-    : state.area ? <path className="geo-ring is-area" d={anaAreaOf(state.area)[4]} /> : null;
+  const ring = state.city ? <path className="geo-ring" d={anaCity(state.city)[2]} />
+    : state.area ? <path className="geo-ring is-area" d={anaArea(state.area)[4]} /> : null;
+  // 沖縄は本来の位置から動かして描いているので、全国の段では点線の枠で囲む
+  const okinawa = GEO_PREFS[46][3];
+  const inset = state.pref ? null : (
+    <rect className="geo-inset" x={okinawa[0] - 650} y={okinawa[1] - 550} width={okinawa[2] - okinawa[0] + 1300} height={okinawa[3] - okinawa[1] + 1100} rx="120" />
+  );
   return (
     <>
       <g>{prefs}</g>
       <g id="geo-cities">{cities}</g>
       {ring}
+      {inset}
     </>
+  );
+}
+
+// ---- 項目をかけ合わせる：いまの範囲の、校則のある学校で、行の項目の値ごとに、列の項目の値の割合を出す ----
+
+function CrossSelect({ label, value, onChange }) {
+  return (
+    <label>{label}
+      <select className="input select" value={value} onChange={(event) => onChange(event.target.value)}>
+        {findGroups(ITEMS).map((group) => (
+          <optgroup key={group.name} label={`${isRule(group.items[0]) ? "" : "学校のデータ："}${group.name}`}>
+            {group.items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Cross({ state }) {
+  const [rowId, setRowId] = useState("revision_procedure");
+  const [colId, setColId] = useState("jige_shomei");
+  const rows = anaRows(ANA_FAMILIES[0], state.pref, state.schoolId ? "" : state.city, state.schoolId ? "" : state.area);
+  if (!rows.length) return null;
+  const a = itemById(rowId);
+  const b = itemById(colId);
+  const used = (item) => anaValues(item, rows).filter((value) => rows.some((row) => row.values[item.id] === value));
+  const cols = used(b);
+  return (
+    <section className="card cross" aria-labelledby="cross-h">
+      <h2 id="cross-h">項目をかけ合わせる</h2>
+      <div className="cross-pick">
+        <CrossSelect label="行の項目" value={rowId} onChange={setRowId} />
+        <span aria-hidden="true">×</span>
+        <CrossSelect label="列の項目" value={colId} onChange={setColId} />
+      </div>
+      <div className="table-wrap">
+        <table className="data-table cross-table">
+          <caption className="sr-only">{a.label}の値ごとの、{b.label}の割合</caption>
+          <thead><tr><th scope="col">{a.label} ＼ {b.label}</th>{cols.map((value) => <th scope="col" key={value}>{value}</th>)}</tr></thead>
+          <tbody>
+            {used(a).map((value) => {
+              const inRow = rows.filter((row) => row.values[a.id] === value);
+              return (
+                <tr key={value}>
+                  <th scope="row">{value}<span>{inRow.length}校</span></th>
+                  {cols.map((col) => {
+                    const hit = inRow.filter((row) => row.values[b.id] === col).length;
+                    return <td key={col} style={{ "--share": `${pct(hit, inRow.length)}%` }}><b>{pct(hit, inRow.length)}%</b><span>{hit}校</span></td>;
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="csv-note">行ごとの割合です。いまの範囲の、校則のある{n(rows.length)}校の中で数えています。決まりどうしの因果を示すものではありません。</p>
+    </section>
   );
 }
 
 // ---- 地図の上のボタン（位置は、描いたあとに placeAnaMarks で決める） ----------------------
 
-function MapMarks({ state, move }: { state: AnaState; move: Move }) {
+function MapMarks({ state, move }) {
   const family = anaFamily(state);
   if (!state.pref) {
     // データのある都道府県が少ない種類（校則・学校のデータ）は、その都道府県に呼び出しを置く
@@ -109,7 +161,7 @@ function MapMarks({ state, move }: { state: AnaState; move: Move }) {
   }
   const { rows, plain } = anaMapRows(family, state.pref);
   const on = plain ? null : state.on;
-  const dot = (code: string, name: string, short: string, center: Point, list: AnaRow[], path: string) => {
+  const dot = (code, name, short, center, list, path) => {
     const hit = list.filter((row) => anaMatch(row, on)).length;
     const label = on ? `${name}を開く。${on.value} ${hit} / ${list.length}校` : `${name}を開く。${list.length}校`;
     return (
@@ -129,16 +181,16 @@ function MapMarks({ state, move }: { state: AnaState; move: Move }) {
   }
   const byCity = anaByCity(rows);
   const dots = anaShownCities(state).filter(([code]) => code !== state.city && byCity.has(code))
-    .map(([code, name, , , center]) => dot(code, name, name, center, byCity.get(code) || [], anaPath(state, { city: code, schoolId: "" })));
+    .map(([code, name, , , center]) => dot(code, name, name, center, byCity.get(code), anaPath(state, { city: code, schoolId: "" })));
   if (!state.city) return dots;
   const picked = anaRowById(state.schoolId);
   const pins = (byCity.get(state.city) || []).filter((row) => row.x !== null).map((row) => {
-    const here = picked !== null && row.code === picked.code;
+    const here = Boolean(picked) && row.code === picked.code;
     const hit = anaMatch(row, on);
     const value = on ? row.values[on.itemId] : "";
-    const note = on ? `${anaItemById(on.itemId)?.label}は${value}` : "";
+    const note = on ? `${anaItemById(on.itemId).label}は${value}` : "";
     return (
-      <button type="button" key={row.id} className={`map-pin${on ? (hit ? " is-hit" : " is-miss") : ""}`} data-x={row.x ?? undefined} data-y={row.y ?? undefined}
+      <button type="button" key={row.id} className={`map-pin${on ? (hit ? " is-hit" : " is-miss") : ""}`} data-x={row.x} data-y={row.y}
         onClick={() => move(anaPath(state, { schoolId: here ? "" : row.id }))}
         aria-pressed={here ? "true" : "false"} aria-label={`${row.name}${note ? `。${note}` : ""}`}>
         <span className="map-pin-icon"><Icon d={ANA_SCHOOL_SHAPE} /></span>
@@ -150,35 +202,22 @@ function MapMarks({ state, move }: { state: AnaState; move: Move }) {
 }
 
 // 1つ上の段へ戻るボタン。上の段の小さな地図に、今いる場所を塗って見せる
-function MapUp({ state, move }: { state: AnaState; move: Move }) {
+function MapUp({ state, move }) {
   const levels = anaLevels(state);
   if (levels.length < 2) return null;
   const up = levels[levels.length - 2];
-  // 上の段の範囲・下地の形・今いる場所の形
-  let box: Box;
-  let base: string[];
-  let here = "";
-  if (state.schoolId) {
-    box = anaTargetBox(state);
-    base = [anaCityOf(state.city)[2]];
-  } else if (state.city) {
-    box = anaTargetBox({ pref: state.pref, area: state.area });
-    base = anaShownCities(state).map((row) => row[2]);
-    here = anaCityOf(state.city)[2];
-  } else if (state.area) {
-    box = anaTargetBox({ pref: state.pref });
-    base = anaPrefAreas(state.pref).map((row) => row[4]);
-    here = anaAreaOf(state.area)[4];
-  } else {
-    box = ANA_JAPAN_BOX;
-    base = GEO_PREFS.map((row) => row[2]);
-    here = GEO_PREFS[state.pref - 1][2];
-  }
+  // 上の段の範囲・下地の形・今いる場所の形（形は [.., .., 形] の3番目）
+  let box, base, here;
+  if (state.schoolId) [box, base, here] = [anaTargetBox(state), [anaCity(state.city)], null];
+  else if (state.city && state.area) [box, base, here] = [anaTargetBox({ pref: state.pref, area: state.area }), anaShownCities(state), anaCity(state.city)];
+  else if (state.city) [box, base, here] = [anaTargetBox({ pref: state.pref }), anaPrefCities(state.pref), anaCity(state.city)];
+  else if (state.area) [box, base, here] = [anaTargetBox({ pref: state.pref }), anaPrefAreas(state.pref).map((row) => [, , row[4]]), [, , anaArea(state.area)[4]]];
+  else [box, base, here] = [ANA_JAPAN_BOX, GEO_PREFS, GEO_PREFS[state.pref - 1]];
   return (
     <button type="button" className="map-up" onClick={() => move(up.path)} aria-label={`${up.name}に戻る`}>
       <svg className="map-mini" viewBox={`${box[0]} ${box[1]} ${box[2] - box[0]} ${box[3] - box[1]}`} aria-hidden="true">
-        <path className="mini-base" d={base.join("")} />
-        {here ? <path className="mini-here" d={here} /> : null}
+        <path className="mini-base" d={base.map((row) => row[2]).join("")} />
+        {here ? <path className="mini-here" d={here[2]} /> : null}
       </svg>
       <span><span aria-hidden="true">← </span>{up.name}</span>
     </button>
@@ -186,7 +225,7 @@ function MapUp({ state, move }: { state: AnaState; move: Move }) {
 }
 
 // 地図を押さなくても都道府県へ移れるように、選ぶ欄を置く（キーボードでも選べる）
-function MapLegend({ state, move, go }: { state: AnaState; move: Move; go: StoreValue["go"] }) {
+function MapLegend({ state, move, go }) {
   const family = anaFamily(state);
   const pick = (
     <label className="map-pref">
@@ -201,8 +240,8 @@ function MapLegend({ state, move, go }: { state: AnaState; move: Move; go: Store
       </select>
     </label>
   );
-  const item = state.on ? anaItemById(state.on.itemId) : undefined;
-  if (!state.on || !item) return <div className="map-key">{pick}<p>グラフの色を押すと、地図に広がりが出ます</p></div>;
+  if (!state.on) return <div className="map-key">{pick}<p>グラフの色を押すと、地図に広がりが出ます</p></div>;
+  const item = anaItemById(state.on.itemId);
   return (
     <div className="map-key is-on">
       {pick}
@@ -216,7 +255,7 @@ function MapLegend({ state, move, go }: { state: AnaState; move: Move; go: Store
 
 // ---- 右の欄 ----------------------------------------------------------------------
 
-function Scope({ state, rows, parent }: { state: AnaState; rows: AnaRow[]; parent: RowScope | null }) {
+function Scope({ state, rows, parent }) {
   const { openSchool } = useStore();
   const base = parent ? parent.rows : rows;
   const family = anaFamily(state);
@@ -238,11 +277,11 @@ function Scope({ state, rows, parent }: { state: AnaState; rows: AnaRow[]; paren
     const cls = !inside ? "is-out" : state.on && !anaMatch(row, state.on) ? "is-off" : "is-in";
     return <i className={cls} key={index}><Icon d={ANA_SCHOOL_SHAPE} /></i>;
   });
-  let body: ReactNode;
+  let body;
   if (own) {
     body = (
       <>
-        <p className="scope-doc">{anaCityOf(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}</p>
+        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool(own.id)}>学校を開く</button>
           <CompareButton row={own} extraClass=" btn-small" />
@@ -253,7 +292,7 @@ function Scope({ state, rows, parent }: { state: AnaState; rows: AnaRow[]; paren
     const ledger = LEDGER_BY_CODE.get(picked.code);
     body = (
       <>
-        <p className="scope-doc">{anaCityOf(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />校則は、千葉県立高校だけです</p>
+        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />校則は、千葉県立高校だけです</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool("n" + picked.code)}>学校を開く</button>
         </div>
@@ -280,7 +319,7 @@ function Scope({ state, rows, parent }: { state: AnaState; rows: AnaRow[]; paren
 }
 
 // その範囲に、選んだ種類のデータが無いとき
-function Empty({ state, onFamily }: { state: AnaState; onFamily: (id: FamilyId) => void }) {
+function Empty({ state, onFamily }) {
   const family = anaFamily(state);
   const levels = anaLevels(state);
   const name = levels[levels.length - 1].name;
@@ -301,12 +340,7 @@ function Empty({ state, onFamily }: { state: AnaState; onFamily: (id: FamilyId) 
   );
 }
 
-interface GroupsProps {
-  state: AnaState;
-  onFamily: (id: FamilyId) => void;
-  onGroup: (name: string) => void;
-}
-function Groups({ state, onFamily, onGroup }: GroupsProps) {
+function Groups({ state, onFamily, onGroup }) {
   const groups = findGroups(anaShownItems(state));
   return (
     <>
@@ -333,45 +367,28 @@ function Groups({ state, onFamily, onGroup }: GroupsProps) {
   );
 }
 
-// 帯の1区切り
-interface ValuePart {
-  value: string;
-  tone: string;
-  count: number;
-}
-
-interface AnaItemProps {
-  item: Item;
-  state: AnaState;
-  rows: AnaRow[];
-  refScope: RowScope | null;
-  scopeName: string;
-  mineRow: AnaRow | null;
-  onPick: (item: Item, value: string) => void;
-}
-
 // 帯グラフ。色は分布の画面と同じ順に付け、値の名前・割合・校数を文字でも出す
 // ref は1つ上の範囲（市区町村なら都道府県、都道府県なら全国）。
 // 学校の段では、都道府県の帯を出し、その学校の値（mine、この種類の値が無い学校は null）のところだけを濃く残す
-function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }: AnaItemProps) {
+function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }) {
   const { go } = useStore();
   const atSchool = Boolean(state.schoolId);
-  const mine = mineRow ? mineRow.values[item.id] : "";
+  const mine = mineRow ? mineRow.values[item.id] : null;
   const mark = !mineRow ? null
-    : item.data && mineRow.edu ? <span className="ana-mine"><EduShort item={item.data} row={{ edu: mineRow.edu }} /></span>
+    : item.data ? <span className="ana-mine"><EduShort item={item.data} row={mineRow} /></span>
       : item.ledger ? <ValChip value={mine} /> : <ToneChip value={mine} />;
   const values = anaValues(item, refScope ? rows.concat(refScope.rows) : rows);
-  const parts = (list: AnaRow[]) => values.map((value, index) => ({
+  const parts = (list) => values.map((value, index) => ({
     value,
     tone: segTone(value, index, item),
     count: list.filter((row) => row.values[item.id] === value).length
   })).filter((part) => part.count > 0);
-  const picked = (value: string) => state.on?.itemId === item.id && state.on.value === value;
-  const anyPicked = state.on?.itemId === item.id;
+  const picked = (value) => Boolean(state.on) && state.on.itemId === item.id && state.on.value === value;
+  const anyPicked = Boolean(state.on) && state.on.itemId === item.id;
   const total = rows.length;
   const main = parts(rows);
-  const title = (part: ValuePart) => `${part.value} ${pct(part.count, total)}%（${n(part.count)} / ${n(total)}校）`;
-  const dim = (part: ValuePart) => (anyPicked ? !picked(part.value) : mineRow && part.value !== mine);
+  const title = (part) => `${part.value} ${pct(part.count, total)}%（${n(part.count)} / ${n(total)}校）`;
+  const dim = (part) => (anyPicked ? !picked(part.value) : mineRow && part.value !== mine);
   // 学区のような名前の項目は、都道府県ごとに値が違うので、全国とは比べない
   const showRef = refScope && !atSchool && !(refScope.name === "全国" && item.data && item.data.kind === "text");
   const all = showRef ? parts(refScope.rows) : [];
@@ -422,11 +439,11 @@ function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }: An
 
 // ---- 画面 ------------------------------------------------------------------------
 
-export default function AnalysisView({ state }: { state: AnalysisRoute }) {
+export default function AnalysisView({ state }) {
   const { go, announce } = useStore();
-  const stageRef = useRef<HTMLDivElement>(null);
-  const tipRef = useRef<HTMLParagraphElement>(null);
-  const boxRef = useRef<ViewBox>(null); // いま地図に映っている範囲。次に描くとき、ここから動かす
+  const stageRef = useRef(null);
+  const tipRef = useRef(null);
+  const boxRef = useRef(null); // いま地図に映っている範囲。次に描くとき、ここから動かす
   const rafRef = useRef(0);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -434,13 +451,13 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
   const family = anaFamily(state);
   const prefRows = anaRows(family, state.pref, "");
   const prefName = state.pref ? anaPrefName(state.pref) : "";
-  const areaScope: RowScope | null = state.area ? { name: anaAreaOf(state.area)[2], rows: anaRows(family, state.pref, "", state.area) } : null;
+  const areaScope = state.area ? { name: anaArea(state.area)[2], rows: anaRows(family, state.pref, "", state.area) } : null;
   const rows = state.city ? anaRows(family, state.pref, state.city) : areaScope ? areaScope.rows : prefRows;
   const barRows = state.schoolId ? prefRows : rows;
   // 1つ上の範囲：市区町村なら振興局か都道府県、振興局なら都道府県
-  const parent: RowScope | null = state.city ? areaScope || { name: prefName, rows: prefRows } : state.area ? { name: prefName, rows: prefRows } : null;
+  const parent = state.city ? areaScope || { name: prefName, rows: prefRows } : state.area ? { name: prefName, rows: prefRows } : null;
   // 比べる帯：1つ上の範囲。都道府県なら全国（その種類が、ほかの都道府県にもあるとき）
-  const refScope: RowScope | null = state.schoolId ? null
+  const refScope = state.schoolId ? null
     : parent || (state.pref && family.rows.length > prefRows.length ? { name: "全国", rows: family.rows } : null);
   const groups = findGroups(anaShownItems(state)).filter((group) => !state.group || group.name === state.group);
   const levels = anaLevels(state);
@@ -449,12 +466,12 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
   const mineRow = picked ? family.rows.find((row) => row.code === picked.code) || null : null;
   const pins = state.city ? anaMapRows(family, state.pref).rows.filter((row) => row.city === state.city).length : 0;
 
-  const showBox = (view: ViewBox) => {
-    stageRef.current?.querySelector(".map-svg")?.setAttribute("viewBox", view.map((v) => v.toFixed(1)).join(" "));
+  const showBox = (view) => {
+    stageRef.current.querySelector(".map-svg").setAttribute("viewBox", view.map((v) => v.toFixed(1)).join(" "));
     boxRef.current = view;
   };
 
-  const draw = (animate: boolean) => {
+  const draw = (animate) => {
     const stage = stageRef.current;
     if (!stage || !stage.clientWidth) return;
     cancelAnimationFrame(rafRef.current);
@@ -470,7 +487,7 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
     stage.classList.add("is-moving");
     showBox(from);
     const start = performance.now();
-    const step = (now: number) => {
+    const step = (now) => {
       const t = Math.min(1, Math.max(0, (now - start) / 650));
       const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
       // 大きさは比で動かし、中心は大きさの変わり方に合わせる（寄る先がぶれない）
@@ -500,7 +517,7 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const move = (path: string) => {
+  const move = (path) => {
     const next = parseAnalysisPath(path);
     const nextLevels = anaLevels(next);
     const samePlace = next.pref === state.pref && next.area === state.area && next.city === state.city && next.schoolId === state.schoolId;
@@ -510,44 +527,43 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
     if (!samePlace) {
       setTimeout(() => {
         if (document.activeElement !== document.body) return;
-        const target = document.querySelector<HTMLElement>(".map-pin[aria-pressed='true'], .map-up, .map-call, [data-ana-pref]");
+        const target = document.querySelector(".map-pin[aria-pressed='true'], .map-up, .map-call, [data-ana-pref]");
         if (target) target.focus({ preventScroll: true });
       }, 60);
     }
   };
 
-  const onShape = (kind: ShapeKind, code: string) => {
+  const onShape = (kind, code) => {
     if (kind === "p") move(anaPath(state, { pref: Number(code), area: "", city: "", schoolId: "" }));
     else if (kind === "a") move(anaPath(state, { area: code, city: "", schoolId: "" }));
     else if (code !== state.city) move(anaPath(state, { city: code, schoolId: "" }));
   };
 
-  const onPick = (item: Item, value: string) => {
-    const same = state.on?.itemId === item.id && state.on.value === value;
-    announce(same ? "地図の色分けを外しました" : `${item.label}が「${value}」の学校を地図に示しました`);
+  const onPick = (item, value) => {
+    const same = state.on && state.on.itemId === item.id && state.on.value === value;
+    announce(same ? "地図の色分けを外しました" : `${anaItemById(item.id).label}が「${value}」の学校を地図に示しました`);
     go(anaPath(state, { on: same ? null : { itemId: item.id, value } }), { replace: true });
   };
 
-  const onFamily = (id: FamilyId) => {
+  const onFamily = (id) => {
     if (id === state.fam) return;
-    const next = anaFamily({ fam: id });
+    const next = ANA_FAMILIES.find((row) => row.id === id);
     // 地図の色分けは、移った先の種類の項目のときだけ残す
-    const on = next.items.some((item) => item.id === state.on?.itemId) ? state.on : null;
+    const on = state.on && next.items.some((item) => item.id === state.on.itemId) ? state.on : null;
     announce(`${next.label}の帯を表示しました`);
     go(anaPath(state, { fam: next.id, group: "", on }), { replace: true });
   };
 
-  const onGroup = (value: string) => go(anaPath(state, { group: value }), { replace: true });
+  const onGroup = (value) => go(anaPath(state, { group: value }), { replace: true });
 
   // マウスを重ねた形の名前と数を出す
-  const onPointerMove = (event: PointerEvent) => {
+  const onPointerMove = (event) => {
     const tip = tipRef.current;
     const stage = stageRef.current;
-    const shape = event.pointerType === "mouse" && event.target instanceof Element ? event.target.closest<SVGElement>("[data-tip]") : null;
-    if (!tip || !stage) return;
+    const shape = event.pointerType === "mouse" ? event.target.closest("[data-tip]") : null;
     tip.hidden = !shape;
     if (!shape) return;
-    tip.textContent = shape.dataset.tip ?? "";
+    tip.textContent = shape.dataset.tip;
     const box = stage.getBoundingClientRect();
     const x = event.clientX - box.left;
     tip.style.left = Math.min(Math.max(x, tip.offsetWidth / 2 + 4), box.width - tip.offsetWidth / 2 - 4) + "px";
@@ -561,7 +577,7 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
       <div className="dash">
         <section className="card dash-map jump-target" id="ana-map" aria-label={`地図：${levels[levels.length - 1].name}`}>
           <div className="map-stage" data-level={levels.length} ref={stageRef} onPointerMove={onPointerMove}
-            onPointerLeave={() => { if (tipRef.current) tipRef.current.hidden = true; }}>
+            onPointerLeave={() => { tipRef.current.hidden = true; }}>
             <svg className="map-svg" aria-hidden="true"><MapShapes state={state} onShape={onShape} /></svg>
             <div className={`map-marks${pins > 4 ? " is-dense" : ""}`}><MapMarks state={state} move={move} /></div>
             <MapUp state={state} move={move} />
@@ -571,6 +587,7 @@ export default function AnalysisView({ state }: { state: AnalysisRoute }) {
         </section>
         <div className="dash-main">
           <Scope state={state} rows={rows} parent={parent} />
+          <Cross state={state} />
           <Groups state={state} onFamily={onFamily} onGroup={onGroup} />
           {barRows.length ? groups.map((group, index) => (
             <section className="card ana" aria-labelledby={`a-${index}`} key={group.name}>

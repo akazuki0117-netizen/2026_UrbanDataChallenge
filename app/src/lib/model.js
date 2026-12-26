@@ -1,10 +1,10 @@
 /* 校則の項目と学校の一覧。mock6 の script.js の、画面を描かない部分。
  * 探す・分析・分布・項目の画面は、校則と学校のデータを同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
-import { SCHOOL_DATA } from "../data/schools.ts";
-import { LEDGER, HOKKAIDO_DATA } from "../data/national.ts";
-import { GEO_CITIES } from "../data/cities.ts";
-import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.ts";
-import type { EduRow, Filters, HokkaidoSchool, Item, ItemGroup, ItemValues, LedgerSchool, PlainSchool, School, SchoolPage } from "../types.ts";
+import { SCHOOL_DATA } from "../data/schools.js";
+import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
+import { GEO_CITIES } from "../data/cities.js";
+import { GEO_PREFS } from "../data/geo.js";
+import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
 export const ANA_CHIBA = 12;
@@ -14,8 +14,8 @@ const STANDARD_HAIR = {
   text: "2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。この画面の文書の集計とは、時点も調べ方も違います。"
 };
 
-// 校則の18項目。学校のデータ（生徒数・入試など）は edu.ts の DATA_ITEMS で、ITEMS にまとめる
-export const RULE_ITEMS: Item[] = [
+// 校則の18項目。学校のデータ（生徒数・入試など）は edu.js の DATA_ITEMS で、ITEMS にまとめる
+export const RULE_ITEMS = [
   {
     id: "reason_stated",
     group: "見直しの手続き",
@@ -160,13 +160,13 @@ RULE_ITEMS.forEach((item) => item.values.push(UNKNOWN));
 
 export const ITEMS = RULE_ITEMS.concat(DATA_ITEMS);
 
-export function isRule(item: Item): boolean {
+export function isRule(item) {
   return !item.data;
 }
 
-// 全国の台帳（national.ts）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる。
+// 全国の台帳（national.js）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる。
 // 校則は公立だけを集めているので、設置者は項目にしない（私立の校則もあるように読めるため）
-export const LEDGER_ITEMS: Item[] = [
+export const LEDGER_ITEMS = [
   {
     id: "branch",
     group: "学校の種類",
@@ -176,19 +176,15 @@ export const LEDGER_ITEMS: Item[] = [
     ledger: true
   }
 ];
-export const LEDGER_ROWS: LedgerSchool[] = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, isPublic: est === "公立", values: { branch } }));
+export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, est, isPublic: est === "公立", values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
-// 学校のデータの項目の値。区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
-function dataValues(row: EduRow): ItemValues {
-  return Object.fromEntries(DATA_ITEMS.flatMap((item) => (item.data ? [[item.id, eduBin(item.data, row)]] : [])));
-}
-
-// 学校のデータは schools.ts（build_schools.py が校則データから作る）
-export const SCHOOLS: School[] = SCHOOL_DATA.map((row) => {
-  const values: ItemValues = {};
+// 学校のデータは schools.js（build_schools.py が校則データから作る）
+export const SCHOOLS = SCHOOL_DATA.map((row) => {
+  const values = {};
   RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
-  Object.assign(values, dataValues(row));
+  // 学校のデータは区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
+  DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
   // 全国の台帳（本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
   const ledger = LEDGER_BY_CODE.get(row.code);
   LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
@@ -197,26 +193,30 @@ export const SCHOOLS: School[] = SCHOOL_DATA.map((row) => {
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
 
 // 北海道立高校の学校のデータ。校則はまだ無いので、学校のデータの項目だけ値を持つ（学校の画面は schoolPageById で作る）
-export const HOKKAIDO_ROWS: HokkaidoSchool[] = HOKKAIDO_DATA.map((row) => ({ ...row, values: dataValues(row) }));
+export const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
+  const values = {};
+  DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
+  return { ...row, values };
+});
 
 // 学校の画面。校則のある千葉県立高校はそのまま、ほかの学校は全国の台帳（と北海道の学校のデータ）から作る。
 // id は台帳と同じ「n + 学校コード」。北海道の「h + 学校コード」でも開ける
 const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
 const HOKKAIDO_BY_CODE = new Map(HOKKAIDO_ROWS.map((row) => [row.code, row]));
-const PLAIN_CACHE = new Map<string, PlainSchool>();
-export function schoolPageById(id: string): SchoolPage | null {
+const PLAIN_CACHE = new Map();
+export function schoolPageById(id) {
   if (!id) return null;
   const own = schoolById(id);
   if (own) return own;
   if (!/^[nh]/.test(id)) return null;
   const code = id.slice(1);
-  const known = SCHOOL_BY_CODE.get(code) || PLAIN_CACHE.get(code);
-  if (known) return known;
+  if (SCHOOL_BY_CODE.has(code)) return SCHOOL_BY_CODE.get(code);
+  if (PLAIN_CACHE.has(code)) return PLAIN_CACHE.get(code);
   const ledger = LEDGER_BY_CODE.get(code);
   const data = HOKKAIDO_BY_CODE.get(code);
+  if (!ledger && !data) return null;
   const base = ledger || data;
-  if (!base) return null;
-  const page: PlainSchool = {
+  const page = {
     id: "n" + code,
     code,
     plain: true,
@@ -231,50 +231,45 @@ export function schoolPageById(id: string): SchoolPage | null {
   return page;
 }
 
-export function isKnown(value: string): boolean {
+export function isKnown(value) {
   return value !== UNKNOWN && value !== NO_DATA;
 }
 
 // 改訂日：日付・年度、文書に書いていない、文書を確かめられない、を分ける
-export function revisedText(row: School): string {
+export function revisedText(row) {
   if (!row.docRevised) return UNKNOWN;
   return /^\d/.test(row.docRevised) ? row.docRevised : "記載なし";
 }
 
 // 並べた学校の値が違うか。確かめられない値は、違うとも同じとも数えない
-export function differs(item: Item, rows: School[]): boolean {
+export function differs(item, rows) {
   return new Set(rows.map((row) => row.values[item.id]).filter(isKnown)).size > 1;
 }
 
 // 校則の値は色みで分け、学校のデータの区分は、小さい方から濃くなる1色の濃淡にする（大小の順があるため）
-export function segTone(value: string, index: number, item: Item): string {
+export function segTone(value, index, item) {
   if (!isKnown(value)) return "seg-unknown";
-  if (item.data && item.data.bins) {
+  if (item && item.data && item.data.bins) {
     const last = item.data.bins.length;
     return `seg-q${Math.round((index / last) * 4)}`;
   }
   return value === "書いていない" ? "seg-none" : `seg-${index % 4}`;
 }
 
-export function itemById(id: string): Item | undefined {
+export function itemById(id) {
   return ITEMS.find((item) => item.id === id);
 }
 
-export function schoolById(id: string): School | undefined {
+export function schoolById(id) {
   return SCHOOL_BY_ID.get(id);
 }
 
-// id の順のまま学校にする。無い学校の id は飛ばす
-export function schoolsByIds(ids: string[]): School[] {
-  return ids.map(schoolById).filter((row) => row !== undefined);
-}
-
 // 全角・半角と、大文字・小文字の違いをそろえる（「００１」でも「001」を探せる）
-export function foldText(text: string): string {
+export function foldText(text) {
   return text.normalize("NFKC").toLowerCase();
 }
 
-export function keywordHit(row: School, q: string): boolean {
+export function keywordHit(row, q) {
   if (!q) return true;
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const text = foldText(`${row.no} ${row.name} ${row.fullName} ${row.docTitle}`);
@@ -288,19 +283,76 @@ export const SCHOOL_CITIES = GEO_CITIES
   .filter((city) => city.count)
   .sort((a, b) => a.code.localeCompare(b.code));
 const CITY_NAMES = new Map(SCHOOL_CITIES.map((city) => [city.code, city.name]));
-export function cityName(code: string): string {
+export function cityName(code) {
   return CITY_NAMES.get(code) || "";
 }
 
-export function matchingSchools(filters: Filters, q = ""): School[] {
+export function matchingSchools(filters, q = "") {
   const ids = Object.keys(filters);
-  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => (filters[id] || []).includes(id === CITY_FILTER ? row.city : row.values[id])))
+  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : row.values[id])))
     .slice()
     .sort((a, b) => a.no.localeCompare(b.no, "ja"));
 }
 
-export function findGroups(list: Item[] = ITEMS): ItemGroup[] {
-  const groups: ItemGroup[] = [];
+// トップの検索の対象：全国の台帳のすべての高校（国立・私立も含む）。校則を集める対象は公立だけなので、国立・私立は est で分かるようにする。
+// 校則のある千葉県立高校を先に、ほかは学校コードの順に並べる（画面では都道府県ごとに分ける）。
+// 校則の無い学校（plain）は校則の値を持たないので、校則の条件を付けると外れる（「確かめられない」にも入れない）
+export const PREF_FILTER = "pref";
+export const REGION_FILTER = "region";
+export const REGIONS = [
+  { name: "北海道", prefs: [1] },
+  { name: "東北", prefs: [2, 3, 4, 5, 6, 7] },
+  { name: "関東", prefs: [8, 9, 10, 11, 12, 13, 14] },
+  { name: "中部", prefs: [15, 16, 17, 18, 19, 20, 21, 22, 23] },
+  { name: "近畿", prefs: [24, 25, 26, 27, 28, 29, 30] },
+  { name: "中国", prefs: [31, 32, 33, 34, 35] },
+  { name: "四国", prefs: [36, 37, 38, 39] },
+  { name: "九州・沖縄", prefs: [40, 41, 42, 43, 44, 45, 46, 47] }
+];
+export function regionOf(pref) {
+  return REGIONS.find((region) => region.prefs.includes(Number(pref))).name;
+}
+export const FIND_ROWS = SCHOOLS.slice().sort((a, b) => a.no.localeCompare(b.no, "ja")).concat(
+  LEDGER_ROWS.filter((row) => !SCHOOL_BY_CODE.has(row.code))
+    .map((row) => {
+      const data = HOKKAIDO_BY_CODE.get(row.code);
+      return {
+        id: row.id, code: row.code, plain: true, est: row.est, pref: row.pref, city: row.city, no: "", docTitle: "",
+        name: row.name, fullName: row.name.replace(/高校/, "高等学校"),
+        edu: data ? data.edu : null, values: data ? data.values : {}
+      };
+    })
+    .sort((a, b) => a.pref - b.pref || a.code.localeCompare(b.code))
+);
+const countBy = (key) => FIND_ROWS.reduce((map, row) => map.set(row[key], (map.get(row[key]) || 0) + 1), new Map());
+const PREF_COUNTS = countBy("pref");
+const CITY_COUNTS = countBy("city");
+export const FIND_PREFS = GEO_PREFS.map((row, index) => ({ code: String(index + 1), name: row[1], count: PREF_COUNTS.get(index + 1) || 0 }));
+const FIND_CITIES = GEO_CITIES
+  .map(([code, name]) => ({ code, name, pref: String(Number(code.slice(0, 2))), count: CITY_COUNTS.get(code) || 0 }))
+  .filter((city) => city.count)
+  .sort((a, b) => a.code.localeCompare(b.code));
+const FIND_CITY_BY_CODE = new Map(FIND_CITIES.map((city) => [city.code, city]));
+
+export function findCitiesOf(prefs) {
+  return FIND_CITIES.filter((city) => prefs.includes(city.pref));
+}
+export function findCity(code) {
+  return FIND_CITY_BY_CODE.get(code);
+}
+export function findPrefName(code) {
+  const pref = FIND_PREFS[Number(code) - 1];
+  return pref ? pref.name : "";
+}
+
+export function findSchoolRows(filters, q = "") {
+  const ids = Object.keys(filters);
+  const valueOf = (row, id) => (id === REGION_FILTER ? regionOf(row.pref) : id === PREF_FILTER ? String(row.pref) : id === CITY_FILTER ? row.city : row.values[id]);
+  return FIND_ROWS.filter((row) => ids.every((id) => filters[id].includes(valueOf(row, id))) && keywordHit(row, q));
+}
+
+export function findGroups(list = ITEMS) {
+  const groups = [];
   list.forEach((item) => {
     if (!groups.length || groups[groups.length - 1].name !== item.group) {
       groups.push({ name: item.group, items: [] });
@@ -312,27 +364,27 @@ export function findGroups(list: Item[] = ITEMS): ItemGroup[] {
 
 export const CHECKED_ON = SCHOOLS.reduce((last, row) => (row.checkedOn > last ? row.checkedOn : last), "");
 
-export function pct(count: number, total: number): number {
+export function pct(count, total) {
   return total ? Math.round((count / total) * 100) : 0;
 }
 
-export function countOf(itemId: string, value: string): number {
+export function countOf(itemId, value) {
   return SCHOOLS.filter((row) => row.values[itemId] === value).length;
 }
 
 // 画面に出す学校名。「若松」だけだと地名に見えるので「高校」まで付ける
-export function shortName(row: { name: string }): string {
+export function shortName(row) {
   return row.name;
 }
 
 // 値の濃さ：決まりの強さで3段に分ける（良し悪しではない）。「書いていない」「確かめられない」は点線の枠
-export const VALUE_TONES: Record<string, string> = {
+export const VALUE_TONES = {
   "あり": "strong", "求める": "strong", "禁止": "strong", "選べない": "strong",
   "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "あいまい": "mid",
   "なし": "weak", "求めない": "weak", "自由": "weak", "選べる": "weak",
   "書いていない": "none", "確かめられない": "unknown"
 };
 
-export function differItems(rows: School[]): Item[] {
+export function differItems(rows) {
   return RULE_ITEMS.filter((item) => differs(item, rows));
 }

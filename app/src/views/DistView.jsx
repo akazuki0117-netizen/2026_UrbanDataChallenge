@@ -1,23 +1,22 @@
 /* 分布：1つの項目の値ごとの学校数を帯で出す。帯か値を押すと、その値の学校を出す */
-import { useStore } from "../store.tsx";
-import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.ts";
-import { RULE_ITEMS, SCHOOLS, isRule, itemById, pct, segTone } from "../lib/model.ts";
-import { distPath, trailDist } from "../lib/route.ts";
-import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.tsx";
-import { ReactionCard } from "../components/Reactions.tsx";
-import type { DistRoute, Item } from "../types.ts";
+import { useStore } from "../store.jsx";
+import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
+import { RULE_ITEMS, SCHOOLS, isRule, itemById, pct, segTone } from "../lib/model.js";
+import { distPath, trailDist } from "../lib/route.js";
+import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
+import { ReactionCard } from "../components/Reactions.jsx";
 
 // 1校を1つの点にして、数値の位置に並べる。点の色は区分の色。同じ位置の点は上に積む。
 // 時点が違う学校は、時点ごとに段を分ける（混ぜて比べない）
-function EduStrip({ item, openValue }: { item: Item; openValue: string }) {
+function EduStrip({ item, openValue }) {
   const { openSchool } = useStore();
   const edu = item.data;
-  if (!edu || !edu.bins) return null;
+  if (!edu.bins) return null;
   const all = SCHOOLS.filter((row) => eduHas(edu, row));
   const nums = all.map((row) => Number(row.edu[edu.id]));
   const lo = Math.min(...nums);
   const hi = Math.max(...nums);
-  const x = (n: number) => (hi > lo ? ((n - lo) / (hi - lo)) * 100 : 50);
+  const x = (n) => (hi > lo ? ((n - lo) / (hi - lo)) * 100 : 50);
   const labels = eduBinLabels(edu);
   const years = edu.year ? eduYears(edu) : [""];
   const summary = years.map((year) => {
@@ -32,7 +31,7 @@ function EduStrip({ item, openValue }: { item: Item; openValue: string }) {
         {years.map((year) => {
           const list = all.filter((row) => eduYear(edu, row) === year)
             .sort((a, b) => Number(a.edu[edu.id]) - Number(b.edu[edu.id]) || a.no.localeCompare(b.no));
-          const stack: Record<number, number> = {};
+          const stack = {};
           let top = 0;
           const dots = list.map((row) => {
             const at = x(Number(row.edu[edu.id]));
@@ -72,13 +71,9 @@ function EduStrip({ item, openValue }: { item: Item; openValue: string }) {
   );
 }
 
-export default function DistView({ state }: { state: DistRoute }) {
-  const item = itemById(state.itemId);
-  return item ? <ItemDist item={item} state={state} /> : null;
-}
-
-function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
+export default function DistView({ state }) {
   const { go } = useStore();
+  const item = itemById(state.itemId);
   const total = SCHOOLS.length;
   const parts = item.values.map((value, index) => ({
     value,
@@ -88,7 +83,7 @@ function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
       .sort((a, b) => a.no.localeCompare(b.no, "ja"))
   }));
   const openPart = parts.find((part) => part.value === state.openValue && part.rows.length);
-  const pick = (value: string) => {
+  const pick = (value) => {
     go(distPath(state.itemId, state.openValue === value ? "" : value), { replace: true });
   };
   const { pageRows, listRef, pager } = usePages(openPart ? openPart.rows : [], state.page, (page) => distPath(state.itemId, state.openValue, page));

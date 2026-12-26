@@ -1,27 +1,19 @@
 /* 学校：1校の学校のデータと校則18項目を、同じ形で見る。根拠の場所と、決まりへの反応のボタンを添える。
  * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校のデータで画面を作る */
-import type { MouseEvent } from "react";
-import { useStore } from "../store.tsx";
-import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.ts";
-import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.ts";
-import { anaCity, anaPath, anaPrefName } from "../lib/analysis.ts";
-import { reactable } from "../lib/reactions.ts";
-import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.ts";
-import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.tsx";
-import { ReactionButtons, ReactionNote } from "../components/Reactions.tsx";
-import type { Crumb, EduRow, PlainSchool, School, SchoolEntry, SchoolPage, SchoolRoute } from "../types.ts";
+import { useStore } from "../store.jsx";
+import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.js";
+import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.js";
+import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
+import { linkNote } from "../lib/permission.js";
+import { reactable } from "../lib/reactions.js";
+import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
+import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
+import { ReactionButtons, ReactionNote } from "../components/Reactions.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
 // peers：区分が同じ学校を数える範囲。linked：項目名から分布の画面へ行けるか（分布は千葉県立高校だけ）
-interface EduSchoolCardProps {
-  row: EduRow;
-  peers?: EduRow[];
-  area?: string;
-  linked?: boolean;
-  source?: string;
-}
-function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, source }: EduSchoolCardProps) {
+function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, source }) {
   const { go } = useStore();
   return (
     <section className="card rules" aria-labelledby="g-edu">
@@ -59,13 +51,13 @@ function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, s
 }
 
 // 根拠の場所は「／」で区切って複数ある
-function Where({ text }: { text: string }) {
+function Where({ text }) {
   const parts = text.split("／");
   return parts.map((part, index) => <span key={index}>{index ? <br /> : null}{part}</span>);
 }
 
 // 来た画面からパンくずを作る
-function schoolTrail(row: SchoolPage, schoolEntry: SchoolEntry | null): { trail: Crumb[]; back: Crumb | null } {
+function schoolTrail(row, schoolEntry) {
   const from = schoolEntry && schoolEntry.id === row.id ? schoolEntry : null;
   const trail = from && from.kind === "dist"
     ? trailDist({ itemId: from.itemId, openValue: from.openValue || "", page: from.page })
@@ -81,7 +73,7 @@ function schoolTrail(row: SchoolPage, schoolEntry: SchoolEntry | null): { trail:
   return { trail, back };
 }
 
-function BackButton({ back }: { back: Crumb | null }) {
+function BackButton({ back }) {
   const { go } = useStore();
   return back ? (
     <p className="back">
@@ -91,12 +83,12 @@ function BackButton({ back }: { back: Crumb | null }) {
 }
 
 // 校則も千葉県の学校のデータも無い学校。全国の台帳の値と、あれば北海道の学校のデータを出す
-function PlainSchoolView({ row }: { row: PlainSchool }) {
+function PlainSchoolView({ row }) {
   const { go, schoolEntry } = useStore();
   const { trail, back } = schoolTrail(row, schoolEntry);
   const city = anaCity(row.city);
   const ledger = row.ledger;
-  const outOfScope = ledger !== null && !ledger.isPublic; // 校則を集める対象は公立だけ
+  const outOfScope = Boolean(ledger) && !ledger.isPublic; // 校則を集める対象は公立だけ
   const place = row.data && row.data.edu.A10;
   const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: row.data ? "data" : "ledger", group: "", on: null });
   return (
@@ -149,19 +141,19 @@ function PlainSchoolView({ row }: { row: PlainSchool }) {
   );
 }
 
-export default function SchoolView({ state }: { state: SchoolRoute }) {
+export default function SchoolView({ state }) {
   const row = schoolPageById(state.schoolId);
-  if (!row) return null;
   return row.plain ? <PlainSchoolView row={row} /> : <RuleSchoolView row={row} />;
 }
 
-function RuleSchoolView({ row }: { row: School }) {
+function RuleSchoolView({ row }) {
   const { go, compareIds, toggleCompare, setMenuOpen, schoolEntry } = useStore();
   const selected = compareIds.includes(row.id);
   const full = compareIds.length >= 3 && !selected;
   const { trail, back } = schoolTrail(row, schoolEntry);
+  const note = linkNote(row.pref); // 許諾を得ていない県は、リンクの代わりに理由を出す
   const compareText = selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる";
-  const onCompare = (event: MouseEvent) => {
+  const onCompare = (event) => {
     if (full) {
       event.stopPropagation();
       setMenuOpen("remove");
@@ -172,19 +164,20 @@ function RuleSchoolView({ row }: { row: School }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${row.no}・${row.course}`} title={row.fullName} />
+      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}`} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
             <h2 className="side-h">基本情報</h2>
             <dl className="info">
+              <div><dt>所在地</dt><dd>{anaPrefName(row.pref)}{anaCity(row.city)[1]}</dd></div>
               <div><dt>文書の種類</dt><dd>{row.docTitle}</dd></div>
               <div><dt>改訂日</dt><dd>{revisedText(row)}</dd></div>
               <div><dt>確認日</dt><dd>{row.checkedOn}</dd></div>
               {row.coverage === "全部" ? null : <div><dt>読めた範囲</dt><dd>{row.coverage}</dd></div>}
               {row.docUrls.length ? (
                 <div><dt>校則の文書</dt><dd>
-                  {row.docUrls.map((url, index) => (
+                  {note || row.docUrls.map((url, index) => (
                     <span key={url}>
                       {index ? <br /> : null}
                       <a href={url} target="_blank" rel="noopener noreferrer">{row.docUrls.length > 1 ? `文書${index + 1}` : "校則の文書"}</a>
@@ -192,7 +185,7 @@ function RuleSchoolView({ row }: { row: School }) {
                   ))}
                 </dd></div>
               ) : null}
-              <div><dt>掲載先</dt><dd><a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
+              <div><dt>掲載先</dt><dd>{note || <a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a>}</dd></div>
             </dl>
             <div className="side-actions">
               <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>{compareText}</button>
