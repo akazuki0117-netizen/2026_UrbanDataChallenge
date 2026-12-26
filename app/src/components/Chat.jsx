@@ -63,7 +63,7 @@ function Message({ m, busy, onQuick, onGo }) {
   const links = m.links || [];
   return (
     <div className="chat-msg is-bot">
-      <span className="sr-only">KOSOKU：</span>
+      <span className="sr-only">KŌSOKU：</span>
       {m.lines.map((line, index) => (
         <p key={index}>{line.split("\n").map((part, i) => <span key={i}>{i ? <br /> : null}{part}</span>)}</p>
       ))}
@@ -151,7 +151,7 @@ export default function Chat() {
           close();
         }}>
         <header className="chat-head">
-          <h2 id="chat-title">KOSOKU に聞く</h2>
+          <h2 id="chat-title">KŌSOKU に聞く</h2>
           <button type="button" className="chat-guide-btn" onClick={() => {
             guideJump.current = true;
             setLog((current) => current.concat({ role: "guide" }));
