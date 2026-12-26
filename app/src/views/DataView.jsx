@@ -104,8 +104,8 @@ export default function DataView() {
   const { downloadCsv } = useStore();
   return (
     <>
-      <Crumbs items={trailHome().concat({ label: "データ", path: "data" })} />
-      <PageHead eyebrow={`${PREFS.map((row) => row.name).join("・")}${n(SCHOOLS.length)}校・校則${RULE_ITEMS.length}項目・学校の基本情報${DATA_ITEMS.length}項目`} title="データ" />
+      <Crumbs items={trailHome().concat({ label: "データダウンロード", path: "data" })} />
+      <PageHead eyebrow={`${PREFS.map((row) => row.name).join("・")}${n(SCHOOLS.length)}校・校則${RULE_ITEMS.length}項目・学校の基本情報${DATA_ITEMS.length}項目`} title="データダウンロード" />
       <section className="card csv-panel" aria-labelledby="csv-h">
         <h2 id="csv-h" className="csv-h">データセットダウンロード（CSV）</h2>
         <div className="csv-row">

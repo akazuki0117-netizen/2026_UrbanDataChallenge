@@ -202,7 +202,7 @@ export default function FindView({ state }) {
   return (
     <>
       <Crumbs items={trailFind(findPath(filters, q, page))} />
-      <h1 className="sr-only">検索</h1>
+      <h1 className="sr-only">学校検索</h1>
       <section className="card find-setup" aria-labelledby="find-h">
         <h2 id="find-h" className="csv-h find-h">学校検索</h2>
         <div className="find-place is-three">

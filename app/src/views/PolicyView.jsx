@@ -11,7 +11,6 @@ const CONTACT = <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">G
 const PRIVACY = {
   title: "プライバシーポリシー",
   path: "privacy",
-  lead: "KOSOKU（以下「当サイト」）で、利用する人の情報をどう扱うかをまとめています。",
   sections: [
     { title: "個人情報の収集", body: [
       "当サイトには、会員登録・ログイン・問い合わせフォームがありません。氏名、メールアドレス、電話番号などの入力を求めることはありません。"
@@ -47,7 +46,6 @@ const PRIVACY = {
 const DISCLAIMER = {
   title: "免責事項",
   path: "disclaimer",
-  lead: "KOSOKU（以下「当サイト」）を使う前に、確かめてほしいことをまとめています。",
   sections: [
     { title: "情報の正確さ", body: [
       "校則の値は、公開されている文書をもとにした AI の下書きです。人がすべてを確かめてはいないので、誤りが含まれる場合があります。",
@@ -81,7 +79,7 @@ function PolicyPage({ page }) {
   return (
     <>
       <Crumbs items={trailHome().concat({ label: page.title, path: page.path })} />
-      <PageHead title={page.title} lead={page.lead} />
+      <PageHead title={page.title} />
       <article className="card policy">
         {page.sections.map((section) => (
           <section key={section.title}>

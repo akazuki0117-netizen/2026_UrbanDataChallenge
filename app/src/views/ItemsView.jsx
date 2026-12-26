@@ -21,7 +21,7 @@ export default function ItemsView({ state }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${ITEMS.length}項目・${GROUPS.length}ジャンル`} title="項目" />
+      <PageHead eyebrow={`${ITEMS.length}項目・${GROUPS.length}ジャンル`} title="学校データ一覧" />
       <div className="card item-search" role="search">
         <label htmlFor="item-q" className="field-label">項目のことば</label>
         <input id="item-q" type="search" className="input" placeholder="例：髪・スマホ・倍率" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />

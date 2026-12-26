@@ -115,7 +115,8 @@ export function viewKey(state) {
   return state.view;
 }
 
-export const TITLES = { items: "項目", dist: "分布", analysis: "分析", home: "トップ", find: "検索", school: "学校", compare: "並べる", data: "データ", privacy: "プライバシーポリシー", disclaimer: "免責事項" };
+// 画面の名前。トップの機能名とパンくずで使う（ヘッダーのタブは短い名前のまま）
+export const TITLES = { items: "学校データ一覧", dist: "分布", analysis: "校則データで分析", home: "トップ", find: "学校検索", school: "学校", compare: "学校比較", data: "データダウンロード", privacy: "プライバシーポリシー", disclaimer: "免責事項" };
 
 // ---- パンくずリスト --------------------------------------------------------------
 
@@ -124,7 +125,7 @@ export function trailHome() {
 }
 
 export function trailItems() {
-  return trailHome().concat({ label: "項目", path: "items" });
+  return trailHome().concat({ label: TITLES.items, path: "items" });
 }
 
 export function trailDist(state) {
@@ -136,11 +137,11 @@ export function trailDist(state) {
 
 // 検索の画面。学校の画面からは、選んだ条件のまま戻れる
 export function trailFind(path) {
-  return trailHome().concat({ label: "検索", path: path || "find" });
+  return trailHome().concat({ label: TITLES.find, path: path || "find" });
 }
 
 export function trailAnalysis(state) {
-  return trailHome().concat(anaLevels(state).map((level, index) => ({ label: index ? level.name : "分析", path: level.path })));
+  return trailHome().concat(anaLevels(state).map((level, index) => ({ label: index ? level.name : TITLES.analysis, path: level.path })));
 }
 
 // 学校の画面のパンくず。市区町村を押すと、その学校を選んだままの地図へ戻る

@@ -35,11 +35,11 @@ export default function Footer() {
         <nav className="foot-col" aria-label="画面">
           <p className="foot-h">画面</p>
           <a href="#/">トップ</a>
-          <a href="#/find">検索</a>
-          <a href="#/analysis">分析</a>
-          <a href="#/items">項目</a>
-          <a href="#/data">データ</a>
-          <a href="#/compare">並べる</a>
+          <a href="#/find">学校検索</a>
+          <a href="#/analysis">校則データで分析</a>
+          <a href="#/items">学校データ一覧</a>
+          <a href="#/data">データダウンロード</a>
+          <a href="#/compare">学校比較</a>
           <a href="#/privacy">プライバシーポリシー</a>
           <a href="#/disclaimer">免責事項</a>
         </nav>

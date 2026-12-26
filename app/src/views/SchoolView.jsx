@@ -58,7 +58,7 @@ function schoolTrail(row, schoolEntry) {
     : from && from.kind === "find"
       ? trailFind(from.path)
       : from && from.kind === "compare"
-        ? trailHome().concat({ label: "並べる", path: from.path || "compare" })
+        ? trailHome().concat({ label: "学校比較", path: from.path || "compare" })
         : from && from.kind === "analysis"
           ? trailAnalysisBack(from.path)
           : trailHome();

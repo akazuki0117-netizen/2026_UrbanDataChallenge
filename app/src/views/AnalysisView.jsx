@@ -509,7 +509,7 @@ export default function AnalysisView({ state }) {
   return (
     <>
       <Crumbs items={trailAnalysis(state)} />
-      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（県立高校・${RULE_PREFS.length}県）・学校の基本情報${DATA_ITEMS.length}項目`} title="分析" />
+      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（県立高校・${RULE_PREFS.length}県）・学校の基本情報${DATA_ITEMS.length}項目`} title="校則データで分析" />
       <div className="dash">
         <section className="card dash-map jump-target" id="ana-map" aria-label={`地図：${levels[levels.length - 1].name}`}>
           <div className="map-stage" data-level={levels.length} ref={stageRef} onPointerMove={onPointerMove}

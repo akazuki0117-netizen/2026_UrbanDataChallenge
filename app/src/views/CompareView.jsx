@@ -303,8 +303,8 @@ export default function CompareView({ state }) {
       ) : null}
     </>
   );
-  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "学校を並べる";
-  const trail = trailHome().concat({ label: "並べる", path: comparePath(rows.map((row) => row.id)) });
+  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "学校比較";
+  const trail = trailHome().concat({ label: "学校比較", path: comparePath(rows.map((row) => row.id)) });
   if (rows.length < 2) {
     return (
       <>
