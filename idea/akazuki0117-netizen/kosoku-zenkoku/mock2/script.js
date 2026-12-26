@@ -173,6 +173,7 @@ const SCHOOLS = SCHOOL_DATA.map((row) => {
   const pref = row.pref || ANA_CHIBA;
   values.region = (CSV_REGIONS.find((region) => region.prefs.includes(pref)) || {}).name;
   values.pref = row.prefName;
+  values.permission = row.permission;
   return { ...row, ...place, pref, cityName: shape ? shape[1] : row.cityName || "", docTitle: row.docTitle || "文書が見つからない", values };
 });
 
@@ -284,11 +285,21 @@ function parseHash() {
 // トップの絞り込みの「場所」：地方と都道府県。項目と同じく filters に入れ、値は schools の values.region / values.pref
 const PLACE_KEYS = [
   { id: "region", label: "地方" },
-  { id: "pref", label: "都道府県" }
+  { id: "pref", label: "都道府県" },
+  { id: "permission", label: "公開の可否" }
 ];
+
+// 教育委員会の回答から付けた印（prefecture_permission.csv）
+const PERMISSIONS = ["公開OK", "回答待ち", "要確認", "NG"];
+const PERMISSION_KEY = { "公開OK": "ok", "回答待ち": "wait", "要確認": "check", "NG": "ng" };
+
+function permissionTag(value) {
+  return `<span class="perm perm-${PERMISSION_KEY[value]}">${esc(value)}</span>`;
+}
 
 function placeValues(id) {
   if (id === "region") return CSV_REGIONS.map((region) => region.name).filter((name) => SCHOOLS.some((row) => row.values.region === name));
+  if (id === "permission") return PERMISSIONS.filter((name) => SCHOOLS.some((row) => row.permission === name));
   return [...new Set(SCHOOLS.map((row) => row.values.pref))];
 }
 
@@ -757,6 +768,13 @@ function findPlace(filters, q) {
           ${prefs.map((row) => `<option value="${esc(row.name)}"${filters.pref && filters.pref[0] === row.name ? " selected" : ""}>${esc(row.name)}（${count({ pref: [row.name] })}校）</option>`).join("")}
         </select>
       </label>
+      <label class="find-place-pick">
+        <span class="field-label">公開の可否</span>
+        <select class="input select" data-place="permission">
+          <option value="">すべて</option>
+          ${placeValues("permission").map((name) => `<option value="${esc(name)}"${filters.permission && filters.permission[0] === name ? " selected" : ""}>${esc(name)}（${count({ permission: [name] })}校）</option>`).join("")}
+        </select>
+      </label>
     </div>`;
 }
 
@@ -832,8 +850,8 @@ function renderFind(state) {
         <tbody class="pref-group${foldable && !findOpenPrefs.has(group.pref) ? " is-closed" : ""}">
             <tr class="pref-row" id="pref-${group.pref}">
               <th scope="rowgroup" colspan="${5 + active.length}">${pickBox("data-pick-pref", group.pref, `${group.rows[0].prefName}の学校をすべて選ぶ`, group.rows.every((row) => findPicked.has(row.id)))}${foldable
-                ? `<button type="button" class="pref-toggle" data-pref-toggle="${group.pref}" aria-expanded="${findOpenPrefs.has(group.pref) ? "true" : "false"}"><span class="pref-caret" aria-hidden="true"></span>${esc(group.rows[0].prefName)}<span>${group.rows.length}校${group.rows[0].draft ? "・AI の下書き（人の確認前）" : ""}</span></button>`
-                : `${esc(group.rows[0].prefName)}<span>${group.rows.length}校${group.rows[0].draft ? "・AI の下書き（人の確認前）" : ""}</span>`}</th>
+                ? `<button type="button" class="pref-toggle" data-pref-toggle="${group.pref}" aria-expanded="${findOpenPrefs.has(group.pref) ? "true" : "false"}"><span class="pref-caret" aria-hidden="true"></span>${esc(group.rows[0].prefName)}<span>${group.rows.length}校${group.rows[0].draft ? "・AI の下書き（人の確認前）" : ""}</span>${permissionTag(group.rows[0].permission)}</button>`
+                : `${esc(group.rows[0].prefName)}<span>${group.rows.length}校${group.rows[0].draft ? "・AI の下書き（人の確認前）" : ""}</span>${permissionTag(group.rows[0].permission)}`}</th>
             </tr>
           ${group.rows.map((row) => `
             <tr class="school-row${findPicked.has(row.id) ? " is-picked" : ""}">
@@ -904,7 +922,7 @@ function renderData() {
   const prefs = new Set(SCHOOLS.map((row) => row.pref)).size;
   return `
     ${crumbs(trailHome().concat({ label: "データ", path: "data" }))}
-    ${pageHead(`${prefs}都道府県・${SCHOOLS.length.toLocaleString("ja-JP")}校・校則${RULE_ITEMS.length}項目・学校のデータ${DATA_ITEMS.length}項目`, "データ", "")}
+    ${pageHead(`公立高校・${prefs}都道府県・${SCHOOLS.length.toLocaleString("ja-JP")}校・校則${RULE_ITEMS.length}項目・学校のデータ${DATA_ITEMS.length}項目`, "データ", "")}
     ${csvPanel(SCHOOLS)}
   `;
 }
@@ -1042,7 +1060,8 @@ function renderSchool(state) {
             <div><dt>確認日</dt><dd>${esc(row.checkedOn)}</dd></div>
             ${row.coverage === "全部" ? "" : `<div><dt>読めた範囲</dt><dd>${esc(row.coverage)}</dd></div>`}
             ${docs ? `<div><dt>校則の文書</dt><dd>${docs}</dd></div>` : ""}
-            <div><dt>掲載先</dt><dd><a href="${esc(row.listUrl)}" target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>
+            <div><dt>公開の可否</dt><dd>${permissionTag(row.permission)}</dd></div>
+            ${row.listUrl ? `<div><dt>掲載先</dt><dd><a href="${esc(row.listUrl)}" target="_blank" rel="noopener noreferrer">学校の掲載ページ</a></dd></div>` : ""}
           </dl>
           <div class="side-actions">
             <button type="button" class="btn${selected || full ? " sub" : ""}" ${compareAttr}>${compareText}</button>

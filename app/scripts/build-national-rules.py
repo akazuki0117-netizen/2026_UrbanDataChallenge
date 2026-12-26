@@ -2,9 +2,9 @@
 
   python -I -X utf8 app/scripts/build-national-rules.py
 
-載せるのは、教育委員会から「差し支えない」と回答があった県だけ（PUBLISH）。回答が来たら県を足して、作り直す。
-回答の記録：analysis/成果物/教育委員会への問い合わせ文.md の5章。
-PUBLISH を変えたら、src/lib/permission.js（リンクを出してよい県）も同じように直す。
+載せるのは、公開の可否が「公開OK」の県だけ（analysis/dataset/national-kousoku-data/prefecture_permission.csv）。
+回答が来たら、analysis/成果物/教育委員会への問い合わせ文.md の5章を直し、analysis/src/process/national_kousoku_data.py を動かしてから作り直す。
+src/lib/permission.js（リンクを出してよい県）も同じように直す。県が食い違うと、このスクリプトは止まる。
 
 入力：analysis/dataset/processed/kousoku_national/worksheet_*.csv（作業表）
       analysis/dataset/national-school-master/school_master.csv（所在地・位置）
@@ -17,15 +17,6 @@ import math
 import os
 import re
 from collections import Counter
-
-PUBLISH = {
-    9: "栃木県",
-    11: "埼玉県",
-    21: "岐阜県",
-    22: "静岡県",
-    24: "三重県",
-    30: "和歌山県",
-}
 
 # 値を付けた文書が定時制・通信制のもの。サイトは全日制の校則として見せるので載せない（作業表の note で確かめた）
 NOT_FULL_TIME = {
@@ -46,6 +37,19 @@ DATASET = os.path.join(ROOT, "analysis", "dataset")
 OUT = os.path.join(ROOT, "app", "src", "data", "rulesNational.js")
 OKINAWA_SHIFT = (3745, -12220)  # 地図では沖縄本島をずらして描いている
 SHOWN = {"抽象的な表現のみ": "あいまい"}  # 画面の言葉にそろえる
+
+
+def publish_prefs():
+    with open(os.path.join(DATASET, "national-kousoku-data", "prefecture_permission.csv"), encoding="utf-8-sig") as f:
+        prefs = {int(r["prefecture_code"]): r["prefecture_name"] for r in csv.DictReader(f) if r["permission"] == "公開OK"}
+    with open(os.path.join(ROOT, "app", "src", "lib", "permission.js"), encoding="utf-8") as f:
+        granted = {int(n) for n in re.search(r"GRANTED = new Set\(\[(.*?)\]\)", f.read())[1].split(",")}
+    if granted != set(prefs):
+        raise SystemExit(f"NG permission.js の GRANTED と公開OKの県が違う：{sorted(granted ^ set(prefs))}")
+    return prefs
+
+
+PUBLISH = publish_prefs()
 ITEMS = [
     "reason_stated", "revision_procedure", "student_voice", "penalty_stated",
     "jige_shomei", "hair_dye", "black_dye", "hairstyle",
