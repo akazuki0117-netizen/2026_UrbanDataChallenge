@@ -31,7 +31,7 @@ function EduSchoolCard({ row, peers = EDU_SCHOOLS, area = "県内", linked = tru
                     {listed && linked ? <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button> : item.label}
                   </th>
                   <td className="r-val">{eduHas(item, row) ? <EduShort item={item} row={row} /> : <span className="val val-none">{NO_DATA}</span>}</td>
-                  <td className="r-where">
+                  <td className={`r-where${listed && eduHas(item, row) ? "" : " is-blank"}`}>
                     {listed && eduHas(item, row) ? <>{item.bins ? <>{bin}の区分に<br /></> : null}{area}{same}校</> : "—"}
                   </td>
                 </tr>

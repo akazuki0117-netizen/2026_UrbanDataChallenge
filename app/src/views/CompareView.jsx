@@ -314,7 +314,6 @@ export default function CompareView({ state }) {
         <PageHead eyebrow={`${rows.length} / 3校`} title={title} />
         {notes}
         <div className="card">
-          <p className="meta"><strong>{rows.length}</strong> / 3</p>
           <div className="row">
             <button type="button" className="btn sub" onClick={() => go("items")}>項目から選ぶ</button>
             <button type="button" className="btn sub" onClick={() => go(findMemo.current.route)}>条件で探す</button>

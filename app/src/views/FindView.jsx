@@ -9,7 +9,7 @@ import {
   findCitiesOf, findCity, findGroups, findPrefName, findSchoolRows, isRule, itemById, regionOf, revisedText
 } from "../lib/model.js";
 import { FIND_LIMIT, comparePath, countPicks, findPath, trailFind } from "../lib/route.js";
-import { CsvButton, Crumbs, EduShort, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
+import { CsvButton, Crumbs, EduShort, PageHead, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 
 const n = (count) => count.toLocaleString("ja-JP");
 const PLACE_FILTERS = [REGION_FILTER, PREF_FILTER, CITY_FILTER];
@@ -235,9 +235,8 @@ export default function FindView({ state }) {
   return (
     <>
       <Crumbs items={trailFind(findPath(filters, q, page))} />
-      <h1 className="sr-only">学校検索</h1>
-      <section className="card find-setup" aria-labelledby="find-h">
-        <h2 id="find-h" className="csv-h find-h">学校検索</h2>
+      <PageHead title="学校検索" />
+      <section className="card find-setup" aria-label="検索の条件">
         <div className="find-place is-three">
           <label className="find-place-pick">
             <span className="field-label">地方</span>
