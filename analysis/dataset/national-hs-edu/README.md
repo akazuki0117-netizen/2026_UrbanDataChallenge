@@ -2,7 +2,7 @@
 
 47都道府県の高校教育データの共通格納先。市立・私立等の対象範囲は県別READMEに従う。
 
-2026-12-26のフォルダ整理時点：今回格納する20都道府県・1,827校のCSVを整理。残り27府県は今回のコミットにCSVを含めない。
+2026-12-26時点：23都道府県・1,934校のCSVを格納。残り24府県は未格納。
 
 ## 格納形式
 
@@ -34,9 +34,9 @@
 | 東京都 | [`tokyo-hs-edu/`](tokyo-hs-edu/README.md) | 格納済・調査継続 | 187校 | 61 |
 | 神奈川県 | [`kanagawa-hs-edu/`](kanagawa-hs-edu/README.md) | 格納済・調査継続 | 134校 | 61 |
 | 新潟県 | [`niigata-hs-edu/`](niigata-hs-edu/README.md) | 格納済・調査継続 | 81校 | 61 |
-| 富山県 | `toyama-hs-edu/` | 今回対象外 | — | — |
-| 石川県 | `ishikawa-hs-edu/` | 今回対象外 | — | — |
-| 福井県 | `fukui-hs-edu/` | 今回対象外 | — | — |
+| 富山県 | [`toyama-hs-edu/`](toyama-hs-edu/README.md) | 格納済・調査継続 | 39校 | 61 |
+| 石川県 | [`ishikawa-hs-edu/`](ishikawa-hs-edu/README.md) | 格納済・調査継続 | 43校 | 61 |
+| 福井県 | [`fukui-hs-edu/`](fukui-hs-edu/README.md) | 格納済・調査継続 | 25校 | 61 |
 | 山梨県 | [`yamanashi-hs-edu/`](yamanashi-hs-edu/README.md) | 格納済・調査継続 | 27校 | 61 |
 | 長野県 | [`nagano-hs-edu/`](nagano-hs-edu/README.md) | 格納済・調査継続 | 81校 | 61 |
 | 岐阜県 | [`gifu-hs-edu/`](gifu-hs-edu/README.md) | 格納済・調査継続 | 63校 | 61 |
@@ -67,6 +67,6 @@
 | 鹿児島県 | `kagoshima-hs-edu/` | 未作成 | — | — |
 | 沖縄県 | `okinawa-hs-edu/` | 未作成 | — | — |
 
-**合計：20都道府県・1,827校（今回の格納データ）／47都道府県。**
+**合計：23都道府県・1,934校（格納済みデータ）／47都道府県。**
 
 未格納の府県については、後日CSVを追加する。Gitは空フォルダを追跡しない。

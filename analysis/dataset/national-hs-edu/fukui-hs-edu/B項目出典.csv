@@ -1,0 +1,26 @@
+﻿school_code,school_name,items,reference_date,course_scope,source_title,source_url,locator,note
+D118210000015,福井県立藤島高等学校,B01;B02;B03;B04,2026-04-01,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/fujisima_d/fil/fujisimayouran.pdf,PDF p.7（資料p.10）,男女別・本務教職員等の未確認項目は空欄。
+D118210000024,福井県立高志高等学校,B01;B02;B03;B04,2025-05-01,全日制,令和7年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/sixyoukai_d/fil/kosiyouran.pdf,冊子p.15 在籍生徒数、p.16 居住地域別生徒数,高校のみ。中学校兼務の教職員数は未入力。
+D118210000033,福井県立羽水高等学校,B01,2026年度,全日制,令和8年度学校案内,https://www.pref.fukui.lg.jp/doc/koukou/usuikoukou_d/fil/usuiyouran.pdf,10 在籍生徒数,学校の公表値。未確認項目は空欄。
+D118210000042,福井県立三国高等学校,B01;B02;B03;B04,2026年度,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/mikuni_d/fil/mikuniyouran.pdf,PDF p.5（資料p.7）,男女別・本務教職員等の未確認項目は空欄。
+D118210000051,福井県立丸岡高等学校,B01,2026年度,全日制・定時制,令和8年度学校要覧（全日制・定時制）,https://www.pref.fukui.lg.jp/doc/koukou/maruoka_d/fil/maruokazennitiyouran.pdf#page=1;https://www.pref.fukui.lg.jp/doc/koukou/maruoka_d/fil/maruokateijiyouran.pdf,1: 11 生徒の状況（1）、2: PDF p.5,全日制270人、定時制54人を合算。定時制の表は男女別列の見出しと計の対応が不整合のため、男女別は入力しない。男女別・本務教職員等の未確認項目は空欄。
+D118210000060,福井県立大野高等学校,B01;B02;B03;B04,2026-04,全日制・定時制,2026学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/ohno_d/fil/oonoyoura.pdf,PDF p.6・9（資料p.8・15）,全日制325人（4月1日）、定時制52人（4月現在）。同月の全課程を合算し、基準日は月まで記録。
+D118210000079,福井県立勝山高等学校,B01,2025-04-08,学校全体,学校概要,https://www.fki-katsuyama-h.ed.jp/aboutschool,本文 学校概要,教職員合計のみのため本務教職員数は空欄。
+D118210000088,福井県立鯖江高等学校,B01;B02;B03;B04,2026年度,全日制・定時制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/sabae_d/fil/sabaeyouran.pdf,PDF p.6（資料p.9）,全日制768人、定時制71人を合算。男女別・本務教職員等の未確認項目は空欄。
+D118210000097,福井県立丹生高等学校,B01;B02;B03;B04,2026-04-06,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/nyuu_d/fil/nyuuyouran.pdf,PDF p.13（資料p.12）,男女別・本務教職員等の未確認項目は空欄。
+D118210000104,福井県立武生高等学校,B01;B02;B03;B04,2026-04-01,全日制・定時制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/takefu_d/fil/takefuyouran.pdf,PDF p.14・20（資料p.24・35）,全日制900人、定時制136人を合算。男女別・本務教職員等の未確認項目は空欄。
+D118210000113,福井県立敦賀高等学校,B01;B02;B03;B04,2026-04-01,全日制・定時制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/turuga_d/fil/turugayouran.pdf,PDF p.3・20（資料p.2・37）,全日制621人、定時制57人の同日値を合算。職員数には兼務者等が含まれるため本務教職員数は空欄。
+D118210000122,福井県立若狭高等学校,B01;B02;B03;B04,2026年度,全日制・定時制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/wakasa_d/fil/wakasayouran.pdf,PDF p.10（資料p.17）,全日制779人、定時制28人を合算。男女別・本務教職員等の未確認項目は空欄。
+D118210000131,福井県立福井農林高等学校,B01;B02;B03;B04,2026-04-01,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/fukuinourin_d/fil/fukuinourinyouran.pdf,PDF p.9（資料p.14）,男女別・本務教職員等の未確認項目は空欄。
+D118210000140,福井県立若狭東高等学校,B01;B02;B03;B04,2026年度,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/wakasahigasi_d/fil/wakasahigasiyouran.pdf,PDF p.3（資料p.3）,男女別・本務教職員等の未確認項目は空欄。
+D118210000168,福井県立敦賀工業高等学校,B01;B02;B03;B04,2026-04-07,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/turugakougyou_d/fil/turugakougyouyouran.pdf,PDF p.8（資料p.13）,女子内数から男子数を算出。男女別・本務教職員等の未確認項目は空欄。
+D118210000177,福井県立福井商業高等学校,B01;B02;B03;B04,2026-05-01,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/fukusyou_d/fil/fukusyouyouran.pdf,PDF p.6,男女別・本務教職員等の未確認項目は空欄。
+D118210000195,福井県立美方高等学校,B01;B02;B03;B04,2026年度,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/mikata_d/fil/mikatayouran.pdf,PDF p.8,男女別・本務教職員等の未確認項目は空欄。
+D118210000202,福井県立道守高等学校,B01;B02;B03;B04,2026-05-01,定時制・通信制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/mirtimori_d/fil/mitimoriyouran.pdf,PDF p.6・9,定時制231人と通信制普通科773人を合算、併修生2人は重複防止のため除外。男女別・本務教職員等の未確認項目は空欄。
+D118210000211,福井県立科学技術高等学校,B01;B02;B03;B04,2026-04-01,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/kagi_d/fil/kagiyoura.pdf,PDF p.5（資料p.7）,本科在籍数。
+D118210000220,福井県立足羽高等学校,B01;B02;B03;B04,2026-04-07,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/asuwa_d/fil/asuwayouran.pdf,PDF p.9,学年別人数を合算。男女別・本務教職員等の未確認項目は空欄。
+D118210000248,福井県立金津高等学校,B01;B02;B03;B04,2026年度,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/kanadu_d/fil/kanaduyouran.pdf,PDF p.9（資料p.15）・p.10（資料p.16）,男女別・本務教職員等の未確認項目は空欄。
+D118210000257,福井県立武生東高等学校,B01;B02;B03;B04,2026年度,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/takefuhigaisi_d/fil/takefuhigasiyouran.pdf,PDF p.6（資料p.8）,男女別・本務教職員等の未確認項目は空欄。
+D118210000266,福井県立奥越明成高等学校,B01;B02;B03;B04,2026-04,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/okumei_d/fil/okumeiyouran.pdf,PDF p.13,男女別・本務教職員等の未確認項目は空欄。
+D118210000275,福井県立坂井高等学校,B01;B02;B03;B04,2026-04-01,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/sakai_d/fil/sakaiyouran.pdf,PDF p.9,男女別・本務教職員等の未確認項目は空欄。
+D118210000284,福井県立武生商工高等学校,B01;B02;B03;B04,2026-04-01,全日制,令和8年度学校要覧,https://www.pref.fukui.lg.jp/doc/koukou/syoukou_d/fil/syoukouyouran.pdf,PDF p.3（資料p.3）,男女別・本務教職員等の未確認項目は空欄。
