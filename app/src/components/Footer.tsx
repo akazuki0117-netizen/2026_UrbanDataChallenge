@@ -1,7 +1,7 @@
 // 誤りの連絡先
 const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallenge/issues";
 
-const SOURCES = [
+const SOURCES: { href?: string; label: string }[] = [
   { href: "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html", label: "千葉県の校則一覧" },
   { label: "千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理" },
   { href: "https://nlftp.mlit.go.jp/ksj/", label: "国土数値情報（行政区域データ）を加工" },

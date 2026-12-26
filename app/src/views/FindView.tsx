@@ -1,11 +1,12 @@
 /* トップ（探す）：学校名と、項目 × 値の条件で学校を絞る。選んだ条件はアドレスに残す */
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "../store.jsx";
-import { CITY_FILTER, ITEMS, SCHOOLS, SCHOOL_CITIES, cityName, findGroups, isRule, itemById, matchingSchools, revisedText } from "../lib/model.js";
-import { findPath, trailFind } from "../lib/route.js";
-import { Crumbs, EduShort, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
+import { useStore } from "../store.tsx";
+import { CITY_FILTER, ITEMS, SCHOOLS, SCHOOL_CITIES, cityName, findGroups, isRule, itemById, matchingSchools, revisedText } from "../lib/model.ts";
+import { findPath, trailFind } from "../lib/route.ts";
+import { Crumbs, EduShort, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.tsx";
+import type { Filters, FindRoute } from "../types.ts";
 
-export default function FindView({ state }) {
+export default function FindView({ state }: { state: FindRoute }) {
   const { go, announce, findMemo } = useStore();
   const { filters, q } = state;
   const [focusId, setFocusId] = useState(findMemo.current.focusId);
@@ -17,11 +18,11 @@ export default function FindView({ state }) {
   const active = ITEMS.filter((item) => filters[item.id]);
   const cities = filters[CITY_FILTER] || [];
 
-  const pickFocus = (id) => {
+  const pickFocus = (id: string) => {
     setFocusId(id);
     findMemo.current.focusId = id;
   };
-  const replace = (nextFilters, nextQ = q) => go(findPath(nextFilters, nextQ), { replace: true });
+  const replace = (nextFilters: Filters, nextQ = q) => go(findPath(nextFilters, nextQ), { replace: true });
 
   // 学校名の条件が変わったときだけ、入力欄をそろえる（絞り込む前の入力は、ほかの条件を選んでも残す）
   useEffect(() => { setDraft(q); }, [q]);
@@ -36,9 +37,9 @@ export default function FindView({ state }) {
     announce(`${rows.length} / ${SCHOOLS.length}校${pageCount > 1 ? `、${page} / ${pageCount}ページ` : ""}`);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleFilter = (itemId, value) => {
+  const toggleFilter = (itemId: string, value: string) => {
     pickFocus(itemId);
-    const next = cities.length ? { [CITY_FILTER]: cities } : {};
+    const next: Filters = cities.length ? { [CITY_FILTER]: cities } : {};
     ITEMS.forEach((item) => {
       const current = filters[item.id] || [];
       const values = item.id === itemId
@@ -48,13 +49,13 @@ export default function FindView({ state }) {
     });
     replace(next);
   };
-  const dropFilter = (itemId) => {
-    const next = {};
+  const dropFilter = (itemId: string) => {
+    const next: Filters = {};
     Object.keys(filters).forEach((id) => { if (id !== itemId) next[id] = filters[id]; });
     replace(next);
   };
 
-  const pickCities = (codes) => {
+  const pickCities = (codes: string[]) => {
     const next = { ...filters };
     if (codes.length) next[CITY_FILTER] = codes;
     else delete next[CITY_FILTER];
@@ -64,7 +65,7 @@ export default function FindView({ state }) {
   const relax = Object.keys(filters).map((id) => {
     const rest = { ...filters };
     delete rest[id];
-    const label = id === CITY_FILTER ? "市区町村" : itemById(id).label;
+    const label = id === CITY_FILTER ? "市区町村" : itemById(id)?.label ?? id;
     return { key: id, label: `${label}を外す`, onClick: () => dropFilter(id), count: matchingSchools(rest, q).length };
   });
   if (q) relax.unshift({ key: "q", label: `学校名「${q}」を外す`, onClick: () => replace(filters, ""), count: matchingSchools(filters, "").length });
@@ -104,7 +105,7 @@ export default function FindView({ state }) {
                 {cityName(code)}<span aria-hidden="true"> ×</span>
               </button>
             ))}
-            {active.flatMap((item) => filters[item.id].map((value) => (
+            {active.flatMap((item) => (filters[item.id] || []).map((value) => (
               <button type="button" className="find-pick" key={item.id + value} onClick={() => toggleFilter(item.id, value)} aria-label={`${item.label}の${value}を外す`}>
                 {item.label} {value}<span aria-hidden="true"> ×</span>
               </button>

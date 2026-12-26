@@ -1,10 +1,12 @@
 /* どの画面でも使う小さな部品 */
 import { Fragment, useEffect, useRef } from "react";
-import { useStore } from "../store.jsx";
-import { VALUE_TONES } from "../lib/model.js";
-import { eduMarks, eduText } from "../lib/edu.js";
+import type { MouseEvent, ReactNode } from "react";
+import { useStore } from "../store.tsx";
+import { VALUE_TONES } from "../lib/model.ts";
+import { eduMarks, eduText } from "../lib/edu.ts";
+import type { Crumb, EduItem, EduRow, School } from "../types.ts";
 
-export function Icon({ d, className }) {
+export function Icon({ d, className }: { d: string; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className}>
       <path d={d} />
@@ -12,7 +14,7 @@ export function Icon({ d, className }) {
   );
 }
 
-export function PageHead({ eyebrow, title, lead }) {
+export function PageHead({ eyebrow, title, lead }: { eyebrow?: string; title: string; lead?: string }) {
   return (
     <header className="page-head">
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
@@ -22,7 +24,7 @@ export function PageHead({ eyebrow, title, lead }) {
   );
 }
 
-export function Crumbs({ items }) {
+export function Crumbs({ items }: { items: Crumb[] }) {
   const { go } = useStore();
   return (
     <nav className="crumbs" aria-label="パンくずリスト">
@@ -41,16 +43,16 @@ export function Crumbs({ items }) {
   );
 }
 
-export function ToneChip({ value }) {
+export function ToneChip({ value }: { value: string }) {
   return <span className={`val val-${VALUE_TONES[value] || "mid"}`}>{value}</span>;
 }
 
-export function ValChip({ value }) {
+export function ValChip({ value }: { value: string }) {
   return <span className="val">{value}</span>;
 }
 
 // 一覧や地図の上の短い表示：値と時点
-export function EduShort({ item, row }) {
+export function EduShort({ item, row }: { item: EduItem; row: EduRow }) {
   const marks = eduMarks(item, row);
   return (
     <>
@@ -60,7 +62,13 @@ export function EduShort({ item, row }) {
   );
 }
 
-export function SchoolNameButton({ row, fromMenu, className = "t-link", children }) {
+interface SchoolNameButtonProps {
+  row: School;
+  fromMenu?: boolean;
+  className?: string;
+  children?: ReactNode;
+}
+export function SchoolNameButton({ row, fromMenu, className = "t-link", children }: SchoolNameButtonProps) {
   const { openSchool } = useStore();
   return (
     <button type="button" className={className} onClick={() => openSchool(row.id, fromMenu)}>
@@ -69,13 +77,13 @@ export function SchoolNameButton({ row, fromMenu, className = "t-link", children
   );
 }
 
-export function CompareButton({ row, extraClass = "" }) {
+export function CompareButton({ row, extraClass = "" }: { row: School; extraClass?: string }) {
   const { compareIds, toggleCompare, setMenuOpen } = useStore();
   const selected = compareIds.includes(row.id);
   const full = compareIds.length >= 3 && !selected;
   const text = selected ? "外す" : full ? "3校まで" : "並べる";
   const label = selected ? `${row.name}を並べる対象から外す` : full ? "並べるのは3校まで。並べる一覧を開く" : `${row.name}を並べる`;
-  const onClick = (event) => {
+  const onClick = (event: MouseEvent) => {
     if (full) {
       event.stopPropagation();
       setMenuOpen("remove");
@@ -90,7 +98,7 @@ export function CompareButton({ row, extraClass = "" }) {
   );
 }
 
-export function SchoolRowButtons({ row }) {
+export function SchoolRowButtons({ row }: { row: School }) {
   const { openSchool } = useStore();
   return (
     <span className="row">
@@ -101,7 +109,7 @@ export function SchoolRowButtons({ row }) {
 }
 
 // 押すと、同じ画面の中の見出しへ移る
-export function jumpTo(id) {
+export function jumpTo(id: string): void {
   const target = document.getElementById(id);
   if (!target) return;
   target.scrollIntoView({ block: "start" });
@@ -109,22 +117,31 @@ export function jumpTo(id) {
   target.focus({ preventScroll: true });
 }
 
-export function SecHead({ title, id }) {
+export function SecHead({ title, id }: { title: string; id: string }) {
   return <h2 className="sec-h" id={id}>{title}</h2>;
 }
 
 // 一覧の1ページに出す学校の数
 const PAGE_SIZE = 20;
 
+interface PagerProps {
+  page: number;
+  pageCount: number;
+  from: number;
+  to: number;
+  total: number;
+  onPick: (page: number) => void;
+}
+
 // 一覧をページに分ける。wanted はアドレスのページ（多すぎるときは最後のページ）、pathOf はページからアドレスを作る。
 // ページを移ったら、listRef の一覧の先頭へ戻す（ほかの操作では、スクロールもフォーカスも残す）
-export function usePages(rows, wanted, pathOf) {
+export function usePages<T>(rows: T[], wanted: number, pathOf: (page: number) => string) {
   const { go } = useStore();
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = Math.min(wanted, pageCount);
   const start = (page - 1) * PAGE_SIZE;
   const pageRows = rows.slice(start, start + PAGE_SIZE);
-  const listRef = useRef(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   useEffect(() => {
     if (!moved.current) return;
@@ -133,17 +150,18 @@ export function usePages(rows, wanted, pathOf) {
     listRef.current.scrollIntoView({ block: "start" });
     listRef.current.focus({ preventScroll: true });
   }, [page]);
-  const onPick = (next) => {
+  const onPick = (next: number) => {
     moved.current = true;
     go(pathOf(next));
   };
-  return { page, pageCount, pageRows, listRef, pager: { page, pageCount, from: start + 1, to: start + pageRows.length, total: rows.length, onPick } };
+  const pager: PagerProps = { page, pageCount, from: start + 1, to: start + pageRows.length, total: rows.length, onPick };
+  return { page, pageCount, pageRows, listRef, pager };
 }
 
 // 一覧のページ送り。ページが多いときは、最初・最後・いまの前後だけを出し、間は「…」にする
-export function Pagination({ page, pageCount, from, to, total, onPick }) {
+export function Pagination({ page, pageCount, from, to, total, onPick }: PagerProps) {
   if (pageCount < 2) return null;
-  const pages = [];
+  const pages: number[] = [];
   for (let n = 1; n <= pageCount; n += 1) {
     if (pageCount <= 7 || n === 1 || n === pageCount || Math.abs(n - page) <= 1) pages.push(n);
     else if (pages[pages.length - 1] > 0) pages.push(-n);

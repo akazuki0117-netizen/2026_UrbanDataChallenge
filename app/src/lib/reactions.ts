@@ -1,9 +1,21 @@
 /* 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
  * いまは反応を集めるサーバーが無いので、件数は0から始まり、数えるのは自分が押した分だけ。ただし「並べる」の上部の比較だけは、見本の数で出す。
  * 集める仕組みができたら、value_id ごとの件数を reactionCounts で足す。少ないうち（REACTION_MIN 未満）は、人数も割合も出さない */
-import { ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
+import { ITEMS, SCHOOLS, isKnown, isRule } from "./model.ts";
+import type { Item, ReactionKind, Reactions, School } from "../types.ts";
 
-const VALUE_CODES = {
+// 自分の反応を含めた件数
+export interface ReactionCounts {
+  id: string;
+  mine: ReactionKind | "";
+  keep: number;
+  revisit: number;
+  total: number;
+  enough: boolean;
+  share: number;
+}
+
+const VALUE_CODES: Record<string, string> = {
   あり: "yes",
   一部: "partial",
   なし: "no",
@@ -22,33 +34,33 @@ const VALUE_CODES = {
 };
 
 export const REACTION_KEY = "kosoku-reactions";
-export const REACTION_KINDS = [
+export const REACTION_KINDS: { id: ReactionKind; label: string }[] = [
   { id: "keep", label: "このままでいい" },
   { id: "revisit", label: "見直したい" }
 ];
 const REACTION_MIN = 10;
 
-export function valueId(itemId, value) {
+export function valueId(itemId: string, value: string): string {
   return `${itemId}.${VALUE_CODES[value]}`;
 }
 
-export function reactable(value) {
+export function reactable(value: string): boolean {
   // 「書いていない」にも押せる（見直す手続きが無い、などに反応できるように）。文書を確かめられない値には押せない
   return isKnown(value);
 }
 
-export function loadReactions() {
+export function loadReactions(): Reactions {
   try {
-    const raw = JSON.parse(localStorage.getItem(REACTION_KEY) || "{}");
+    const raw: unknown = JSON.parse(localStorage.getItem(REACTION_KEY) || "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-    const kinds = REACTION_KINDS.map((kind) => kind.id);
-    return Object.fromEntries(Object.entries(raw).filter(([, kind]) => kinds.includes(kind)));
+    const isKind = (kind: unknown): kind is ReactionKind => REACTION_KINDS.some((row) => row.id === kind);
+    return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, ReactionKind] => isKind(entry[1])));
   } catch (error) {
     return {};
   }
 }
 
-export function saveReactions(mine) {
+export function saveReactions(mine: Reactions): void {
   try {
     localStorage.setItem(REACTION_KEY, JSON.stringify(mine));
   } catch (error) {
@@ -56,7 +68,7 @@ export function saveReactions(mine) {
   }
 }
 
-export function reactionCounts(itemId, value, myReactions) {
+export function reactionCounts(itemId: string, value: string, myReactions: Reactions): ReactionCounts {
   const id = valueId(itemId, value);
   const counts = { keep: 0, revisit: 0 };
   const mine = myReactions[id] || "";
@@ -73,7 +85,7 @@ export function reactionCounts(itemId, value, myReactions) {
   };
 }
 
-export function reactionText(counts) {
+export function reactionText(counts: ReactionCounts): string {
   if (!counts.enough) return "";
   return `このままでいい ${100 - counts.share}%・見直したい ${counts.share}%（${counts.total}人）`;
 }
@@ -83,7 +95,7 @@ const RESTRICT_ON_ARI = ["black_dye", "hairstyle", "underwear_color", "socks_sho
 const RESTRICT_VALUES = ["禁止", "求める", "選べない"];
 const CHOICE_VALUES = ["自由", "一部可", "許可制", "届出制", "選べる", "求めない"];
 
-function ruleKind(itemId, value) {
+function ruleKind(itemId: string, value: string): "restrict" | "choice" | "" {
   if (RESTRICT_VALUES.includes(value)) return "restrict";
   if (CHOICE_VALUES.includes(value)) return "choice";
   if (RESTRICT_ON_ARI.includes(itemId)) {
@@ -93,22 +105,22 @@ function ruleKind(itemId, value) {
   return "";
 }
 
-function hashOf(text) {
+function hashOf(text: string): number {
   let h = 2166136261;
   for (const ch of text) {
-    h ^= ch.codePointAt(0);
+    h ^= ch.codePointAt(0) ?? 0;
     h = Math.imul(h, 16777619);
   }
   return h >>> 0;
 }
 
 // 見本の集計。実際に集めた反応ではない。「並べる」の上部の比較だけで使い、画面にも見本と書く
-function reactionSeed(itemId, value) {
+function reactionSeed(itemId: string, value: string): Record<ReactionKind, number> {
   const h = hashOf(valueId(itemId, value));
-  let rate;
+  let rate: number;
   if (PROCEDURE_IDS.includes(itemId)) rate = value === "なし" ? 0.66 : value === "一部" ? 0.42 : 0.2;
   else if (value === "あいまい") rate = 0.62;
-  else rate = { restrict: 0.74, choice: 0.24 }[ruleKind(itemId, value)] ?? 0.5;
+  else rate = { restrict: 0.74, choice: 0.24, "": 0.5 }[ruleKind(itemId, value)];
   rate = Math.min(0.95, Math.max(0.05, rate + ((h % 17) - 8) / 100));
   const total = h % 29 === 0 ? 2 + (h % 7) : 30 + (h % 230);
   const revisit = Math.round(total * rate);
@@ -117,7 +129,7 @@ function reactionSeed(itemId, value) {
 
 // 反応の全体：並べた学校ごとに、書いてある決まり（値）への反応を足し、割合にする。「並べる」の上部だけで使う。
 // 集める仕組みができるまでは、見本の数に自分が押した分を足す
-export function schoolReaction(row, items, myReactions) {
+export function schoolReaction(row: School, items: Item[], myReactions: Reactions) {
   const sum = { keep: 0, revisit: 0, rules: 0 };
   items.forEach((item) => {
     const value = row.values[item.id];

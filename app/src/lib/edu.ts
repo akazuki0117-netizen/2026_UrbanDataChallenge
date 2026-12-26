@@ -1,15 +1,16 @@
 /* 学校のデータ：校則以外の項目（生徒数・入試・進路など）。mock6 の edu.js の計算の部分。
- * 値は CHIBA-HS-EDU-2026.csv から build_schools.py が schools.js の edu に入れる（項目コードは元のデータと同じ）。
+ * 値は CHIBA-HS-EDU-2026.csv から build_schools.py が schools.ts の edu に入れる（項目コードは元のデータと同じ）。
  * 数値は区分（例：400〜600人未満）に分けて、校則と同じ「項目 × 値」で探す・分析・分布に出す。実際の数値は区分と並べて出す。
  *
  * show: false の項目は、比べる必要性が薄そうなもの（検討中）。どの画面にも出さない。出すときは true にするだけでよい。
  * filter: false の項目は、値の種類が多すぎるので、並べると学校の画面にだけ出す（探す・分析・分布には出さない）。
  * 数値の大きい順の並べ替え、順位、「上位◯校」は出さない。区分の名前は数値の範囲だけにする。 */
-import { SCHOOL_DATA } from "../data/schools.js";
+import { SCHOOL_DATA } from "../data/schools.ts";
+import type { EduItem, EduNumberItem, EduRow, EduSourceId, Item } from "../types.ts";
 
 export const NO_DATA = "データなし";
 
-export const EDU_SOURCES = {
+export const EDU_SOURCES: Record<EduSourceId, { name: string; when: string }> = {
   list: { name: "県立中・高等学校名簿", when: "2026年6月" },
   area: { name: "全日制普通科の通学区域", when: "2025年9月" },
   book: { name: "令和7年版教育便覧", when: "2025年5月1日時点" },
@@ -20,7 +21,7 @@ export const EDU_SOURCES = {
 
 // scope："ft" は全日制だけの値、"all" は学校全体の値（定時制を併設する学校では、定時制の分も入る）
 // year：学校によって時点が違う項目の、時点の列。bins：区分の境目（この値から次の区分）
-export const EDU_ITEMS = [
+export const EDU_ITEMS: EduItem[] = [
   { id: "A04", group: "学校", label: "所在地（市区町村）", kind: "text", source: "list", show: true, filter: false },
   { id: "A14", group: "学校", label: "学区", kind: "text", prefix: "第", unit: "学区", source: "area", show: true },
   { id: "A08", group: "学校", label: "課程", kind: "text", source: "book", show: false },
@@ -56,32 +57,32 @@ export const EDU_SHOWN = EDU_ITEMS.filter((item) => item.show);
 export const EDU_GROUP_NAMES = [...new Set(EDU_SHOWN.map((item) => item.group))];
 
 // 校則は全日制なのに、ほかの値が定時制のものしかない学校（佐倉南）。数値は出さない
-export function eduOtherCourse(item, row) {
+export function eduOtherCourse(item: Pick<EduItem, "kind">, row: EduRow): boolean {
   return item.kind !== "text" && !row.edu.A08.includes("全日制");
 }
 
-export function eduHas(item, row) {
+export function eduHas(item: EduItem, row: EduRow): boolean {
   return !eduOtherCourse(item, row) && row.edu[item.id] !== "";
 }
 
-function eduNum(n, digits, grouping) {
+function eduNum(n: number, digits: number, grouping: boolean): string {
   return n.toLocaleString("ja-JP", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: grouping });
 }
 
-export function eduNumber(item, n) {
+export function eduNumber(item: EduNumberItem, n: number): string {
   return eduNum(n, item.digits, true) + item.unit;
 }
 
 // 区分の名前。URL とボタンの値に使うので、桁区切りのカンマは入れない
-export function eduBinLabels(item) {
-  const f = (n) => eduNum(n, item.binDigits || 0, false);
+export function eduBinLabels(item: EduNumberItem): string[] {
+  const f = (n: number) => eduNum(n, item.binDigits || 0, false);
   const b = item.bins;
   return [`${f(b[0])}${item.unit}未満`]
     .concat(b.slice(1).map((to, index) => `${f(b[index])}〜${f(to)}${item.unit}未満`))
     .concat(`${f(b[b.length - 1])}${item.unit}以上`);
 }
 
-export function eduText(item, row) {
+export function eduText(item: EduItem, row: EduRow): string {
   if (!eduHas(item, row)) return NO_DATA;
   const raw = row.edu[item.id];
   // 千葉の学区は番号だけなので「第1学区」にする。北海道の学区（石狩学区など）は名前のまま
@@ -91,7 +92,7 @@ export function eduText(item, row) {
 }
 
 // 区分。数値でない項目は値そのもの
-export function eduBin(item, row) {
+export function eduBin(item: EduItem, row: EduRow): string {
   if (!eduHas(item, row)) return NO_DATA;
   if (!item.bins) return eduText(item, row);
   const n = Number(row.edu[item.id]);
@@ -99,29 +100,29 @@ export function eduBin(item, row) {
 }
 
 // 時点：2025-03 → 2025年3月卒、2025 → 2025年度
-export function eduYear(item, row) {
+export function eduYear(item: EduItem, row: EduRow): string {
   if (!item.year || !eduHas(item, row)) return "";
   const [year, month] = row.edu[item.year].split("-");
   return month ? `${year}年${Number(month)}月卒` : `${year}年度`;
 }
 
-export function eduYears(item) {
+export function eduYears(item: EduItem): string[] {
   return [...new Set(SCHOOL_DATA.map((row) => eduYear(item, row)).filter(Boolean))].sort();
 }
 
 // 値の下に添える注記（時点、定時制を含む）
-export function eduMarks(item, row) {
+export function eduMarks(item: EduItem, row: EduRow): string[] {
   if (!eduHas(item, row)) return [];
   return [eduYear(item, row), item.scope === "all" && row.edu.A08.includes("定時制") ? "定時制を含む" : ""].filter(Boolean);
 }
 
-export function eduSource(item) {
+export function eduSource(item: EduItem): string {
   const source = EDU_SOURCES[item.source];
   return `千葉県教育委員会「${source.name}」${source.when ? `（${source.when}）` : ""}`;
 }
 
 // 分布の画面の説明と、探すの項目の説明
-function eduHint(item) {
+function eduHint(item: EduItem): string {
   const years = eduYears(item);
   const missing = SCHOOL_DATA.filter((row) => !eduHas(item, row)).length;
   return [
@@ -134,8 +135,8 @@ function eduHint(item) {
   ].join("");
 }
 
-function eduValues(item) {
-  let values;
+function eduValues(item: EduItem): string[] {
+  let values: string[];
   if (item.bins) values = eduBinLabels(item);
   else if (item.kind === "flag") values = ["指定あり", "指定なし"];
   else {
@@ -146,7 +147,7 @@ function eduValues(item) {
 }
 
 // 探す・分析・分布に出す項目。校則の項目（RULE_ITEMS）と同じ形にする
-export const DATA_ITEMS = EDU_SHOWN.filter((item) => item.filter !== false).map((edu) => ({
+export const DATA_ITEMS: Item[] = EDU_SHOWN.filter((item) => item.filter !== false).map((edu) => ({
   id: edu.id,
   group: edu.group,
   label: edu.label,
@@ -156,7 +157,7 @@ export const DATA_ITEMS = EDU_SHOWN.filter((item) => item.filter !== false).map(
 }));
 
 // 県内の中央値。時点が違う学校は混ぜない（SCHOOL_DATA と SCHOOLS は同じ学校・同じ edu）
-export function eduMedian(item, year) {
+export function eduMedian(item: EduNumberItem, year: string): { n: number; value: number } {
   const list = SCHOOL_DATA.filter((other) => eduHas(item, other) && eduYear(item, other) === year)
     .map((other) => Number(other.edu[item.id]))
     .sort((a, b) => a - b);
@@ -164,6 +165,6 @@ export function eduMedian(item, year) {
   return { n: list.length, value: list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2 };
 }
 
-export function eduItemOf(edu) {
+export function eduItemOf(edu: EduItem): Item | undefined {
   return DATA_ITEMS.find((item) => item.id === edu.id);
 }
