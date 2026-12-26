@@ -3,7 +3,7 @@
   python -I -X utf8 idea/kosoku/mock6/build_national.py
 
 入力：analysis/dataset/national-school-master/school_master.csv（全国の高校台帳 4,903校）
-      analysis/dataset/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv（北海道立高校の学校のデータ）
+      analysis/dataset/national-hs-edu/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv（北海道立高校の学校のデータ）
       analysis/dataset/raw/japan-topography/N03-21_210101_designated_city.json（市区町村の形。無ければ取ってくる）
 出力：idea/kosoku/mock6/national.js・cities.js（手で直さない。元のデータを直して作り直す）
       振興局の形を作るのに shapely を使う
@@ -271,7 +271,7 @@ def ledger():
 
 
 def hokkaido():
-    with open(os.path.join(DATASET, "hokkaido-hs-edu", "HOKKAIDO-HS-EDU-2026.csv"), encoding="utf-8-sig") as f:
+    with open(os.path.join(DATASET, "national-hs-edu", "hokkaido-hs-edu", "HOKKAIDO-HS-EDU-2026.csv"), encoding="utf-8-sig") as f:
         codes, _, *body = csv.reader(f)
     out = []
     for r in (dict(zip(codes, row)) for row in body):

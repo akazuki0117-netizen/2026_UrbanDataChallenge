@@ -1,11 +1,80 @@
-# 都道府県別 高校の基本情報（2026）
+# 全国高校教育データ（都道府県別）
 
-公立高校の基本情報・生徒数・入試・進路を、**1行1校の横長の表**にしたもの。[千葉県の CHIBA-HS-EDU](../chiba-hs-edu/README.md) と**同じ61項目・同じ並び**で、都道府県ごとに1ファイル。千葉県と北海道は、それぞれのフォルダにある。
+47都道府県の高校教育データの共通格納先。市立・私立等の対象範囲は県別READMEに従う。
 
-- 1行目が項目コード、2行目が項目名、3行目からデータ。UTF-8（BOM付き）
-- **空欄は「データが無い」**。0 とは違う
-- 校則（E01〜E25）は空欄。校則は [national-kousoku-data](../national-kousoku-data/) にある
-- 対象は [全国学校台帳](../national-school-master/README.md)（2025-05-01時点）の公立高校。分校を含む
+2026-12-26時点：43都道府県・3,050校分の行を格納（全項目入力済みを意味しない）。残り4県は未格納。
+
+## 格納形式
+
+- 北海道・東日本の各都道府県のフォルダ名：`<prefecture>-hs-edu/`（既存名称を維持）。
+- 本体：`<PREFECTURE>-HS-EDU-2026.csv`（西日本の既存ファイルは直下の `<都道府県コード>_<PREFECTURE>-HS-EDU-2026.csv` のまま）（UTF-8 BOM付き、2段ヘッダー、1校1行）。
+- `項目一覧.csv`：項目定義、単位、時点、出典。西日本は地方別の項目一覧・READMEを参照。
+- `B項目出典.csv`：学校別統計値の根拠（作成済み県のみ）。
+- `README.md`：対象範囲、入力状況、利用条件。
+- [千葉県版（CHIBA-HS-EDU）](chiba-hs-edu/README.md)の61項目を基本とする。北海道は既存の62項目（C07追加）のまま。地域別の既存CSVの項目・値は変更しない。
+- 空欄は未確認・未収集を示し、確認済みの0とは異なる。県別の集計時点・課程・対象範囲は県別READMEおよび出典を参照。
+- 校則本文・元資料のPDF・画像は格納しない。公開利用条件の確認は別途必要。
+- 対象は[全国学校台帳](../national-school-master/README.md)（2025-05-01時点）を基礎とする。西日本の表は公立高校（分校を含む）を対象とし、校則（E01〜E25）は空欄で[全国校則データ](../national-kousoku-data/)を別途参照する。東日本の表は県によって既存の校則値を収録している。
+
+## 都道府県一覧
+
+| 都道府県 | 格納先 | 状態 | 学校数 | 項目数 |
+|---|---|---|---:|---:|
+| 北海道 | [`hokkaido-hs-edu/`](hokkaido-hs-edu/README.md) | 格納済・調査継続 | 205校 | 62 |
+| 青森県 | [`aomori-hs-edu/`](aomori-hs-edu/README.md) | 格納済・調査継続 | 46校 | 61 |
+| 岩手県 | [`iwate-hs-edu/`](iwate-hs-edu/README.md) | 格納済・調査継続 | 62校 | 61 |
+| 宮城県 | [`miyagi-hs-edu/`](miyagi-hs-edu/README.md) | 格納済・調査継続 | 73校 | 61 |
+| 秋田県 | [`akita-hs-edu/`](akita-hs-edu/README.md) | 格納済・調査継続 | 43校 | 61 |
+| 山形県 | [`yamagata-hs-edu/`](yamagata-hs-edu/README.md) | 格納済・調査継続 | 43校 | 61 |
+| 福島県 | [`fukushima-hs-edu/`](fukushima-hs-edu/README.md) | 格納済・調査継続 | 77校 | 61 |
+| 茨城県 | [`ibaraki-hs-edu/`](ibaraki-hs-edu/README.md) | 格納済・調査継続 | 93校 | 61 |
+| 栃木県 | [`tochigi-hs-edu/`](tochigi-hs-edu/README.md) | 格納済・調査継続 | 60校 | 61 |
+| 群馬県 | [`gunma-hs-edu/`](gunma-hs-edu/README.md) | 格納済・調査継続 | 58校 | 61 |
+| 埼玉県 | [`saitama-hs-edu/`](saitama-hs-edu/README.md) | 格納済・調査継続 | 137校 | 61 |
+| 千葉県 | [`chiba-hs-edu/`](chiba-hs-edu/README.md) | 格納済・調査継続 | 121校 | 61 |
+| 東京都 | [`tokyo-hs-edu/`](tokyo-hs-edu/README.md) | 格納済・調査継続 | 187校 | 61 |
+| 神奈川県 | [`kanagawa-hs-edu/`](kanagawa-hs-edu/README.md) | 格納済・調査継続 | 134校 | 61 |
+| 新潟県 | [`niigata-hs-edu/`](niigata-hs-edu/README.md) | 格納済・調査継続 | 81校 | 61 |
+| 富山県 | [`toyama-hs-edu/`](toyama-hs-edu/README.md) | 格納済・調査継続 | 39校 | 61 |
+| 石川県 | [`ishikawa-hs-edu/`](ishikawa-hs-edu/README.md) | 格納済・調査継続 | 43校 | 61 |
+| 福井県 | [`fukui-hs-edu/`](fukui-hs-edu/README.md) | 格納済・調査継続 | 25校 | 61 |
+| 山梨県 | [`yamanashi-hs-edu/`](yamanashi-hs-edu/README.md) | 格納済・調査継続 | 27校 | 61 |
+| 長野県 | [`nagano-hs-edu/`](nagano-hs-edu/README.md) | 格納済・調査継続 | 81校 | 61 |
+| 岐阜県 | [`gifu-hs-edu/`](gifu-hs-edu/README.md) | 格納済・調査継続 | 63校 | 61 |
+| 静岡県 | [`shizuoka-hs-edu/`](shizuoka-hs-edu/README.md) | 格納済・調査継続 | 88校 | 61 |
+| 愛知県 | [`aichi-hs-edu/`](aichi-hs-edu/README.md) | 格納済・調査継続 | 148校 | 61 |
+| 三重県 | `mie-hs-edu/` | 未作成 | — | — |
+| 滋賀県 | `shiga-hs-edu/` | 未作成 | — | — |
+| 京都府 | [`26_KYOTO-HS-EDU-2026.csv`](26_KYOTO-HS-EDU-2026.csv) | 格納済・調査継続 | 62校 | 61 |
+| 大阪府 | [`27_OSAKA-HS-EDU-2026.csv`](27_OSAKA-HS-EDU-2026.csv) | 格納済・調査継続 | 150校 | 61 |
+| 兵庫県 | `hyogo-hs-edu/` | 未作成 | — | — |
+| 奈良県 | `nara-hs-edu/` | 未作成 | — | — |
+| 和歌山県 | [`30_WAKAYAMA-HS-EDU-2026.csv`](30_WAKAYAMA-HS-EDU-2026.csv) | 格納済・調査継続 | 37校 | 61 |
+| 鳥取県 | [`31_TOTTORI-HS-EDU-2026.csv`](31_TOTTORI-HS-EDU-2026.csv) | 格納済・調査継続 | 24校 | 61 |
+| 島根県 | [`32_SHIMANE-HS-EDU-2026.csv`](32_SHIMANE-HS-EDU-2026.csv) | 格納済・調査継続 | 37校 | 61 |
+| 岡山県 | [`33_OKAYAMA-HS-EDU-2026.csv`](33_OKAYAMA-HS-EDU-2026.csv) | 格納済・調査継続 | 63校 | 61 |
+| 広島県 | [`34_HIROSHIMA-HS-EDU-2026.csv`](34_HIROSHIMA-HS-EDU-2026.csv) | 格納済・調査継続 | 90校 | 61 |
+| 山口県 | [`35_YAMAGUCHI-HS-EDU-2026.csv`](35_YAMAGUCHI-HS-EDU-2026.csv) | 格納済・調査継続 | 53校 | 61 |
+| 徳島県 | [`36_TOKUSHIMA-HS-EDU-2026.csv`](36_TOKUSHIMA-HS-EDU-2026.csv) | 格納済・調査継続 | 33校 | 61 |
+| 香川県 | [`37_KAGAWA-HS-EDU-2026.csv`](37_KAGAWA-HS-EDU-2026.csv) | 格納済・調査継続 | 30校 | 61 |
+| 愛媛県 | [`38_EHIME-HS-EDU-2026.csv`](38_EHIME-HS-EDU-2026.csv) | 格納済・調査継続 | 52校 | 61 |
+| 高知県 | [`39_KOCHI-HS-EDU-2026.csv`](39_KOCHI-HS-EDU-2026.csv) | 格納済・調査継続 | 34校 | 61 |
+| 福岡県 | [`40_FUKUOKA-HS-EDU-2026.csv`](40_FUKUOKA-HS-EDU-2026.csv) | 格納済・調査継続 | 104校 | 61 |
+| 佐賀県 | [`41_SAGA-HS-EDU-2026.csv`](41_SAGA-HS-EDU-2026.csv) | 格納済・調査継続 | 35校 | 61 |
+| 長崎県 | [`42_NAGASAKI-HS-EDU-2026.csv`](42_NAGASAKI-HS-EDU-2026.csv) | 格納済・調査継続 | 57校 | 61 |
+| 熊本県 | [`43_KUMAMOTO-HS-EDU-2026.csv`](43_KUMAMOTO-HS-EDU-2026.csv) | 格納済・調査継続 | 52校 | 61 |
+| 大分県 | [`44_OITA-HS-EDU-2026.csv`](44_OITA-HS-EDU-2026.csv) | 格納済・調査継続 | 40校 | 61 |
+| 宮崎県 | [`45_MIYAZAKI-HS-EDU-2026.csv`](45_MIYAZAKI-HS-EDU-2026.csv) | 格納済・調査継続 | 36校 | 61 |
+| 鹿児島県 | [`46_KAGOSHIMA-HS-EDU-2026.csv`](46_KAGOSHIMA-HS-EDU-2026.csv) | 格納済・調査継続 | 68校 | 61 |
+| 沖縄県 | [`47_OKINAWA-HS-EDU-2026.csv`](47_OKINAWA-HS-EDU-2026.csv) | 格納済・調査継続 | 59校 | 61 |
+
+**合計：43都道府県・3,050校（格納済みデータ）／47都道府県。**
+
+未格納（三重・滋賀・兵庫・奈良）については、後日CSVを追加する。Gitは空フォルダを追跡しない。
+
+## 西日本の資料・調査方法
+
+以下は既存の四国・九州・沖縄・中国・近畿の調査記録。各地域の基準日・課程・利用条件を保持する。
 
 ## 四国（2026-12-26 作成）
 

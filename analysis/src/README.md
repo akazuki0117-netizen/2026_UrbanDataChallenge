@@ -30,6 +30,7 @@
 | [`fetch/chiba_shigan_ratio.py`](fetch/chiba_shigan_ratio.py) | 千葉県の県立高校の学科別の志願倍率の PDF を表にする | 県の PDF（URL） | `dataset/processed/chiba/r8_shigan_ratio.csv` | akazuki0117-netizen |
 | [`fetch/okinawa_pref_fetch.py`](fetch/okinawa_pref_fetch.py) | 沖縄県の学校一覧と入試の最終志願状況の PDF から、県立高校の学校ごとの数値を読み取る（PDF は保存しない。校長名・連絡先は読み取らない。合計が資料と合わなければ止まる） | 沖縄県の PDF（URL） | `dataset/processed/okinawa/`（school_list.csv・admissions.csv） | tmzwx4a-hub |
 | [`process/pref_hs_edu.py`](process/pref_hs_edu.py) | 県ごとの読み取り結果から、`national-hs-edu/` の府県別の表（千葉版と同じ61項目）と、地方ごとの項目一覧・README を作る。台帳に無い学校名があれば止まる | 全国学校台帳、`dataset/processed/<県>/`（school_list・admissions・meta.json） | `dataset/national-hs-edu/` | tmzwx4a-hub |
+| [`process/maci_as_hs_edu.py`](process/maci_as_hs_edu.py) | Maci-as担当11都県879校の教育データセット初期版を学校コードで結合して作る。既存出力は上書きしない。--schema-check で追記済みCSVの61列・空欄ルールを検証 | 全国高校台帳、worksheet_Maci-as.csv、千葉県版項目一覧、既存の市区町村名・コード対応表 | `dataset/national-hs-edu/<prefecture>-hs-edu/`（11都県） | Maci-as |
 
 ## ルール
 

@@ -69,7 +69,7 @@ python -I -X utf8 idea/akazuki0117-netizen/kosoku-zenkoku/mock/build_schools.py
 |---|---|---|
 | 千葉（119校） | `analysis/dataset/chiba-kousoku-data/kousoku.json` ほか（mock5 と同じ） | AI の下書きを文書と照らし合わせたもの。学校のデータ（生徒数・入試など）もある |
 | 千葉以外 | `analysis/dataset/processed/kousoku_national/worksheet_*.csv`（担当ごとの作業表） | **AI の下書き・人の確認前**。値が入っている学校（全部・一部）だけを入れる |
-| 北海道の学校のデータ | `analysis/dataset/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv`（学校コードでつなぐ） | 学区・生徒数・募集人員・進路など。生徒数は全課程の合計 |
+| 北海道の学校のデータ | `analysis/dataset/national-hs-edu/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv`（学校コードでつなぐ） | 学区・生徒数・募集人員・進路など。生徒数は全課程の合計 |
 | 所在地（全国） | `analysis/dataset/national-school-master/school_master.csv` | 市区町村と住所 |
 
 - 学校の位置と市区町村は、全国の学校の一覧（`analysis/dataset/national-school-master/school_master.csv`）から取る

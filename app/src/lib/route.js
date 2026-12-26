@@ -11,6 +11,7 @@ export function countPicks(filters) {
 export function parseHash(hash) {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodePart);
   const head = parts[0] || "home";
+  if (head === "sitemap") return { view: "sitemap" };
   if (head === "items") return { view: "items", group: parts[1] || "" };
   if (head === "dist" && itemById(parts[1])) {
     return { view: "dist", itemId: parts[1], openValue: parts[2] || "", page: parsePage(parts.slice(3)) };
@@ -116,7 +117,7 @@ export function viewKey(state) {
 }
 
 // 画面の名前。トップの機能名とパンくずで使う（ヘッダーのタブは短い名前のまま）
-export const TITLES = { items: "学校データ一覧", dist: "分布", analysis: "校則データで分析", home: "トップ", find: "学校検索", school: "学校", compare: "学校比較", data: "データダウンロード", privacy: "プライバシーポリシー", disclaimer: "免責事項" };
+export const TITLES = { items: "学校データ一覧", dist: "分布", analysis: "校則データで分析", home: "トップ", find: "学校検索", school: "学校", compare: "学校比較", data: "データダウンロード", privacy: "プライバシーポリシー", disclaimer: "免責事項", sitemap: "サイトマップ" };
 
 // ---- パンくずリスト --------------------------------------------------------------
 

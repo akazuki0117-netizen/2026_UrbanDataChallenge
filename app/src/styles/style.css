@@ -1700,3 +1700,23 @@ body:has(.chat.is-open) .to-top { display: none; }
   .home-guide.is-find { grid-column: span 6; }
   .home-guide.is-compare, .home-guide.is-data { grid-column: span 3; }
 }
+
+/* 利用者向けサイトマップ */
+.sitemap-section h2 { margin: 0 0 8px; }
+.sitemap-section p { margin: 0 0 12px; }
+.sitemap-section p:last-child { margin-bottom: 0; }
+.sitemap-section ul { margin: 8px 0; padding-inline-start: 24px; }
+.sitemap-section li { margin: 4px 0; overflow-wrap: anywhere; }
+.sitemap-section a { text-decoration: underline; text-underline-offset: .15em; }
+.sitemap-pref-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0 16px;
+}
+.sitemap-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px 24px;
+}
+.sitemap-groups h3 { margin: 0; }
+.foot-col a[aria-current="page"] { font-weight: 800; }

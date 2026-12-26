@@ -5,10 +5,10 @@
 入力：
   - 千葉：analysis/dataset/chiba-kousoku-data/kousoku.json（校則データ v1）
           analysis/dataset/processed/chiba/school_geo.csv（学校の位置・市区町村）
-          analysis/dataset/chiba-hs-edu/CHIBA-HS-EDU-2026.csv と chiba-high-schools-data の 06・12（学校のデータ）
+          analysis/dataset/national-hs-edu/chiba-hs-edu/CHIBA-HS-EDU-2026.csv と chiba-high-schools-data の 06・12（学校のデータ）
   - 千葉以外：analysis/dataset/processed/kousoku_national/worksheet_*.csv（担当ごとの作業表。AI の下書き・人の確認前）
           analysis/dataset/national-school-master/school_master.csv（学校の位置・市区町村コード・所在地）
-          analysis/dataset/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv（北海道の学校のデータ。千葉と同じ項目コード）
+          analysis/dataset/national-hs-edu/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv（北海道の学校のデータ。千葉と同じ項目コード）
 出力：idea/akazuki0117-netizen/kosoku-zenkoku/mock/schools.js（手で直さない。元のデータを直して作り直す）
 
 全日制（課程が空の行を含む）だけを入れる。作業表で値が入っている学校（全部・一部）だけを入れる。
@@ -125,7 +125,7 @@ def chiba_rows():
 
 
 def hokkaido_edu(edu_keys):
-    path = os.path.join(DATASET, "hokkaido-hs-edu", "HOKKAIDO-HS-EDU-2026.csv")
+    path = os.path.join(DATASET, "national-hs-edu", "hokkaido-hs-edu", "HOKKAIDO-HS-EDU-2026.csv")
     with open(path, encoding="utf-8-sig") as f:
         codes, _, *body = csv.reader(f)
     out = {}

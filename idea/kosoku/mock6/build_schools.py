@@ -4,7 +4,7 @@
 
 入力：analysis/dataset/chiba-kousoku-data/kousoku.json（千葉県立高校 校則データ）
       analysis/dataset/processed/chiba/school_geo.csv（学校の緯度経度・市区町村コード）
-      analysis/dataset/chiba-hs-edu/CHIBA-HS-EDU-2026.csv（校則以外の値。edu.js の「学校のデータ」で使う）
+      analysis/dataset/national-hs-edu/chiba-hs-edu/CHIBA-HS-EDU-2026.csv（校則以外の値。edu.js の「学校のデータ」で使う）
       analysis/dataset/chiba-high-schools-data/06・12（生徒数と入試を、全日制だけの値にする）
 出力：idea/kosoku/mock6/schools.js（手で直さない。元のデータを直して作り直す）
 
@@ -39,7 +39,7 @@ EDU = [
 
 def read_edu():
     """1行目が項目コード、2行目が項目名、3行目からデータ"""
-    with open(os.path.join(DATASET, "chiba-hs-edu", "CHIBA-HS-EDU-2026.csv"), encoding="utf-8-sig") as f:
+    with open(os.path.join(DATASET, "national-hs-edu", "chiba-hs-edu", "CHIBA-HS-EDU-2026.csv"), encoding="utf-8-sig") as f:
         codes, _, *body = csv.reader(f)
     rows = [dict(zip(codes, r)) for r in body]
     edu = {r["A06"]: {c: r[c] for c in EDU} for r in rows}

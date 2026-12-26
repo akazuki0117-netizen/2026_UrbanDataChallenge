@@ -27,7 +27,7 @@ SSDSE は市区町村・都道府県を単位にしている。これは**学校
 ## 読むときの注意
 
 - **空欄は「データが無い」。** 進路は 98校、部活動は 90校の分しか県の資料に無い。校則の空欄は「確かめられない」（文書が見つからない・一部しか読めない）
-- **校則の「書いていない」は、「自由」という意味ではない。** 文書を全部読んだうえで、その項目の記述が無いということ。値の意味は [校則データの README](../chiba-kousoku-data/README.md)
+- **校則の「書いていない」は、「自由」という意味ではない。** 文書を全部読んだうえで、その項目の記述が無いということ。値の意味は [校則データの README](../../chiba-kousoku-data/README.md)
 - **校則は AI の下書きを公開文書と照らし合わせたもの**で、人が全セルを読み直す確認はしていない
 - 課程ごとの値（進路・部活動・校則）は**全日制の行**を使った（全日制が無い2校は、その学校の課程）。定時制・通信制の値は元の表を見る
 - 進路は新しい卒業年（2025年3月卒、無ければ 2022年3月卒）、部活動は新しい調査年度の値
@@ -38,9 +38,9 @@ SSDSE は市区町村・都道府県を単位にしている。これは**学校
 
 | 元のデータ | 場所 |
 |---|---|
-| 学校別データ（21表） | [`../chiba-high-schools-data/`](../chiba-high-schools-data/README.md)（出典ごとの時点と集計方法はここ） |
-| 校則データ v1.0 | [`../chiba-kousoku-data/`](../chiba-kousoku-data/README.md) |
-| 緯度経度・市区町村コード | `../processed/chiba/school_geo.csv`（[`src/fetch/chiba_school_geocode.py`](../../src/fetch/chiba_school_geocode.py)） |
+| 学校別データ（21表） | [`../../chiba-high-schools-data/`](../../chiba-high-schools-data/README.md)（出典ごとの時点と集計方法はここ） |
+| 校則データ v1.0 | [`../../chiba-kousoku-data/`](../../chiba-kousoku-data/README.md) |
+| 緯度経度・市区町村コード | `../../processed/chiba/school_geo.csv`（[`src/fetch/chiba_school_geocode.py`](../../../src/fetch/chiba_school_geocode.py)） |
 
 作り直すとき（リポジトリの直下で）：
 
@@ -58,4 +58,4 @@ python -I -X utf8 analysis/src/process/chiba_hs_edu.py
 - 文部科学省：学校コード
 - 国土地理院：住所検索 API・逆ジオコーダ
 
-県のサイトは、掲載物の無断の複製・転用を制限している。そのため、このデータセットは**公表された数値・区分と、それを基にした集計値だけ**を収録し、文章・図表・校則の本文は含めていない（[学校別データの README](../chiba-high-schools-data/README.md) の「出典・取得日・利用規約」）。このデータセット自体のライセンスは未定。
+県のサイトは、掲載物の無断の複製・転用を制限している。そのため、このデータセットは**公表された数値・区分と、それを基にした集計値だけ**を収録し、文章・図表・校則の本文は含めていない（[学校別データの README](../../chiba-high-schools-data/README.md) の「出典・取得日・利用規約」）。このデータセット自体のライセンスは未定。

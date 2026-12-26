@@ -7,7 +7,7 @@
 入力：
 - analysis/dataset/national-school-master/school_master.csv（全国学校台帳）
 - analysis/dataset/processed/hokkaido/kitapath_*.csv（src/fetch/hokkaido_kitapath_fetch.py で作る）
-出力：analysis/dataset/hokkaido-hs-edu/
+出力：analysis/dataset/national-hs-edu/hokkaido-hs-edu/
 - HOKKAIDO-HS-EDU-2026.csv（1行目が項目コード、2行目が項目名、3行目からデータ。UTF-8 BOM付き）
 - 項目一覧.csv
 
@@ -28,7 +28,7 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 DS = os.path.join(ROOT, "analysis", "dataset")
 KP = os.path.join(DS, "processed", "hokkaido")
-OUT = os.path.join(DS, "hokkaido-hs-edu")
+OUT = os.path.join(DS, "national-hs-edu", "hokkaido-hs-edu")
 
 GOT = "2026-12-18"
 SRC_KP = f"北海道教育委員会『Kitapath（北海道公立学校ポータルサイト）』学校ページ（{GOT}取得）"
@@ -198,7 +198,7 @@ def main():
         ("D08", "部活動の加入率", "%", "", NONE, blank),
     ]
     # 校則（E01〜E25）は千葉版と同じ列を空欄で持つ（北海道の校則は次の段階で集める）
-    chiba_items = read(DS, "chiba-hs-edu", "項目一覧.csv")
+    chiba_items = read(DS, "national-hs-edu", "chiba-hs-edu", "項目一覧.csv")
     for it in chiba_items:
         if it["項目コード"].startswith("E"):
             cols.append((it["項目コード"], it["項目名"], it["単位・値"], "", NONE + "（校則は次の段階で集める）", blank))

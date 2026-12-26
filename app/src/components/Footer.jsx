@@ -1,3 +1,4 @@
+import { useStore } from "../store.jsx";
 import { LIST_URL } from "../lib/model.js";
 import { linkNote } from "../lib/permission.js";
 import ContactLink from "./ContactLink.jsx";
@@ -20,6 +21,7 @@ const SOURCES = [
 ];
 
 export default function Footer() {
+  const { route } = useStore();
   return (
     <footer className="foot">
       <div className="foot-inner">
@@ -32,7 +34,7 @@ export default function Footer() {
             <ContactLink />
           </p>
         </div>
-        <nav className="foot-col" aria-label="画面">
+        <nav className="foot-col" aria-label="フッターの画面一覧">
           <p className="foot-h">画面</p>
           <a href="#/">トップ</a>
           <a href="#/find">学校検索</a>
@@ -42,6 +44,7 @@ export default function Footer() {
           <a href="#/compare">学校比較</a>
           <a href="#/privacy">プライバシーポリシー</a>
           <a href="#/disclaimer">免責事項</a>
+          <a href="#/sitemap" aria-current={route.view === "sitemap" ? "page" : undefined}>サイトマップ</a>
         </nav>
         <div className="foot-col">
           <p className="foot-h">出典</p>
