@@ -53,7 +53,7 @@
   color: var(--on-main);
 }
 .chat-head h2 { margin: 0; font-size: 16px; }
-.chat-title,
+.chat-guide-btn,
 .chat-close {
   padding: 4px 6px;
   border: 0;
@@ -62,8 +62,9 @@
   color: inherit;
   font-weight: 700;
 }
+.chat-guide-btn { margin-left: auto; font-size: 13px; white-space: nowrap; }
 .chat-close { width: 36px; height: 36px; font-size: 22px; line-height: 1; }
-.chat-title:hover,
+.chat-guide-btn:hover,
 .chat-close:hover { background: rgba(255, 255, 255, 0.16); }
 
 .chat-log {

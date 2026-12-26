@@ -4,6 +4,7 @@ import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
 import { comparePath } from "../lib/route.js";
 import { Icon, LOGO_ICON, TABS, TRAY_ICON } from "./Icon.jsx";
+import Wordmark from "./Wordmark.jsx";
 
 function CompareMenu({ menuRef, onClose }) {
   const { compareIds, toggleCompare, openSchool, go, findMemo, menuOpen } = useStore();
@@ -151,8 +152,8 @@ export default function Header({ onHome, onFind }) {
   const current = (on) => (on ? "page" : undefined);
   return (
     <header className="bar" ref={barRef}>
-      <button type="button" className="logo" id="go-home" aria-label="KOSOKU Beta版 トップ" aria-current={current(view === "home")} onClick={onHome}>
-        <Icon d={LOGO_ICON} /><span className="logo-text">KOSOKU<span className="logo-beta">Beta版</span></span>
+      <button type="button" className="logo" id="go-home" aria-label="KŌSOKU（校則） Beta版 トップ" aria-current={current(view === "home")} onClick={onHome}>
+        <Icon d={LOGO_ICON} /><span className="logo-text"><Wordmark /><span className="logo-beta">Beta版</span></span>
       </button>
       <nav className="nav" aria-label="画面">
         <div id="nav-tabs" className={`nav-tabs${tabsOpen ? " is-open" : ""}`} ref={tabsRef}>

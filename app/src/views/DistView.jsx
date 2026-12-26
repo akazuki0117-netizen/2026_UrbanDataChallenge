@@ -105,7 +105,7 @@ export default function DistView({ state }) {
               <button
                 type="button"
                 key={part.value}
-                className={`dist-seg ${part.tone}${openPart && !on ? " is-dim" : ""}`}
+                className={`dist-seg ${part.tone}`}
                 style={{ flex: `${n} ${n} 0` }}
                 aria-pressed={on ? "true" : "false"}
                 aria-label={`${part.value} ${pct(n, total)}%（${n}校）`}

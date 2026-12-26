@@ -133,7 +133,7 @@ test("N10 チャットが学校の値を答える", async ({ page }) => {
 test("N11 無い学校の ID は、見つからないことを伝えてトップを出す", async ({ page }) => {
   await open(page, "school/zzz");
   await expect(page.getByRole("alert")).toHaveText("このアドレスの画面は見つかりませんでした。トップを表示しています。");
-  await expect(page).toHaveTitle(/KOSOKU/);
+  await expect(page).toHaveTitle(/^校則を、.*KŌSOKU/);
 });
 
 test("N12 スマホの幅で、横にはみ出さない", async ({ page }) => {
@@ -459,7 +459,7 @@ test("N27 他県の校則を足しても、並べるは県名を付けて全校�
   await page.locator("#cmp-r-edu-B01 .cmp-item").click();
   await expect(page.locator("#cmp-r-edu-B01 td")).toContainText([/千葉県の中央値：.*118校/, `${HOKKAIDO[0].items["生徒数"]}千葉県の中央値`, /データなし千葉県だけのデータ/]);
   await open(page, "school/TEST13");
-  await expect(page.locator(".page-head .eyebrow")).toHaveText("東京都・13-001・全日制・AI の下書き（人の確認前）");
+  await expect(page.locator(".page-head .eyebrow")).toHaveText("東京都・13-001・全日制");
   await expect(page.locator(".rule-table:not(.edu-table)").first()).toBeVisible();
   await expect(page.getByText("この学校の基本情報は、まだ集めていません。")).toBeVisible();
 });
@@ -586,11 +586,12 @@ test("N37 千葉県の学校は、県の校則一覧の番号でも「n + 学校
   for (const path of ["school/001", "school/n" + code]) {
     await open(page, path);
     await expect(page.locator("#root h1").first()).toHaveText("千葉県立千葉高等学校");
-    await expect(page.locator(".page-head .eyebrow")).toHaveText("千葉県・001・全日制");
+    await expect(page.locator(".page-head .eyebrow")).toHaveText("千葉県・12-001・全日制");
     expect((await readSchool(page)).info["所在地"]).toBe("千葉県千葉市");
   }
-  await open(page, "find/q=001");
+  await open(page, "find/q=12-001");
   await expect(page.locator(".t-name button")).toHaveText(["千葉高校"]);
+  await expect(page.locator(".school-row .t-no").first()).toHaveText("12-001");
 });
 
 test("N38 公開キーで読めるのは、公開の県の行だけ（学校の7つのテーブル）。フラグは変えられない", async ({ request }) => {
@@ -670,6 +671,7 @@ test("N41 ダウンロード：利用規約に同意すると全校の CSV に�
   expect(lines).toHaveLength(ALL.length + 1);
   for (const s of ALL) {
     const line = lines.find((row) => row.includes(s.code));
+    expect(line).toContain(s.pref === 12 ? "文書と照合（人がすべてを読み直してはいない）" : "人の確認前");
     if (s.pref === 12) expect(line).toContain("許諾申請中のため未掲載,許諾申請中のため未掲載," + s.rules.join());
     else expect(line).toMatch(/,https?:[^,]*,/);
     expect(line).toContain(s.rules.join());

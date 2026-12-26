@@ -233,7 +233,7 @@ export default function FindView({ state }) {
         <form className="find-q" role="search" onSubmit={(event) => { event.preventDefault(); replace(filters, draft.trim()); }}>
           <label htmlFor="q" className="field-label">学校名</label>
           <div className="field-row">
-            <input id="q" type="search" className="input" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="例：船橋・日比谷・001" autoComplete="off" />
+            <input id="q" type="search" className="input" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="例：船橋・日比谷・12-001" autoComplete="off" />
             <button type="submit" className="btn btn-small">絞り込む</button>
           </div>
         </form>
@@ -306,9 +306,8 @@ export default function FindView({ state }) {
               const regionName = regionOf(group.pref);
               const count = regionCount.get(regionName);
               const open = !foldable || openPref === group.pref;
-              const draft = group.rows.some((row) => row.draft);
               const ruled = group.rows.filter((row) => !row.plain).length;
-              const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}${draft ? "（AI の下書き）" : ""}`;
+              const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}`;
               const name = findPrefName(group.pref);
               return (
                 <Fragment key={group.pref}>

@@ -1,5 +1,6 @@
 import { LIST_URL, linkNote } from "../lib/permission.js";
 import ContactLink from "./ContactLink.jsx";
+import Wordmark from "./Wordmark.jsx";
 
 // pref のある行は教育委員会のページ。許諾を得た県だけリンクにする
 const SOURCES = [
@@ -21,7 +22,7 @@ export default function Footer() {
     <footer className="foot">
       <div className="foot-inner">
         <div className="foot-about">
-          <p className="foot-logo">KOSOKU</p>
+          <p className="foot-logo"><Wordmark /></p>
           <p>千葉県の校則の値は文書と照らし合わせていますが、人がすべてを読み直してはいません。条件や理由は、各校の文書で確かめてください。文書の記載なので、実際の運用とは違う場合があります。学校の良し悪しを評価するものではありません。</p>
           <p>
             <strong>誤りを見つけたら：</strong>

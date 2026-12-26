@@ -276,8 +276,9 @@ export function keywordHit(row, q) {
   if (!q) return true;
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const text = foldText(`${row.no} ${row.name} ${row.fullName} ${row.docTitle}`);
-  // 3桁までの数は、千葉県の学校番号として探す（「001」で、ほかの県の「11-001」を出さない）
-  return words.every((word) => (/^\d{1,3}$/.test(word) && row.draft ? false : text.includes(word)));
+  // 3桁までの数は、番号の「-」のうしろで探す（「11」で、埼玉県の学校が全部出ないように）
+  const tail = row.no.slice(row.no.indexOf("-") + 1);
+  return words.every((word) => (/^\d{1,3}$/.test(word) ? tail.includes(word) : text.includes(word)));
 }
 
 // 市区町村の条件は、項目（ITEMS）ではなく学校の場所で見る。filters には city として、市区町村コードを入れる

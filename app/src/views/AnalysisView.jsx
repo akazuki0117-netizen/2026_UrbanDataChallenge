@@ -208,7 +208,6 @@ function Scope({ state, rows, parent }) {
   const picked = anaRowById(state.schoolId);
   const own = anaOwnSchool(picked);
   const hit = rows.filter((row) => anaMatch(row, state.on)).length;
-  const drafts = family.id === "" ? rows.filter((row) => row.draft).length : 0;
   // その種類のデータが無い範囲は、すべての高校の数を出す
   const ledgerN = anaLedgerRows(state.pref, state.city, state.area).length;
   const count = !rows.length
@@ -220,7 +219,7 @@ function Scope({ state, rows, parent }) {
   if (own) {
     body = (
       <>
-        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}{own.draft ? <><br />AI の下書き（人の確認前）</> : null}</p>
+        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool(own.id)}>学校を開く</button>
           <CompareButton row={own} extraClass=" btn-small" />
@@ -241,7 +240,6 @@ function Scope({ state, rows, parent }) {
     body = (
       <div className="scope-units">
         <p className="scope-count">{count}</p>
-        {drafts ? <p className="scope-doc">うち{n(drafts)}校は AI の下書き（人の確認前）</p> : null}
       </div>
     );
   }

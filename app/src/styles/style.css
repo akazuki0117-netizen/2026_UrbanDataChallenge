@@ -13,6 +13,7 @@
   --pie-2: #8f4d62;
   --pie-3: #6d5cae;
   --amber: #8f5a0c;
+  --red-pen: #c22f2f;
   --on-main: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,10 +32,9 @@
     --pie-2: #d7a8b4;
     --pie-3: #b7aadf;
   --amber: #e2b873;
+    --red-pen: #ff9a90;
     --on-main: #102033;
   }
-  .btn,
-  .choice[aria-pressed="true"] { color: #102033; }
 }
 * { box-sizing: border-box; }
 :root { --bar-h: 61px; }
@@ -131,12 +131,17 @@ a { color: var(--main); }
   letter-spacing: 0.04em;
 }
 .logo svg { width: 28px; height: 28px; color: var(--main); }
-.logo-text { display: inline-flex; align-items: baseline; gap: 8px; }
-.logo-beta { color: var(--sub); font-size: 11px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+.logo-text { display: inline-flex; align-items: flex-end; gap: 8px; }
+/* サイト名：Ō の長音の線だけを赤くする（Wordmark.jsx）。線は文字の幅に合わせて描く */
+.wordmark { display: inline-block; padding-top: 0.24em; font-family: "Avenir Next", "Century Gothic", "Segoe UI", "Hiragino Sans", sans-serif; font-size: 1.15em; font-weight: 700; letter-spacing: 0.1em; line-height: 1; }
+.wordmark-long { position: relative; }
+.wordmark-long::before { content: ""; position: absolute; top: -0.06em; left: 0.06em; right: 0.16em; height: 0.12em; background: var(--red-pen); }
+.logo-beta { color: var(--sub); font-size: 11px; font-weight: 400; letter-spacing: 0; line-height: 1.4; white-space: nowrap; }
 /* 横に並べるとタブが画面からはみ出す幅では、サイト名の下に置く */
 @media (max-width: 860px) {
   .logo-text { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.2; }
-  .logo-beta { font-size: 10px; }
+  .logo-beta { font-size: 10px; line-height: 1.2; }
+  .wordmark { font-size: 1em; letter-spacing: 0.06em; }
 }
 .nav { display: flex; align-items: stretch; gap: 4px; }
 .nav-tabs { display: contents; }
@@ -347,7 +352,7 @@ h3 { font-size: 17px; margin: 0; }
   padding: 12px 18px;
   font-weight: 800;
   background: var(--main);
-  color: #fff;
+  color: var(--on-main);
 }
 .btn:hover { background: var(--main-dark); }
 .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
@@ -497,7 +502,7 @@ h3 { font-size: 17px; margin: 0; }
 .choice[aria-pressed="true"] {
   background: var(--main);
   border-color: var(--main);
-  color: #fff;
+  color: var(--on-main);
 }
 .find-hits {
   display: flex;
@@ -563,8 +568,9 @@ h3 { font-size: 17px; margin: 0; }
 .dist-seg:last-child { border-right: 0; }
 .dist-seg:hover { filter: brightness(1.12); }
 .dist-seg:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
-.dist-seg.is-dim { opacity: .35; }
-.dist-seg[aria-pressed="true"] { box-shadow: inset 0 -5px 0 var(--ink); }
+.dist-seg.seg-none, .dist-seg.seg-unknown { color: var(--ink); }
+/* 選んだ値は枠で示す。ほかの値を薄くすると、文字が読めなくなる */
+.dist-seg[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 6px var(--ink); }
 .dist-seg-name { font-size: 13px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .dist-seg-pct { font-size: 12px; }
 .seg-0 { --tone: var(--pie-0); }
@@ -572,6 +578,9 @@ h3 { font-size: 17px; margin: 0; }
 .seg-2 { --tone: var(--pie-2); }
 .seg-3 { --tone: var(--pie-3); }
 .seg-none { --tone: color-mix(in srgb, var(--sub) 55%, var(--gray-soft)); }
+@media (prefers-color-scheme: dark) {
+  .seg-none { --tone: color-mix(in srgb, var(--sub) 40%, var(--gray-soft)); }
+}
 .seg-unknown { --tone: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sub) 40%, var(--card)) 0 2px, var(--gray-soft) 2px 6px); }
 .dist-keys { display: flex; flex-wrap: wrap; gap: 6px; }
 .dist-key {
@@ -1325,6 +1334,7 @@ h3 { font-size: 17px; margin: 0; }
   padding: 24px 20px 32px 44px;
 }
 .foot-about p { margin: 0 0 4px; max-width: 36em; }
+.foot-about .foot-logo { margin-bottom: 10px; }
 .foot-logo { color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.4; }
 .foot-col { display: grid; gap: 2px; align-content: start; }
 .foot-h { margin: 0 0 2px; color: var(--ink); font-weight: 800; }
@@ -1493,7 +1503,9 @@ h3 { font-size: 17px; margin: 0; }
   .find-list .region-row { display: block; }
   .find-list .region-row th { display: flex; align-items: center; position: static; }
   .find-list .pref-row { display: block; position: sticky; top: calc(var(--bar-h) + var(--region-h)); z-index: 2; background: var(--card); }
-  .find-list .pref-row th { display: block; position: static; box-shadow: none; }
+  .find-list .pref-row th { display: flex; align-items: center; position: static; box-shadow: none; }
+  .find-list .pref-row .pick-box { flex: none; }
+  .find-list .pref-toggle { flex: 1 1 0; min-width: 0; }
 }
 
 /* 検索の一覧：並べ替えの見出しと、チェックした学校の帯 */
@@ -1501,7 +1513,7 @@ h3 { font-size: 17px; margin: 0; }
 .sort-btn span { color: var(--sub); font-weight: normal; }
 .sort-btn.is-on { color: var(--main); }
 .t-pick { width: 1%; padding-right: 0 !important; }
-.pick-box { width: 18px; height: 18px; margin: 0; vertical-align: middle; accent-color: var(--main); cursor: pointer; }
+.pick-box { width: 24px; height: 24px; margin: 0; vertical-align: middle; accent-color: var(--main); cursor: pointer; }
 .pref-row th .pick-box { margin-right: 10px; }
 .data-table tbody tr.is-picked { background: var(--main-soft); }
 .pick-bar {

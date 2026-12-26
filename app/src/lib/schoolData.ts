@@ -52,12 +52,13 @@ function toRow(school: ApiSchool, id: string): DataRecord {
   return { ...toLedger(school), ...shownName(school), id, schoolId: school.id, fullName: school.fullName, edu: school.edu };
 }
 
-// 画面のアドレスに使う id。千葉県は県の校則一覧の番号（026）、ほかの県は学校コード
+// 画面のアドレスに使う id。千葉県は県の校則一覧の番号（026）、ほかの県は学校コード。
+// no（画面の No）は、どの県も「都道府県コード-3桁」にそろえる（DB の番号は、千葉県だけ県の一覧のまま「026」）
 function toRuleRow(school: ApiSchool, rules: ApiRules): SchoolRecord {
   if (!school.no) throw new Error(`${school.fullName} の番号がありません`);
   return {
     ...toRow(school, school.pref.code === CHIBA ? school.no : school.code),
-    no: school.no,
+    no: school.pref.code === CHIBA ? `${CHIBA}-${school.no}` : school.no,
     course: school.course || "",
     docTitle: rules.docTitle || NO_DOC,
     docRevised: rules.docRevised || "",

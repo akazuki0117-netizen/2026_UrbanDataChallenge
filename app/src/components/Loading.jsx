@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon, LOGO_ICON, TABS, TRAY_ICON } from "./Icon.jsx";
 import Footer from "./Footer.jsx";
+import Wordmark from "./Wordmark.jsx";
 
 const go = (path) => { location.hash = "#/" + path; };
 const readView = () => location.hash.replace(/^#\/?/, "").split("/")[0];
@@ -19,8 +20,8 @@ export default function Loading() {
   return (
     <>
       <header className="bar">
-        <button type="button" className="logo" aria-label="KOSOKU Beta版 トップ" onClick={() => go("")}>
-          <Icon d={LOGO_ICON} /><span className="logo-text">KOSOKU<span className="logo-beta">Beta版</span></span>
+        <button type="button" className="logo" aria-label="KŌSOKU（校則） Beta版 トップ" onClick={() => go("")}>
+          <Icon d={LOGO_ICON} /><span className="logo-text"><Wordmark /><span className="logo-beta">Beta版</span></span>
         </button>
         <nav className="nav" aria-label="画面">
           <div className="nav-tabs">
