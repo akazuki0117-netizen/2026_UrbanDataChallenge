@@ -177,14 +177,14 @@ function RuleSchoolView({ row }: { row: School }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={[row.no || prefName(row.pref), row.course].filter(Boolean).join("・")} title={row.fullName} />
+      <PageHead eyebrow={[prefName(row.pref), row.course].filter(Boolean).join("・")} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
             <h2 className="side-h">基本情報</h2>
             <dl className="info">
-              {row.no ? null : <div><dt>都道府県</dt><dd>{prefName(row.pref)}</dd></div>}
-              {!row.no && row.edu.A10 ? <div><dt>所在地</dt><dd>{row.edu.A10}</dd></div> : null}
+              <div><dt>都道府県</dt><dd>{prefName(row.pref)}</dd></div>
+              {row.edu.A10 ? <div><dt>所在地</dt><dd>{row.edu.A10}</dd></div> : null}
               {detail ? (
                 <>
                   <div><dt>文書の種類</dt><dd>{detail.docTitle}</dd></div>

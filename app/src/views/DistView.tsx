@@ -150,7 +150,7 @@ function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
             {pageRows.map((row) => (
               <li className="school-row" key={row.id}>
                 <p>
-                  <span className="no">{[row.no || prefName(row.pref), row.course].filter(Boolean).join("・")}</span><br /><strong>{row.name}</strong>
+                  <span className="place">{[prefName(row.pref), row.course].filter(Boolean).join("・")}</span><br /><strong>{row.name}</strong>
                   {item.data && item.data.bins ? <><br /><EduShort item={item.data} row={row} /></> : null}
                 </p>
                 <SchoolRowButtons row={row} />

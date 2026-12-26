@@ -650,7 +650,7 @@ h3 { font-size: 17px; margin: 0; }
 }
 .school-row > div { flex: 1; min-width: 12em; }
 .school-row p { margin: 0; }
-.school-row .no { color: var(--sub); font-size: 14px; }
+.school-row .place { color: var(--sub); font-size: 14px; }
 
 .val {
   display: inline-block;

@@ -26,7 +26,7 @@ const LIST_COLUMNS = [
   NAME_COLUMNS, "address", "school_district", "latitude", "longitude", "cities(city_code, name)",
   "prefectures(prefecture_code, name, stats_scope, stats_source)",
   `school_stats(${[...Object.values(SCHOOL_STATS), ...Object.values(COURSE_STATS)].join(", ")})`,
-  `school_courses(course, school_no, is_main, is_offered, school_course_stats(${Object.values(COURSE_STATS).join(", ")}), school_rules(doc_title, doc_revised, checked_on, ${RULE_COLUMNS.join(", ")}))`
+  `school_courses(course, is_main, is_offered, school_course_stats(${Object.values(COURSE_STATS).join(", ")}), school_rules(doc_title, doc_revised, checked_on, ${RULE_COLUMNS.join(", ")}))`
 ].join(", ");
 
 // DB の1行の、使う列だけ
@@ -45,7 +45,6 @@ interface RuleRow extends Record<string, string | null> {
 }
 interface CourseRow {
   course: string | null;
-  school_no: string | null;
   is_main: boolean;
   is_offered: boolean;
   school_course_stats: Cells | null;
@@ -77,7 +76,6 @@ export interface ApiRules {
 }
 export interface ApiSchool extends SchoolName {
   pref: PrefInfo;
-  no: string | null;
   course: string | null;
   cityCode: string;
   latitude: number | null;
@@ -122,7 +120,6 @@ function toSchool(row: SchoolRow): ApiSchool {
   return {
     ...toName(row),
     pref: { code: Number(pref.prefecture_code), name: pref.name, source: pref.stats_source || "", scope: pref.stats_scope },
-    no: main?.school_no ?? null,
     course: main?.course ?? null,
     cityCode: text(row.cities?.city_code),
     latitude: row.latitude,

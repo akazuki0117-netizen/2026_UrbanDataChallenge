@@ -21,7 +21,7 @@ export function parseHash(hash: string): Route {
   if (school) return { view: "school", schoolId: school.id };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") {
-    // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
+    // 並べる学校はアドレスに残す（#/compare/nD112210000011,nD112210000020）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
     const wanted = [...new Set((parts[1] || "").split(",").filter(Boolean))];
     const ids = wanted.filter((id) => schoolById(id)).slice(0, 3);
     return { view: "compare", ids, missing: ids.length < Math.min(wanted.length, 3) };

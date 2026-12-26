@@ -50,10 +50,9 @@ export const SCHOOLS = edu.map((row) => {
   const has = row.A08.includes("全日制"); // 全日制の無い3校は、数値をすべて「データなし」にする決まり
   const v = (text) => has ? text : NO_DATA;
   const month = row.D01 && `${row.D01.slice(0, 4)}年${Number(row.D01.slice(5))}月卒`;
-  const no = rule.school_no;
   return {
-    code: row.A05, fullName: row.A06, name: row.A07 + "高校", no, course: rule.course, rule,
-    id: no.replace(/^定/, "teiji-").replace(/^通/, "tsushin-"),
+    code: row.A05, fullName: row.A06, name: row.A07 + "高校", course: rule.course, rule,
+    id: "n" + row.A05,
     items: {
       "所在地（市区町村）": row.A04,
       "学区": `第${row.A14}学区`,

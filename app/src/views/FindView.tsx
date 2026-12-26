@@ -87,7 +87,7 @@ export default function FindView({ state }: { state: FindRoute }) {
         <form className="find-q" role="search" onSubmit={(event) => { event.preventDefault(); replace(filters, draft.trim()); }}>
           <label htmlFor="q" className="field-label">学校名</label>
           <div className="field-row">
-            <input id="q" type="search" className="input" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="例：船橋・001" autoComplete="off" />
+            <input id="q" type="search" className="input" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="例：船橋・生徒心得" autoComplete="off" />
             <button type="submit" className="btn btn-small">絞り込む</button>
           </div>
         </form>

@@ -6,7 +6,7 @@ import { GEO_CITIES, GEO_AREAS } from "../data/cities.ts";
 import { LEDGER_DATE } from "../data/national.ts";
 import { DATA_ITEMS, hasEdu } from "./edu.ts";
 import {
-  ANA_CHIBA, DATA_ONLY_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, callName, coveredText, isKnown, itemById, shortName
+  ANA_CHIBA, DATA_ONLY_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, callName, coveredText, isKnown, itemById
 } from "./model.ts";
 import type { AnaRow, AnaState, AnalysisRoute, Box, DataSchool, FamilyId, GeoArea, GeoCity, Item, PickedValue, School, ViewBox } from "../types.ts";
 
@@ -272,7 +272,7 @@ export function anaByCity(rows: AnaRow[]): Map<string, AnaRow[]> {
 
 // ピンに書く短い名前（「東京都立」「北海道」「◯◯市立」などを省く）
 export function anaPinName(row: AnaRow): string {
-  return SCHOOLS.some((school) => school === row && school.no) ? shortName(row) : callName(row);
+  return callName(row);
 }
 
 // ---- 地図の上の丸・ピンの置き場所（描いたあとに DOM を測って決める） ----------------------

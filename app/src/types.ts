@@ -46,7 +46,6 @@ export interface DataRecord extends EduRow {
   // 学校マスターの id。詳細はこれで取る
   schoolId: number;
   code: string;
-  no: string;
   fullName: string;
   name: string;
   short: string;

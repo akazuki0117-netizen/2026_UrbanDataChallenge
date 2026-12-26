@@ -208,18 +208,6 @@ function findPlaces(q: string): { prefs: number[]; cities: string[]; rest: strin
   return { prefs, cities, rest };
 }
 
-// 質問の中の学校番号。「加入率が100以上」「定員が120」のような数を番号と取り違えないよう、次の形だけを番号と読む：
-// 0で始まる3桁（001）、「No.」「学校番号」付き、質問の先頭の番号とその並び（「100のスマホ」「026と100を比べて」）
-const NO_HEAD = /^(?:no\.?)?\d{3}(?:[と、,・や](?:no\.?)?\d{3})*(?=$|の(?!学校|高校)|を)/;
-function schoolNos(q: string): string[] {
-  const head = q.match(NO_HEAD);
-  return [
-    ...[...q.matchAll(/(?:^|[^\d.])(0\d{2})(?![\d.%人校倍年月])/g)].map((m) => m[1]),
-    ...[...q.matchAll(/(?:no\.?|学校番号)(\d{3})(?!\d)/g)].map((m) => m[1]),
-    ...((head && head[0].match(/\d{3}/g)) || [])
-  ];
-}
-
 interface SchoolHit {
   rows: School[];
   at: number;
@@ -244,12 +232,10 @@ function takeFormal(q: string): { hits: SchoolHit[]; rest: string } {
 // 長い名前から見る（「市川東」を「市川」に、「柏の葉」を「柏」に取り違えない）。県が分かっていれば、その県の学校だけを見る。
 // 1文字の学校名は「柏高校」「柏のスマホ」の形だけ拾う。千葉県以外は学校が多く、ふつうの言葉と重なりやすいので、2文字以上でも後ろの形を見る。
 // 質問に出てきた順に返す。2校以上の組は、同じ名前の学校が複数ある
-function findSchools(q: string, places: string, prefs: number[]): SchoolHit[] {
+function findSchools(places: string, prefs: number[]): SchoolHit[] {
   let rest = places;
   const inPref = (row: School) => !prefs.length || prefs.includes(row.pref);
-  const nos = schoolNos(q);
-  const hits: SchoolHit[] = SCHOOLS.filter((row) => row.no && inPref(row) && (nos.includes(row.no) || (/^\D/.test(row.no) && q.includes(norm(row.no)))))
-    .map((row) => ({ rows: [row], at: q.indexOf(norm(row.no)) }));
+  const hits: SchoolHit[] = [];
   SCHOOL_NAMES.forEach(([name, all]) => {
     if (!name || !rest.includes(name)) return;
     const rows = all.filter(inPref);
@@ -666,7 +652,7 @@ export async function answer(text: string): Promise<ChatAnswer> {
   const q = formal.rest.replace(FORMAL, "$1");
   const { prefs, cities, rest } = findPlaces(q);
   const near = [...new Set([...prefs, ...cities.map((code) => Number(code.slice(0, 2)))])];
-  const hits = [...formal.hits, ...findSchools(q, rest, near)].sort((a, b) => a.at - b.at);
+  const hits = [...formal.hits, ...findSchools(rest, near)].sort((a, b) => a.at - b.at);
   const same = hits.find((hit) => hit.rows.length > 1);
   if (same) return answerSameName(same.rows);
   const schools = [...new Set(hits.map((hit) => hit.rows[0]))];

@@ -9,8 +9,8 @@ export const SCHOOL_DATA: SchoolRecord[] = []; // 校則のある学校
 export const DATA_ONLY: DataRecord[] = []; // 校則はまだ無く、学校のデータだけある学校（全日制のある学校だけ）
 export const PREFS = new Map<number, PrefInfo>(); // 都道府県コード → { code, name, source, scope }。source が空の県は、学校のデータ（生徒数・入試・進路など）を集めていない
 
-// 画面のアドレスに使う id。校則一覧の番号があれば 001 → 001、定06 → teiji-06、通017 → tsushin-017。無ければ n + 学校コード
-const pageId = ({ no, code }: Pick<ApiSchool, "no" | "code">) => no ? no.replace(/^定/, "teiji-").replace(/^通/, "tsushin-") : "n" + code;
+// 画面のアドレスに使う id。どの県の学校も n + 学校コード
+const pageId = ({ code }: Pick<ApiSchool, "code">) => "n" + code;
 // その県の情報。学校の行にある県は、必ず入っている
 export function prefInfo(code: number): PrefInfo {
   const pref = PREFS.get(code);
@@ -35,7 +35,6 @@ function toRow(school: ApiSchool): DataRecord {
     schoolId: school.id, // 学校マスターの id。詳細はこれで取る
     code: school.code,
     pref: school.pref.code,
-    no: school.no || "",
     fullName: school.fullName,
     name,
     short: school.short || name.replace(/高校$/, ""),
@@ -56,7 +55,7 @@ function toRuleRow(school: ApiSchool, rules: ApiRules): SchoolRecord {
   };
 }
 
-const byNo = (a: DataRecord, b: DataRecord) => (a.no === b.no ? (a.code < b.code ? -1 : 1) : a.no < b.no ? -1 : 1);
+const byCode = (a: DataRecord, b: DataRecord) => (a.code < b.code ? -1 : 1);
 
 export function applySchools(schools: ApiSchool[]): void {
   const ready = schools.flatMap((school) => (school.rules ? [toRuleRow(school, school.rules)] : []));
@@ -64,7 +63,6 @@ export function applySchools(schools: ApiSchool[]): void {
   const dataOnly = schools.filter((school) => !school.rules && school.pref.source && school.edu.A08?.includes("全日制"));
   PREFS.clear();
   schools.forEach(({ pref }) => PREFS.set(pref.code, pref));
-  // 校則一覧の番号の順（001 … → 定06 → 通017）
-  SCHOOL_DATA.splice(0, SCHOOL_DATA.length, ...ready.sort(byNo));
-  DATA_ONLY.splice(0, DATA_ONLY.length, ...dataOnly.map(toRow).sort(byNo));
+  SCHOOL_DATA.splice(0, SCHOOL_DATA.length, ...ready.sort(byCode));
+  DATA_ONLY.splice(0, DATA_ONLY.length, ...dataOnly.map(toRow).sort(byCode));
 }

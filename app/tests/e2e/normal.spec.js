@@ -88,7 +88,7 @@ test("N08 3校を並べられ、再読み込みしても残る。4校目は足�
   }
   await open(page, "find/pref=12/p=2");
   await page.locator(".school-row").nth(4).getByRole("button", { name: /並べる/ }).click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("kosoku-compare")))).toEqual(["001", "012", "teiji-06"]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("kosoku-compare")))).toEqual(["nD112210000011", "nD112210000128", "nD112210000459"]);
   await open(page, "compare");
   await page.reload();
   await expect(page.locator("#root h1").first()).toContainText("千葉高校・生浜高校・松戸南高校");
@@ -114,7 +114,7 @@ test("N11 無い学校の ID は、トップを出す", async ({ page }) => {
 
 test("N12 スマホの幅で、横にはみ出さない", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
-  for (const path of ["find", "school/001", "dist/B01", "analysis/12"]) {
+  for (const path of ["find", "school/nD112210000011", "dist/B01", "analysis/12"]) {
     await open(page, path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
@@ -130,7 +130,7 @@ test("N13 画面の値は API の値：応答を書き換えると、表示も�
   const names = await allNames(page);
   expect(names).toHaveLength(121);
   expect(names.filter((name) => !name.startsWith("検証"))).toEqual([]);
-  await open(page, "school/001");
+  await open(page, "school/nD112210000011");
   const { title, items } = await readSchool(page);
   expect(title).toMatch(/^検証用学校/);
   expect(items).toMatchObject({ "所在地（市区町村）": "検証市", "学区": "第77学区", "生徒数": "7,777人", "倍率": "5.55倍", "教員1人当たりの生徒数": "33.3人", "大学進学の割合": "44.4%" });
@@ -169,7 +169,7 @@ test("N15 学校の画面の校則・根拠・文書の情報は API の値：�
   });
   await open(page);
   expect(asked, "一覧の画面では詳細を取らない").toEqual([]);
-  await open(page, "school/001");
+  await open(page, "school/nD112210000011");
   const { rules, info, links } = await readSchool(page);
   expect([rules[RULE_IDS.indexOf("hair_dye")], rules[RULE_IDS.indexOf("makeup")], rules[RULE_IDS.indexOf("accessories")]]).toEqual(["自由", "確かめられない", "あいまい"]);
   expect(info["文書の種類"]).toBe("検証文書");
@@ -227,7 +227,7 @@ const withRules = (rows, change) => rows.map((row) => !hasRules(row) ? row : ({
 test("N19 探す・分布・並べる・分析・チャットの校則は API の値：書き換えると、どれも変わる", async ({ page }) => {
   // 千葉だけ「自由」、ほかは「禁止」にする
   await rewrite(page, (rows) => withRules(rows, (row) => ({ hair_dye: row.short_name === "千葉" ? "自由" : "禁止", doc_title: "検証文書" })));
-  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["001","002"]'));
+  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]'));
   await open(page, "find/pref=12/hair_dye=" + encodeURIComponent("自由"));
   await expect(page.locator(".find-total")).toHaveText("1 / 121校");
   await expect(page.locator(".t-name")).toContainText(["検証文書"]);
@@ -236,7 +236,7 @@ test("N19 探す・分布・並べる・分析・チャットの校則は API �
   await expect(page.locator("main")).toContainText("120校");
   await go("#/compare");
   await expect(page.locator("#cmp-r-hair_dye td .sr-only")).toHaveText(["千葉高校：自由", "千葉女子高校：禁止"]);
-  await go("#/analysis/12/12100/001");
+  await go("#/analysis/12/12100/nD112210000011");
   await expect(page.locator(".scope-doc")).toContainText("検証文書");
   await page.locator(".chat-launcher").click();
   await page.fill("#chat-input", "千葉県の染髪が自由の学校");
@@ -249,13 +249,13 @@ test("N20 DB に学校を足すと、画面のコードを変えずに出る。�
     const response = await onlyPrefs(route, ["12"]);
     const rows = await response.json();
     const base = rows.find(hasRules);
-    const copy = (id, name, no, rules) => ({
+    const copy = (id, name, rules) => ({
       ...base, id, school_code: "TEST" + id, school_name: `千葉県立${name}高等学校`, short_name: name,
-      school_courses: base.school_courses.map((item) => ({ ...item, school_no: no, school_rules: rules && item.school_rules }))
+      school_courses: base.school_courses.map((item) => ({ ...item, school_rules: rules && item.school_rules }))
     });
     await route.fulfill({
       response, headers: { ...response.headers(), "content-range": `0-${rows.length + 1}/${rows.length + 2}` },
-      json: [...rows, copy(9001, "検証新設", "901", true), copy(9002, "検証未収集", "902", null)]
+      json: [...rows, copy(9001, "検証新設", true), copy(9002, "検証未収集", null)]
     });
   });
   await open(page);
@@ -263,7 +263,7 @@ test("N20 DB に学校を足すと、画面のコードを変えずに出る。�
   const names = await allNames(page);
   expect(names.filter((name) => name === "検証新設高校")).toHaveLength(1);
   expect(names.filter((name) => name.includes("検証未収集"))).toEqual([]);
-  await page.evaluate(() => { location.hash = "#/school/901"; });
+  await page.evaluate(() => { location.hash = "#/school/nTEST9001"; });
   await expect(page.locator("#root h1").first()).toHaveText("千葉県立検証新設高等学校");
 });
 
@@ -276,7 +276,7 @@ test("N21 並べるとチャットの根拠の場所は API の値で、要る�
     const data = await response.json();
     await route.fulfill({ response, json: Array.isArray(data) ? data.map(change) : change(data) });
   });
-  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["001","002"]'));
+  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]'));
   await open(page, "compare");
   await expect(page.locator(".cmp-row").first()).toBeVisible();
   expect(asked.size, "行を開くまでは取らない").toBe(0);
@@ -363,7 +363,7 @@ const withOthers = async (page) => {
     json.push({
       ...base, id: 9101, school_code: "TEST13", school_name: "東京都立柏高等学校", short_name: null, school_district: null,
       prefectures: { prefecture_code: "13", name: "東京都", stats_scope: null, stats_source: null }, cities: { city_code: "13101", name: "千代田区" },
-      school_stats: null, school_courses: [{ course: null, school_no: null, is_main: true, is_offered: true, school_course_stats: null, school_rules: rules }]
+      school_stats: null, school_courses: [{ course: null, is_main: true, is_offered: true, school_course_stats: null, school_rules: rules }]
     });
     await route.fulfill({ response, headers: { ...response.headers(), "content-range": `0-${json.length - 1}/${json.length}` }, json });
   });
@@ -417,7 +417,7 @@ test("N26 他県の校則を足しても、県ごとに数える（探す・分�
 
 test("N27 他県の校則を足しても、「県内」はその学校の県だけで数える（並べる・学校）", async ({ page }) => {
   await withOthers(page);
-  await page.addInitScript((id) => localStorage.setItem("kosoku-compare", JSON.stringify(["001", id, "nTEST13"])), "n" + HOKKAIDO[0].code);
+  await page.addInitScript((id) => localStorage.setItem("kosoku-compare", JSON.stringify(["nD112210000011", id, "nTEST13"])), "n" + HOKKAIDO[0].code);
   await open(page, "compare");
   await page.locator("#cmp-r-hair_dye .cmp-item").click();
   const value = SCHOOLS[0].rules[RULE_IDS.indexOf("hair_dye")];
@@ -538,14 +538,14 @@ test("N33 市区町村は選んだ県の中だけ：県を変えると、合わ�
 });
 
 test("N34 並べる学校をアドレスで開ける。自分の一覧は、入れかえるまで変わらない", async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem("kosoku-compare")) localStorage.setItem("kosoku-compare", '["012"]'); });
-  await open(page, "compare/001,002");
+  await page.addInitScript(() => { if (!localStorage.getItem("kosoku-compare")) localStorage.setItem("kosoku-compare", '["nD112210000128"]'); });
+  await open(page, "compare/nD112210000011,nD112210000020");
   await expect(page.locator("#root h1").first()).toHaveText("千葉高校・千葉女子高校を並べる");
   await expect(page.locator(".agg-row")).toHaveCount(2);
   const saved = () => page.evaluate(() => localStorage.getItem("kosoku-compare"));
-  expect(await saved()).toBe('["012"]');
+  expect(await saved()).toBe('["nD112210000128"]');
   await page.getByRole("button", { name: "一覧をこの学校に入れかえる" }).click();
-  expect(await saved()).toBe('["001","002"]');
+  expect(await saved()).toBe('["nD112210000011","nD112210000020"]');
 });
 
 test("N35 私立の学校の画面では、校則は掲載していないと出す", async ({ page }) => {
@@ -575,4 +575,18 @@ test("N36 チャット：市区町村・複数の条件・打ち消し・学校�
   await expect(last).toContainText("北海道の");
   await ask(page, "千葉県立柏高等学校の染髪");
   await expect(last).toContainText("柏高校の「染髪・脱色・パーマ」は");
+});
+
+test("N37 千葉県の学校も、他の県と同じく学校コードで開く。校則一覧の番号は使わない", async ({ page }) => {
+  const asked = [];
+  page.on("request", (request) => { if (request.url().includes("/rest/")) asked.push(request.url()); });
+  await open(page, "school/" + schoolOf("千葉高校").id);
+  await expect(page.locator(".page-head .eyebrow")).toHaveText("千葉県・全日制");
+  const { info } = await readSchool(page);
+  expect(info["都道府県"]).toBe("千葉県");
+  expect(info["所在地"]).toBeTruthy();
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.filter((url) => url.includes("school_no"))).toEqual([]);
+  await open(page, "find/pref=12/q=001");
+  await expect(page.locator(".find-total")).toHaveText("0 / 121校");
 });

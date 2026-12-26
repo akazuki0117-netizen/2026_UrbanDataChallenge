@@ -326,7 +326,7 @@ export function schoolsByIds(ids: string[]): School[] {
   return ids.map(schoolById).filter((row) => row !== undefined);
 }
 
-// 全角・半角と、大文字・小文字の違いをそろえる（「００１」でも「001」を探せる）
+// 全角・半角と、大文字・小文字の違いをそろえる
 export function foldText(text: string): string {
   return text.normalize("NFKC").toLowerCase();
 }
@@ -334,13 +334,13 @@ export function foldText(text: string): string {
 export function keywordHit(row: School, q: string): boolean {
   if (!q) return true;
   const words = foldText(q).split(/\s+/).filter(Boolean);
-  const text = foldText(`${row.no} ${row.name} ${row.fullName} ${row.docTitle}`);
+  const text = foldText(`${row.name} ${row.fullName} ${row.docTitle}`);
   return words.every((word) => text.includes(word));
 }
 
-// 県 → 校則一覧の番号 → 学校コードの順
+// 県 → 学校コードの順
 export function bySchool(a: School, b: School): number {
-  return a.pref - b.pref || a.no.localeCompare(b.no, "ja") || a.code.localeCompare(b.code);
+  return a.pref - b.pref || a.code.localeCompare(b.code);
 }
 
 // 市区町村の条件は、項目（ITEMS）ではなく学校の場所で見る。filters には city として、市区町村コードを入れる

@@ -40,8 +40,8 @@ test("E08 1校だけ欠けている：その学校をモックで補わない", 
 
 test("E09 どの画面を直接開いても、エラーの画面だけ", async ({ page }) => {
   await page.route(REST, json(200, "[]"));
-  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["001","002"]'));
-  for (const path of ["", "school/001", "school/teiji-06", "dist/B01", "dist/hair_dye", "items", "analysis/12", "compare"]) {
+  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]'));
+  for (const path of ["", "school/nD112210000011", "school/nD112210000459", "dist/B01", "dist/hair_dye", "items", "analysis/12", "compare"]) {
     await page.goto("about:blank");
     await page.goto("/#/" + path);
     await expectOnlyError(page);
@@ -52,7 +52,7 @@ test("E10 値だけが空（null）：「データなし」と出し、モック
   await rewrite(page, (rows) => rows.map((row) => row.short_name !== "千葉" ? row : {
     ...row, cities: null, school_district: null, school_stats: null, school_courses: row.school_courses.map((item) => ({ ...item, school_course_stats: null }))
   }));
-  await open(page, "school/001");
+  await open(page, "school/nD112210000011");
   const { items } = await readSchool(page);
   expect(Object.keys(items)).toHaveLength(11);
   expect(new Set(Object.values(items))).toEqual(new Set([NO_DATA]));
@@ -84,7 +84,7 @@ test("E11 待っている間：ヘッダー・フッターとくるくるを出�
 
 test("E12 直ったあと、「もう一度読み込む」で元の画面に戻る", async ({ page }) => {
   await page.route(REST, (route) => route.abort());
-  await page.goto("/#/school/001");
+  await page.goto("/#/school/nD112210000011");
   await expectOnlyError(page, 15_000);
   await page.unroute(REST);
   await page.getByRole("button", { name: "もう一度読み込む" }).click();
@@ -105,7 +105,7 @@ const NO_DETAIL = {
 for (const [name, handler] of Object.entries(NO_DETAIL)) {
   test(`E13 校則だけ取れない（${name}）：手元の校則を出さず、学校のデータは見せる`, async ({ page }) => {
     await page.route(DETAIL, handler);
-    await open(page, "school/001");
+    await open(page, "school/nD112210000011");
     await expect(page.getByRole("alert")).toContainText("校則のデータを読み込めませんでした", { timeout: 15_000 });
     await expect(page.locator(".edu-table")).toBeVisible();
     await expect(page.locator(".rule-table:not(.edu-table), .react-btn, .info a")).toHaveCount(0);
@@ -118,7 +118,7 @@ for (const [name, handler] of Object.entries(NO_DETAIL)) {
 
 test("E14 根拠の場所だけ取れない：並べるとチャットは、値を出して、根拠は読み込めないと伝える", async ({ page }) => {
   await page.route(DETAIL, json(500, '{"message":"error"}'));
-  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["001","002"]'));
+  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]'));
   await open(page, "compare");
   await page.locator(".cmp-item").first().click();
   await expect(page.getByRole("button", { name: "根拠の場所をもう一度読み込む" })).toBeVisible({ timeout: 15_000 });
