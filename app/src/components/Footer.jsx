@@ -1,8 +1,6 @@
 import { LIST_URL } from "../lib/model.js";
 import { linkNote } from "../lib/permission.js";
-
-// 誤りの連絡先
-export const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallenge/issues";
+import ContactLink from "./ContactLink.jsx";
 
 // pref のある行は教育委員会のページ。許諾を得た県だけリンクにする
 const SOURCES = [
@@ -29,7 +27,7 @@ export default function Footer() {
           <p>千葉県の校則の値は文書と照らし合わせていますが、人がすべてを読み直してはいません。条件や理由は、各校の文書で確かめてください。文書の記載なので、実際の運用とは違う場合があります。学校の良し悪しを評価するものではありません。</p>
           <p>
             <strong>誤りを見つけたら：</strong>
-            <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub の Issue で知らせる</a>
+            <ContactLink />
           </p>
         </div>
         <nav className="foot-col" aria-label="画面">
