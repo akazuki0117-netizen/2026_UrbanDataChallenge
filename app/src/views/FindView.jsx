@@ -306,9 +306,8 @@ export default function FindView({ state }) {
               const regionName = regionOf(group.pref);
               const count = regionCount.get(regionName);
               const open = !foldable || openPref === group.pref;
-              const draft = group.rows.some((row) => row.draft);
               const ruled = group.rows.filter((row) => !row.plain).length;
-              const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}${draft ? "（AI の下書き）" : ""}`;
+              const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}`;
               const name = findPrefName(group.pref);
               return (
                 <Fragment key={group.pref}>

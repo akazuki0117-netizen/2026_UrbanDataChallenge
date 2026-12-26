@@ -33,8 +33,6 @@
   --amber: #e2b873;
     --on-main: #102033;
   }
-  .btn,
-  .choice[aria-pressed="true"] { color: #102033; }
 }
 * { box-sizing: border-box; }
 :root { --bar-h: 61px; }
@@ -347,7 +345,7 @@ h3 { font-size: 17px; margin: 0; }
   padding: 12px 18px;
   font-weight: 800;
   background: var(--main);
-  color: #fff;
+  color: var(--on-main);
 }
 .btn:hover { background: var(--main-dark); }
 .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
@@ -497,7 +495,7 @@ h3 { font-size: 17px; margin: 0; }
 .choice[aria-pressed="true"] {
   background: var(--main);
   border-color: var(--main);
-  color: #fff;
+  color: var(--on-main);
 }
 .find-hits {
   display: flex;
@@ -563,8 +561,9 @@ h3 { font-size: 17px; margin: 0; }
 .dist-seg:last-child { border-right: 0; }
 .dist-seg:hover { filter: brightness(1.12); }
 .dist-seg:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
-.dist-seg.is-dim { opacity: .35; }
-.dist-seg[aria-pressed="true"] { box-shadow: inset 0 -5px 0 var(--ink); }
+.dist-seg.seg-none, .dist-seg.seg-unknown { color: var(--ink); }
+/* 選んだ値は枠で示す。ほかの値を薄くすると、文字が読めなくなる */
+.dist-seg[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 6px var(--ink); }
 .dist-seg-name { font-size: 13px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .dist-seg-pct { font-size: 12px; }
 .seg-0 { --tone: var(--pie-0); }
@@ -572,6 +571,9 @@ h3 { font-size: 17px; margin: 0; }
 .seg-2 { --tone: var(--pie-2); }
 .seg-3 { --tone: var(--pie-3); }
 .seg-none { --tone: color-mix(in srgb, var(--sub) 55%, var(--gray-soft)); }
+@media (prefers-color-scheme: dark) {
+  .seg-none { --tone: color-mix(in srgb, var(--sub) 40%, var(--gray-soft)); }
+}
 .seg-unknown { --tone: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sub) 40%, var(--card)) 0 2px, var(--gray-soft) 2px 6px); }
 .dist-keys { display: flex; flex-wrap: wrap; gap: 6px; }
 .dist-key {
@@ -1493,7 +1495,9 @@ h3 { font-size: 17px; margin: 0; }
   .find-list .region-row { display: block; }
   .find-list .region-row th { display: flex; align-items: center; position: static; }
   .find-list .pref-row { display: block; position: sticky; top: calc(var(--bar-h) + var(--region-h)); z-index: 2; background: var(--card); }
-  .find-list .pref-row th { display: block; position: static; box-shadow: none; }
+  .find-list .pref-row th { display: flex; align-items: center; position: static; box-shadow: none; }
+  .find-list .pref-row .pick-box { flex: none; }
+  .find-list .pref-toggle { flex: 1 1 0; min-width: 0; }
 }
 
 /* 検索の一覧：並べ替えの見出しと、チェックした学校の帯 */
@@ -1501,7 +1505,7 @@ h3 { font-size: 17px; margin: 0; }
 .sort-btn span { color: var(--sub); font-weight: normal; }
 .sort-btn.is-on { color: var(--main); }
 .t-pick { width: 1%; padding-right: 0 !important; }
-.pick-box { width: 18px; height: 18px; margin: 0; vertical-align: middle; accent-color: var(--main); cursor: pointer; }
+.pick-box { width: 24px; height: 24px; margin: 0; vertical-align: middle; accent-color: var(--main); cursor: pointer; }
 .pref-row th .pick-box { margin-right: 10px; }
 .data-table tbody tr.is-picked { background: var(--main-soft); }
 .pick-bar {
