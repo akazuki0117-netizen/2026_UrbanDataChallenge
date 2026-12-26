@@ -1,6 +1,7 @@
 /* 校則への反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
  * いまは反応を集めるサーバーが無いので、件数は0から始まり、数えるのは自分が押した分だけ。
- * 集める仕組みができたら、value_id ごとの件数を reactionCounts で足す。少ないうち（REACTION_MIN 未満）は、人数も割合も出さない */
+ * 集める仕組みができたら、value_id ごとの件数を reactionCounts で足し、REACTIONS_SHARED を true にする。
+ * それまでは、帯グラフに「自分の反応だけ」と添える（みんなの割合に見えないように） */
 import { ITEMS, isKnown, isRule, itemSchools } from "./model.js";
 
 const VALUE_CODES = {
@@ -26,7 +27,7 @@ export const REACTION_KINDS = [
   { id: "keep", label: "このままでいい" },
   { id: "revisit", label: "見直したい" }
 ];
-const REACTION_MIN = 10;
+export const REACTIONS_SHARED = false;
 
 export function valueId(itemId, value) {
   return `${itemId}.${VALUE_CODES[value]}`;
@@ -68,14 +69,13 @@ export function reactionCounts(itemId, value, myReactions) {
     keep: counts.keep,
     revisit: counts.revisit,
     total,
-    enough: total >= REACTION_MIN,
     share: total ? Math.round((counts.revisit / total) * 100) : 0
   };
 }
 
 export function reactionText(counts) {
-  if (!counts.enough) return "";
-  return `このままでいい ${100 - counts.share}%・見直したい ${counts.share}%（${counts.total}人）`;
+  if (!counts.total) return "";
+  return `このままでいい ${100 - counts.share}%・見直したい ${counts.share}%（${counts.total}人${REACTIONS_SHARED ? "" : "・いまはあなたの反応だけ"}）`;
 }
 
 // 読み込んだときに、データと項目の定義が合っているかを確かめる

@@ -811,7 +811,7 @@ h3 { font-size: 17px; margin: 0; }
 .react { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .react-card .react:first-of-type { border-top: 0; }
 .react-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.react-q { margin: 0; min-width: 6.5em; font-size: 14px; }
+.react-q { margin: 0; min-width: 8em; font-size: 14px; }
 .react-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .react-btn {
   min-height: 36px;
@@ -1431,7 +1431,11 @@ h3 { font-size: 17px; margin: 0; }
   .rule-table td.r-where, .edu-lead, .edu-table .edu-ghead th { font-size: 14px; }
   .rule-table td.r-where.is-blank { display: none; }
   .edu-table td.r-where::before { content: none; }
-  .react-btn { min-height: 44px; font-size: 14px; }
+  /* 反応：値の長さによらず、値を上、同じ幅のボタン2つを下にそろえる */
+  .react { gap: 8px; padding: 14px 0; }
+  .react-ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .react-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .react-btn { min-height: 44px; padding: 4px 8px; font-size: 14px; }
   /* 条件と値のボタン、パンくず */
   .choice, .find-pick, .dist-key { min-height: 40px; }
   .find-clear, .crumbs button, .menu-name { min-height: 32px; }
