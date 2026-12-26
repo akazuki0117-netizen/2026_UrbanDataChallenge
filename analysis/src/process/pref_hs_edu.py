@@ -61,7 +61,7 @@ def build(key):
     src = os.path.join(DS, "processed", key)
     meta = json.load(io.open(os.path.join(src, "meta.json"), encoding="utf-8"))
     pref, code, got = meta["prefecture_name"], meta["prefecture_code"], meta["got"]
-    none = f"{pref.rstrip('都道府県')}では未収集"
+    none = f"{pref[:-1]}では未収集"
     out_dir = os.path.join(DS, f"{key}-hs-edu")
 
     master = [r for r in read(DS, "national-school-master", "school_master.csv")
