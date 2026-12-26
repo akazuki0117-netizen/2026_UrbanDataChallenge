@@ -1,6 +1,7 @@
 /* 校則の項目と学校の一覧。mock6 の script.js の、画面を描かない部分。
  * 探す・分析・分布・項目の画面は、校則と学校の基本情報を同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
 import { SCHOOL_DATA } from "../data/schools.js";
+import { NATIONAL_RULES } from "../data/rulesNational.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
 import { GEO_CITIES } from "../data/cities.js";
 import { GEO_PREFS } from "../data/geo.js";
@@ -168,14 +169,37 @@ export function isRule(item) {
 export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, est, isPublic: est === "公立", values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
-// 学校の基本情報は schools.js（build_schools.py が校則データから作る）
-export const SCHOOLS = SCHOOL_DATA.map((row) => {
+// 校則のある学校。千葉は schools.js（build_schools.py が校則データから作る）、ほかの県は rulesNational.js（scripts/build-national-rules.py が作業表から作る）。
+// draft は、人の確認がまだの AI の下書き
+const RECORDS = SCHOOL_DATA.map((row) => ({ ...row, pref: ANA_CHIBA, draft: false }))
+  .concat(NATIONAL_RULES.map((row) => ({ ...row, short: row.short || row.name.replace(/高校$/, "") })));
+function cityCodeByName(pref, name) {
+  const found = GEO_CITIES.find(([code, label]) => Number(code.slice(0, 2)) === pref && name.endsWith(label));
+  return found ? found[0] : "";
+}
+function byPlace(a, b) {
+  return a.pref - b.pref || a.no.localeCompare(b.no, "ja");
+}
+export const SCHOOLS = RECORDS.sort(byPlace).map((row) => {
   const values = {};
   RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
   // 学校の基本情報は区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
   DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
-  return { ...row, pref: ANA_CHIBA, docTitle: row.docTitle || "文書が見つからない", values };
+  const ledger = LEDGER_BY_CODE.get(row.code);
+  // 千葉以外の位置と市区町村は、全国の台帳にそろえる（政令市の区を市にまとめた地図の形とつなぐため）。
+  // 台帳に市区町村が無い学校（新しい学校）は、所在地の市区町村名からたどる
+  const place = row.pref !== ANA_CHIBA && ledger ? { city: ledger.city || cityCodeByName(row.pref, row.edu.A04), x: ledger.x, y: ledger.y } : {};
+  return { ...row, ...place, docTitle: row.docTitle || "文書が見つからない", values };
 });
+// 校則を載せている都道府県
+export const RULE_PREFS = [...new Set(SCHOOLS.map((row) => row.pref))]
+  .map((code) => ({ code, name: GEO_PREFS[code - 1][1], count: SCHOOLS.filter((row) => row.pref === code).length }));
+export const RULE_SCOPE = `${RULE_PREFS.length}県（${RULE_PREFS.map((pref) => pref.name.replace("県", "")).join("・")}）の県立高校（全日制）`;
+// 生徒数・入試・進路の値がある県の学校。学校の基本情報の分布は、この中だけで数える
+export const EDU_SCHOOLS = SCHOOLS.filter((row) => row.pref === ANA_CHIBA);
+export function itemSchools(item) {
+  return item.data ? EDU_SCHOOLS : SCHOOLS;
+}
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
 
 // 北海道立高校の学校の基本情報。校則はまだ無いので、学校の基本情報の項目だけ値を持つ（学校の画面は schoolPageById で作る）
@@ -185,7 +209,7 @@ export const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
   return { ...row, values };
 });
 
-// 学校の画面。校則のある千葉県立高校はそのまま、ほかの学校は全国の台帳（と北海道の学校の基本情報）から作る。
+// 学校の画面。校則のある学校はそのまま、ほかの学校は全国の台帳（と北海道の学校の基本情報）から作る。
 // id は台帳と同じ「n + 学校コード」。北海道の「h + 学校コード」でも開ける
 const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
 const HOKKAIDO_BY_CODE = new Map(HOKKAIDO_ROWS.map((row) => [row.code, row]));
@@ -259,7 +283,8 @@ export function keywordHit(row, q) {
   if (!q) return true;
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const text = foldText(`${row.no} ${row.name} ${row.fullName} ${row.docTitle}`);
-  return words.every((word) => text.includes(word));
+  // 3桁までの数は、千葉県の学校番号として探す（「001」で、ほかの県の「11-001」を出さない）
+  return words.every((word) => (/^\d{1,3}$/.test(word) && row.draft ? false : text.includes(word)));
 }
 
 // 市区町村の条件は、項目（ITEMS）ではなく学校の場所で見る。filters には city として、市区町村コードを入れる
@@ -275,13 +300,11 @@ export function cityName(code) {
 
 export function matchingSchools(filters, q = "") {
   const ids = Object.keys(filters);
-  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : row.values[id])))
-    .slice()
-    .sort((a, b) => a.no.localeCompare(b.no, "ja"));
+  return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : id === PREF_FILTER ? String(row.pref) : row.values[id])));
 }
 
 // トップの検索の対象：全国の台帳のすべての高校（国立・私立も含む）。校則を集める対象は公立だけなので、国立・私立は est で分かるようにする。
-// 校則のある千葉県立高校を先に、ほかは学校コードの順に並べる（画面では都道府県ごとに分ける）。
+// 校則のある学校を先に、ほかは学校コードの順に並べる（画面では都道府県ごとに分ける）。
 // 校則の無い学校（plain）は校則の値を持たないので、校則の条件を付けると外れる（「確かめられない」にも入れない）
 export const PREF_FILTER = "pref";
 export const REGION_FILTER = "region";
@@ -298,7 +321,7 @@ export const REGIONS = [
 export function regionOf(pref) {
   return REGIONS.find((region) => region.prefs.includes(Number(pref))).name;
 }
-export const FIND_ROWS = SCHOOLS.slice().sort((a, b) => a.no.localeCompare(b.no, "ja")).concat(
+export const FIND_ROWS = SCHOOLS.concat(
   LEDGER_ROWS.filter((row) => !SCHOOL_BY_CODE.has(row.code))
     .map((row) => {
       const data = HOKKAIDO_BY_CODE.get(row.code);

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
-import { LEDGER_ROWS, RULE_ITEMS, findGroups, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
+import { LEDGER_ROWS, RULE_ITEMS, RULE_PREFS, findGroups, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
   ANA_CHIBA, ANA_FAMILIES, ANA_GROUP_ICONS, ANA_JAPAN_BOX, ANA_SCHOOL_SHAPE, GEO_PREFS,
   anaArea, anaByCity, anaCity, anaCityArea, anaFamily, anaFit, anaLedgerRows, anaLevels, anaMapRows,
@@ -200,11 +200,13 @@ function MapLegend({ state, move, go }) {
 function Scope({ state, rows, parent }) {
   const { openSchool } = useStore();
   const base = parent ? parent.rows : rows;
+  const family = anaFamily(state);
   const levels = anaLevels(state);
   const level = levels[levels.length - 1];
   const picked = anaRowById(state.schoolId);
   const own = anaOwnSchool(picked);
   const hit = rows.filter((row) => anaMatch(row, state.on)).length;
+  const drafts = family.id === "" ? rows.filter((row) => row.draft).length : 0;
   // その種類のデータが無い範囲は、すべての高校の数を出す
   const ledgerN = anaLedgerRows(state.pref, state.city, state.area).length;
   const count = !rows.length
@@ -216,7 +218,7 @@ function Scope({ state, rows, parent }) {
   if (own) {
     body = (
       <>
-        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}</p>
+        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}{own.draft ? <><br />AI の下書き（人の確認前）</> : null}</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool(own.id)}>学校を開く</button>
           <CompareButton row={own} extraClass=" btn-small" />
@@ -227,7 +229,7 @@ function Scope({ state, rows, parent }) {
     const ledger = LEDGER_BY_CODE.get(picked.code);
     body = (
       <>
-        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}</p>
+        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />この学校の校則は、載せていません</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool("n" + picked.code)}>学校を開く</button>
         </div>
@@ -237,6 +239,7 @@ function Scope({ state, rows, parent }) {
     body = (
       <div className="scope-units">
         <p className="scope-count">{count}</p>
+        {drafts ? <p className="scope-doc">うち{n(drafts)}校は AI の下書き（人の確認前）</p> : null}
       </div>
     );
   }
@@ -261,7 +264,7 @@ function Empty({ state, onFamily }) {
     .filter((row) => row.count);
   return (
     <section className="card ana-empty">
-      <p>{name}の{family.label}は、まだ集めていません。</p>
+      <p>{name}の{family.label}は、{family.id === "" ? "このサイトに載せていません。" : "まだ集めていません。"}</p>
       {others.length ? (
         <div className="row">
           {others.map(({ other, count }) => (
@@ -330,9 +333,9 @@ function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }) {
     <div className={`ana-item${anyPicked ? " is-on" : ""}`}>
       <div className="ana-h">
         <h3>
-          {state.pref && state.pref !== ANA_CHIBA
+          {state.pref && !(item.data ? state.pref === ANA_CHIBA : RULE_PREFS.some((pref) => pref.code === state.pref))
             ? item.label
-            // 分布の画面は千葉県立高校だけなので、ほかの都道府県を見ているときは、つながない
+            // 分布の画面は校則を載せている県（学校の基本情報は千葉県）だけなので、ほかの都道府県を見ているときは、つながない
             : <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}<span aria-hidden="true"> ›</span></button>}
         </h3>
         {mark}
@@ -506,7 +509,7 @@ export default function AnalysisView({ state }) {
   return (
     <>
       <Crumbs items={trailAnalysis(state)} />
-      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（公立高校だけ）・学校の基本情報${DATA_ITEMS.length}項目`} title="分析" />
+      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（県立高校・${RULE_PREFS.length}県）・学校の基本情報${DATA_ITEMS.length}項目`} title="分析" />
       <div className="dash">
         <section className="card dash-map jump-target" id="ana-map" aria-label={`地図：${levels[levels.length - 1].name}`}>
           <div className="map-stage" data-level={levels.length} ref={stageRef} onPointerMove={onPointerMove}

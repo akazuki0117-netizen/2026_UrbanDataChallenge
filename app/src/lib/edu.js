@@ -155,7 +155,7 @@ export const DATA_ITEMS = EDU_SHOWN.filter((item) => item.filter !== false).map(
   data: edu
 }));
 
-// 県内の中央値。時点が違う学校は混ぜない（SCHOOL_DATA と SCHOOLS は同じ学校・同じ edu）
+// 県内の中央値。時点が違う学校は混ぜない（SCHOOL_DATA は千葉県立高校）
 export function eduMedian(item, year) {
   const list = SCHOOL_DATA.filter((other) => eduHas(item, other) && eduYear(item, other) === year)
     .map((other) => Number(other.edu[item.id]))

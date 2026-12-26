@@ -2,7 +2,7 @@
  * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校の基本情報で画面を作る */
 import { useStore } from "../store.jsx";
 import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf } from "../lib/edu.js";
-import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, isKnown, revisedText, schoolPageById } from "../lib/model.js";
+import { ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, RULE_ITEMS, findGroups, isKnown, revisedText, schoolPageById } from "../lib/model.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { linkNote } from "../lib/permission.js";
 import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
@@ -11,7 +11,7 @@ import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/comm
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
 // peers：区分が同じ学校を数える範囲。linked：項目名から分布の画面へ行けるか（分布は千葉県立高校だけ）
-function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true }) {
+function EduSchoolCard({ row, peers = EDU_SCHOOLS, area = "県内", linked = true }) {
   const { go } = useStore();
   return (
     <section className="card rules" aria-labelledby="g-edu">
@@ -123,7 +123,7 @@ function PlainSchoolView({ row }) {
             <p className="edu-lead">
               {outOfScope
                 ? "この学校の校則は掲載しておりません。"
-                : "この学校の校則は、まだ集めていません。"}
+                : "この学校の校則は、このサイトに載せていません。"}
             </p>
           </section>
           <BackButton back={back} />
@@ -156,7 +156,7 @@ function RuleSchoolView({ row }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}`} title={row.fullName} />
+      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}${row.draft ? "・AI の下書き（人の確認前）" : ""}`} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
@@ -191,7 +191,12 @@ function RuleSchoolView({ row }) {
           </nav>
         </aside>
         <div className="school-main">
-          <EduSchoolCard row={row} />
+          {row.pref === ANA_CHIBA ? <EduSchoolCard row={row} /> : (
+            <section className="card rules" aria-labelledby="g-edu">
+              <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
+              <p className="edu-lead">この学校の基本情報は、まだ集めていません。</p>
+            </section>
+          )}
           {RULE_GROUPS.map((group, index) => (
             <section className="card rules" aria-labelledby={`g-${index}`} key={group.name}>
               <h2 id={`g-${index}`} className="jump-target">{group.name} <span className="h-count">{group.items.length}</span></h2>

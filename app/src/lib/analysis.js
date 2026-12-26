@@ -1,11 +1,11 @@
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
- * 項目の種類は2つ。校則は千葉県立高校だけ、学校の基本情報は千葉県立・北海道立高校。どちらも無い場所の地図には、全国の台帳の学校を色なしで出す。
- * どの都道府県も、市区町村 → 学校まで入れる。学校の画面（校則）があるのは千葉県立高校だけ。 */
+ * 項目の種類は2つ。校則は許諾を得た県など（model.js の RULE_PREFS）、学校の基本情報は千葉県立・北海道立高校。どちらも無い場所の地図には、全国の台帳の学校を色なしで出す。
+ * どの都道府県も、市区町村 → 学校まで入れる。校則の値がある学校の画面は、校則を載せている県だけ。 */
 import { GEO_PREFS } from "../data/geo.js";
 import { GEO_CITIES, GEO_AREAS } from "../data/cities.js";
 import { DATA_ITEMS } from "./edu.js";
 import {
-  ANA_CHIBA, HOKKAIDO_ROWS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, shortName
+  ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, shortName
 } from "./model.js";
 
 export { ANA_CHIBA, GEO_PREFS };
@@ -27,7 +27,7 @@ export const ANA_GROUP_ICONS = {
 };
 export const ANA_SCHOOL_SHAPE = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4";
 
-const DATA_ROWS = SCHOOLS.concat(HOKKAIDO_ROWS);
+const DATA_ROWS = EDU_SCHOOLS.concat(HOKKAIDO_ROWS);
 
 // 項目の種類。分析の画面では、どれか1つの帯を出す。rows はその種類の値を持つ学校
 export const ANA_FAMILIES = [
@@ -79,7 +79,7 @@ export function anaRowById(id) {
   return anaRowIndex.get(id) || null;
 }
 
-// 学校の画面がある学校（千葉県立高校）。台帳の行からも、学校コードでたどる
+// 校則の値がある学校。台帳の行からも、学校コードでたどる
 export function anaOwnSchool(row) {
   return row ? SCHOOLS.find((other) => other.code === row.code) || null : null;
 }

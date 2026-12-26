@@ -4,6 +4,7 @@ import { viewKey, TITLES } from "./lib/route.js";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import Chat from "./components/Chat.jsx";
+import ToTop from "./components/ToTop.jsx";
 import FindView from "./views/FindView.jsx";
 import ItemsView from "./views/ItemsView.jsx";
 import DistView from "./views/DistView.jsx";
@@ -76,6 +77,7 @@ export default function App() {
       </div>
       <Footer />
       <p id="status" className="sr-only" role="status" aria-live="polite">{status}</p>
+      <ToTop onFind={route.view === "find"} />
       <Chat />
     </>
   );

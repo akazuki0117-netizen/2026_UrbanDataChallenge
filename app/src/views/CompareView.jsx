@@ -4,7 +4,7 @@ import { useStore } from "../store.jsx";
 import {
   EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
 } from "../lib/edu.js";
-import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
+import { ANA_CHIBA, EDU_SCHOOLS, RULE_ITEMS, SCHOOLS, findPrefName, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
 import { schoolReaction } from "../lib/reactions.js";
 import { comparePath, trailHome } from "../lib/route.js";
 import { CSV_ICON, Crumbs, EduShort, Icon, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
@@ -133,7 +133,7 @@ function CompareFacts({ rows }) {
 
 function HeadCells({ rows }) {
   return rows.map((row) => (
-    <th scope="col" key={row.id}><SchoolNameButton row={row}>{shortName(row)}</SchoolNameButton></th>
+    <th scope="col" key={row.id}><SchoolNameButton row={row}>{shortName(row)}</SchoolNameButton><span className="t-sub">{findPrefName(row.pref)}</span></th>
   ));
 }
 
@@ -152,8 +152,8 @@ function CompareTable({ rows }) {
         <span aria-hidden="true" className="cmp-cell"><ToneChip value={value} /></span>
         {open ? (
           <span className="cmp-more">
-            <span>根拠：{place}</span>
-            <span>県内：{pct(count, SCHOOLS.length)}%（{count} / {SCHOOLS.length}校）</span>
+            <span>参照先：{place}</span>
+            <span>全体：{pct(count, SCHOOLS.length)}%（{count} / {SCHOOLS.length}校）</span>
           </span>
         ) : null}
       </td>
@@ -219,17 +219,18 @@ function EduCell({ item, row, open }) {
       <td>
         <span className="sr-only">{row.name}：</span>
         <span className="val val-none">{NO_DATA}</span>
-        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : "県の資料に値がない"}</span></span> : null}
+        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : row.pref === ANA_CHIBA ? "県の資料に値がない" : "千葉県だけのデータ"}</span></span> : null}
       </td>
     );
   }
+  const peers = item.id === "A04" ? SCHOOLS : EDU_SCHOOLS;
   let more = null;
   if (open && item.bins) {
     const median = eduMedian(item, eduYear(item, row));
-    more = <span className="cmp-more"><span>県内の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
+    more = <span className="cmp-more"><span>千葉県の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
   } else if (open) {
-    const same = SCHOOLS.filter((other) => eduHas(item, other) && other.edu[item.id] === row.edu[item.id]).length;
-    more = <span className="cmp-more"><span>県内：{same} / {SCHOOLS.length}校</span></span>;
+    const same = peers.filter((other) => eduHas(item, other) && other.edu[item.id] === row.edu[item.id]).length;
+    more = <span className="cmp-more"><span>{item.id === "A04" ? "全体" : "千葉県"}：{same} / {peers.length}校</span></span>;
   }
   return (
     <td>
