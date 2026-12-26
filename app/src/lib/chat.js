@@ -6,7 +6,7 @@ import { DATA_ITEMS, eduHas, eduMarks, eduOtherCourse, eduSource, eduText } from
 import { GEO_CITIES } from "../data/cities.js";
 import { GEO_PREFS, anaLedgerRows, anaPath, anaPrefName, anaValues } from "./analysis.js";
 import {
-  ANA_CHIBA, CHECKED_ON, CITY_FILTER, HOKKAIDO_ROWS, ITEMS, LIST_URL, RULE_ITEMS, SCHOOLS, cityName, isKnown, matchingSchools, shortName
+  ANA_CHIBA, CHECKED_ON, CITY_FILTER, HOKKAIDO_ROWS, ITEMS, LIST_URL, PREF_FILTER, RULE_ITEMS, SCHOOLS, cityName, isKnown, matchingSchools, shortName
 } from "./model.js";
 import { linkNote } from "./permission.js";
 import { comparePath, findPath } from "./route.js";
@@ -204,6 +204,11 @@ function cityFilter(cities) {
   return cities.length ? { [CITY_FILTER]: cities } : {};
 }
 
+// トップの検索は全国が対象なので、チャットの答えと同じ千葉県に絞って開く
+function inChiba(filters) {
+  return { [PREF_FILTER]: [String(ANA_CHIBA)], ...filters };
+}
+
 // 答えの対象の言い方：「千葉県立高校119校」「船橋市の県立高校8校」
 function scopeText(cities, rows) {
   return cities.length ? `${cities.map(cityLabel).join("・")}の県立高校${rows.length}校` : `千葉県立高校${rows.length}校`;
@@ -256,7 +261,7 @@ function answerItems(list, cities) {
   return {
     lines,
     links: [
-      (conds.length || cities.length) && rows.length ? { label: "この条件で探す", href: `#/${findPath(filters)}` } : null,
+      (conds.length || cities.length) && rows.length ? { label: "この条件で探す", href: `#/${findPath(inChiba(filters))}` } : null,
       ...list.slice(0, 4).map(({ item }) => ({ label: `「${item.label}」の分布を見る`, href: itemPath(item) }))
     ].filter(Boolean)
   };
@@ -274,7 +279,7 @@ function answerCities(cities) {
   return {
     lines,
     links: [known.length
-      ? { label: "この市区町村の学校を見る", href: `#/${findPath(cityFilter(known))}` }
+      ? { label: "この市区町村の学校を見る", href: `#/${findPath(inChiba(cityFilter(known)))}` }
       : { label: "条件で探す", href: "#/find" }]
   };
 }

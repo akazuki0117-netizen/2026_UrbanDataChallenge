@@ -90,12 +90,13 @@ export function CompareButton({ row, extraClass = "" }) {
   );
 }
 
-export function SchoolRowButtons({ row }) {
+// comparable：並べられるのは、校則のある学校だけ
+export function SchoolRowButtons({ row, comparable = true }) {
   const { openSchool } = useStore();
   return (
     <span className="row">
       <button type="button" className="btn sub" onClick={() => openSchool(row.id)} aria-label={`${row.name}を開く`}>開く</button>
-      <CompareButton row={row} />
+      {comparable ? <CompareButton row={row} /> : null}
     </span>
   );
 }

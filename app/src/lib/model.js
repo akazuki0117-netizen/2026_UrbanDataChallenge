@@ -3,6 +3,7 @@
 import { SCHOOL_DATA } from "../data/schools.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
 import { GEO_CITIES } from "../data/cities.js";
+import { GEO_PREFS } from "../data/geo.js";
 import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
@@ -291,6 +292,48 @@ export function matchingSchools(filters, q = "") {
   return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : row.values[id])))
     .slice()
     .sort((a, b) => a.no.localeCompare(b.no, "ja"));
+}
+
+// トップの検索の対象：全国の台帳の公立高校。校則のある千葉県立高校を先に、ほかは学校コードの順（都道府県の順）に並べる。
+// 校則の無い学校（plain）は校則の値を持たないので、校則の条件を付けると外れる（「確かめられない」にも入れない）
+export const PREF_FILTER = "pref";
+export const FIND_ROWS = SCHOOLS.slice().sort((a, b) => a.no.localeCompare(b.no, "ja")).concat(
+  LEDGER_ROWS.filter((row) => row.isPublic && !SCHOOL_BY_CODE.has(row.code))
+    .map((row) => {
+      const data = HOKKAIDO_BY_CODE.get(row.code);
+      return {
+        id: row.id, code: row.code, plain: true, pref: row.pref, city: row.city, no: "", docTitle: "",
+        name: row.name, fullName: row.name.replace(/高校/, "高等学校"),
+        edu: data ? data.edu : null, values: data ? data.values : {}
+      };
+    })
+    .sort((a, b) => a.pref - b.pref || a.code.localeCompare(b.code))
+);
+const countBy = (key) => FIND_ROWS.reduce((map, row) => map.set(row[key], (map.get(row[key]) || 0) + 1), new Map());
+const PREF_COUNTS = countBy("pref");
+const CITY_COUNTS = countBy("city");
+export const FIND_PREFS = GEO_PREFS.map((row, index) => ({ code: String(index + 1), name: row[1], count: PREF_COUNTS.get(index + 1) || 0 }));
+const FIND_CITIES = GEO_CITIES
+  .map(([code, name]) => ({ code, name, pref: String(Number(code.slice(0, 2))), count: CITY_COUNTS.get(code) || 0 }))
+  .filter((city) => city.count)
+  .sort((a, b) => a.code.localeCompare(b.code));
+const FIND_CITY_BY_CODE = new Map(FIND_CITIES.map((city) => [city.code, city]));
+
+export function findCitiesOf(prefs) {
+  return FIND_CITIES.filter((city) => prefs.includes(city.pref));
+}
+export function findCity(code) {
+  return FIND_CITY_BY_CODE.get(code);
+}
+export function findPrefName(code) {
+  const pref = FIND_PREFS[Number(code) - 1];
+  return pref ? pref.name : "";
+}
+
+export function findSchoolRows(filters, q = "") {
+  const ids = Object.keys(filters);
+  const valueOf = (row, id) => (id === PREF_FILTER ? String(row.pref) : id === CITY_FILTER ? row.city : row.values[id]);
+  return FIND_ROWS.filter((row) => ids.every((id) => filters[id].includes(valueOf(row, id))) && keywordHit(row, q));
 }
 
 export function findGroups(list = ITEMS) {

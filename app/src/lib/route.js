@@ -1,5 +1,5 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { CITY_FILTER, ITEMS, cityName, itemById, schoolById, schoolPageById } from "./model.js";
+import { CITY_FILTER, ITEMS, PREF_FILTER, findCity, findPrefName, itemById, schoolById, schoolPageById } from "./model.js";
 import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 export function parseHash(hash) {
@@ -28,8 +28,13 @@ function parseFilters(parts) {
     const eq = part.indexOf("=");
     if (eq < 1) return;
     const picked = part.slice(eq + 1).split(",");
+    if (part.slice(0, eq) === PREF_FILTER) {
+      const prefs = [...new Set(picked)].filter((code) => /^[1-9]\d?$/.test(code) && findPrefName(code));
+      if (prefs.length) filters[PREF_FILTER] = prefs;
+      return;
+    }
     if (part.slice(0, eq) === CITY_FILTER) {
-      const cities = [...new Set(picked)].filter(cityName);
+      const cities = [...new Set(picked)].filter(findCity);
       if (cities.length) filters[CITY_FILTER] = cities;
       return;
     }
@@ -38,6 +43,8 @@ function parseFilters(parts) {
     const values = item.values.filter((value) => picked.includes(value));
     if (values.length) filters[item.id] = values;
   });
+  // 市区町村があれば、都道府県はその市区町村に合わせる（都道府県の無い、前のアドレスもそのまま開ける）
+  if (filters[CITY_FILTER]) filters[PREF_FILTER] = [...new Set(filters[CITY_FILTER].map((code) => findCity(code).pref))];
   return filters;
 }
 
@@ -59,6 +66,7 @@ export function findPath(filters, q = "", page = 1) {
     return item.id + "=" + values.map((value) => encodeURIComponent(value)).join(",");
   }).filter(Boolean);
   if (filters[CITY_FILTER] && filters[CITY_FILTER].length) parts.unshift(`${CITY_FILTER}=${filters[CITY_FILTER].join(",")}`);
+  if (filters[PREF_FILTER] && filters[PREF_FILTER].length) parts.unshift(`${PREF_FILTER}=${filters[PREF_FILTER].join(",")}`);
   if (q) parts.unshift("q=" + encodeURIComponent(q));
   if (page > 1) parts.push("p=" + page);
   return parts.length ? "find/" + parts.join("/") : "find";
