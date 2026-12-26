@@ -2,7 +2,7 @@
  * スマホ幅では、機能をお知らせより先に出す。数は、読み込んだデータから数える（文に直接書かない） */
 import { ItemsPreview, MapPreview } from "../components/HomePreviews.jsx";
 import { CSV_ICON, Icon, LIST_ICON, MAP_ICON, SEARCH_ICON, TRAY_ICON } from "../components/common.jsx";
-import { PREF_FILTER, RULE_ITEMS, RULE_PREFS } from "../lib/model.js";
+import { PREF_FILTER, RULE_PREFS } from "../lib/model.js";
 import { NEWS } from "../lib/news.js";
 import { TITLES, findPath } from "../lib/route.js";
 
@@ -22,7 +22,8 @@ export default function HomeView({ state }) {
       <div className="home">
         <section className="home-copy">
           <h1>校則を、<br />同じ項目で見比べる</h1>
-          <p>高校の校則は、学校ごとに書き方がばらばらです。KOSOKU は、公開されている校則を{RULE_ITEMS.length}項目に整理し、学校や県をまたいで調べられるようにしました。</p>
+          <p>KOSOKUは、高校の公開校則を横並びで比較できるデータベースです。</p>
+          <p>「生徒指導提要」や若者の意識調査を踏まえ、「見直しの手続き」「頭髪」「服装・身だしなみ」「生活」の4分野で項目を設計。学校ごとに異なる書式の校則を共通フォーマットに整えることで、学校や地域を越えた可視化を目指しています。</p>
         </section>
 
         <nav className="home-guides" aria-label="機能">

@@ -1622,6 +1622,7 @@ body:has(.chat.is-open) .to-top { display: none; }
 .home ul { margin: 0; padding: 0; list-style: none; }
 .home-copy h1 { margin: 0 0 16px; font-size: clamp(30px, 4.4vw, 52px); line-height: 1.3; font-weight: 800; }
 .home-copy p { max-width: 32em; margin: 0; }
+.home-copy p + p { margin-top: 12px; }
 .home-news { margin: 0; padding: 16px 20px 6px; }
 .home-news h2 { margin: 0 0 8px; font-size: 18px; }
 /* お知らせが増えても、枠の中だけをスクロールさせる */
