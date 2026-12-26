@@ -1508,6 +1508,26 @@ h3 { font-size: 17px; margin: 0; }
   .find-list .pref-toggle { flex: 1 1 0; min-width: 0; }
 }
 
+/* 検索の一覧：開いた都道府県の学校は、その枠の中だけでスクロールする */
+.pref-scroll { position: relative; max-height: min(56vh, 520px); overflow: hidden auto; }
+.pref-scroll:focus-visible { outline: 3px solid var(--main); outline-offset: -3px; }
+.data-table .pref-list > td { padding: 0; border-top: 0; border-bottom: 2px solid var(--line); }
+.data-table tbody .pref-list:hover { background: none; }
+@media (min-width: 721px) {
+  /* 列の幅を固定して、都道府県を開いても列が動かないようにする */
+  .find-list .data-table { table-layout: fixed; }
+  .find-list > .data-table { min-width: calc(710px + var(--items) * var(--item-w)); }
+  .find-list .c-pick { width: 40px; }
+  .find-list .c-num { width: 90px; }
+  .find-list .c-item { width: var(--item-w); }
+  .find-list .c-no { width: 156px; }
+  .find-list .c-act { width: 232px; }
+  .find-list .data-table thead th { white-space: normal; }
+}
+@media (max-width: 720px) {
+  .find-list colgroup { display: none; }
+}
+
 /* 検索の一覧：並べ替えの見出しと、チェックした学校の帯 */
 .sort-btn { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .sort-btn span { color: var(--sub); font-weight: normal; }

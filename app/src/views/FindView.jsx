@@ -1,7 +1,7 @@
 /* 検索：全国のすべての高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
  * 校則の値があるのは、校則を載せている県（RULE_PREFS）だけ。選んだ条件はアドレスに残す。
  * 一覧は都道府県ごとに分ける。都道府県も学校名も絞っていないときは畳んでおき、絞ったあとは20校ずつのページにする */
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useStore } from "../store.jsx";
 import {
@@ -97,6 +97,38 @@ function SchoolRow({ row, active, picked, onPick }) {
   );
 }
 
+// 列の幅は、開いた学校の中身によらず固定する。外の表と、都道府県ごとの表で同じ幅を使い、列をそろえる
+function Columns({ active }) {
+  return (
+    <colgroup>
+      <col className="c-pick" /><col className="c-num" /><col />
+      {active.map((item) => <col className="c-item" key={item.id} />)}
+      <col className="c-no" /><col className="c-act" />
+    </colgroup>
+  );
+}
+
+// 開いた都道府県の学校。都道府県ごとの枠の中だけでスクロールする。枠の中の位置は、ほかの画面から戻っても残す
+function PrefSchools({ name, rows, active, picked, onPick, memo }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => { ref.current.scrollTop = memo.current.listTop || 0; }, [memo]);
+  return (
+    <div className="pref-scroll" role="region" aria-label={`${name}の学校`} tabIndex={0} ref={ref} onScroll={(event) => { memo.current.listTop = event.currentTarget.scrollTop; }}>
+      <table className="data-table">
+        <Columns active={active} />
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">選択</th><th scope="col">No</th><th scope="col">学校名</th>
+            {active.map((item) => <th scope="col" key={item.id}>{item.label}</th>)}
+            <th scope="col">改訂日</th><th scope="col">操作</th>
+          </tr>
+        </thead>
+        <tbody>{rows.map((row) => <SchoolRow key={row.id} row={row} active={active} picked={picked} onPick={onPick} />)}</tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function FindView({ state }) {
   const { go, announce, findMemo, replaceCompare, downloadCsv } = useStore();
   const memo = findMemo.current;
@@ -175,6 +207,7 @@ export default function FindView({ state }) {
   // （見出しは上に残る指定（sticky）なので、変わったあとの位置は tbody で測る）
   const togglePref = (pref, button) => {
     const top = button.closest("th").getBoundingClientRect().top;
+    findMemo.current.listTop = 0;
     flushSync(() => setOpenPref(openPref === pref ? 0 : pref));
     window.scrollBy({ top: button.closest("tbody").getBoundingClientRect().top - top, behavior: "instant" });
   };
@@ -291,7 +324,8 @@ export default function FindView({ state }) {
       </section>
       {rows.length ? (
         <div className="table-wrap find-list paged" role="region" aria-label="学校の一覧" tabIndex={-1} ref={listRef}>
-          <table className="data-table">
+          <table className="data-table" style={{ "--items": active.length, "--item-w": active.length > 4 ? "76px" : "120px" }}>
+            <Columns active={active} />
             <thead>
               <tr>
                 <th className="t-pick" scope="col"><PickBox rows={rows} label="検索結果の、校則のある学校をすべて選ぶ" picked={picked} onPick={onPick} /></th>
@@ -325,7 +359,9 @@ export default function FindView({ state }) {
                         ) : <>{name}<span>{note}</span></>}
                       </th>
                     </tr>
-                    {open ? group.rows.filter((row) => foldable || onPage.has(row)).map((row) => <SchoolRow key={row.id} row={row} active={active} picked={picked} onPick={onPick} />) : null}
+                    {foldable ? (open ? (
+                      <tr className="pref-list"><td colSpan={columns}><PrefSchools name={name} rows={group.rows} active={active} picked={picked} onPick={onPick} memo={findMemo} /></td></tr>
+                    ) : null) : group.rows.filter((row) => onPage.has(row)).map((row) => <SchoolRow key={row.id} row={row} active={active} picked={picked} onPick={onPick} />)}
                   </tbody>
                 </Fragment>
               );
