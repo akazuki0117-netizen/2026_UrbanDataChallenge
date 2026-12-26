@@ -109,15 +109,23 @@ function eduYears(item) {
 }
 
 // 値の下に添える注記（時点、定時制を含む）
+// 入試の時点。千葉は令和8年度入試（2026年2月）、北海道は Kitapath の「前年度選抜結果」（2026年12月に取得）
+function eduExamWhen(item, row) {
+  if (item.source !== "exam") return "";
+  const hokkaido = row.pref === 1 || String(row.id || "").startsWith("h");
+  return hokkaido ? "前年度選抜の結果（2026年12月取得）" : "令和8年度入試（2026年2月）";
+}
+
 function eduMarks(item, row) {
   if (!eduHas(item, row)) return [];
-  return [eduYear(item, row), item.scope === "all" && row.edu.A08.includes("定時制") ? "定時制を含む" : ""].filter(Boolean);
+  return [eduYear(item, row), eduExamWhen(item, row), item.scope === "all" && row.edu.A08.includes("定時制") ? "定時制を含む" : ""].filter(Boolean);
 }
 
 function eduSource(item) {
   const source = EDU_SOURCES[item.source];
   // 全国版：所在地は全国の学校の一覧、北海道の値は北海道教育委員会の Kitapath
-  const where = item.id === "A04" || item.id === "A10" ? "。千葉以外は文部科学省の学校コード一覧" : "。北海道は北海道教育委員会「Kitapath」";
+  const where = item.id === "A04" || item.id === "A10" ? "。千葉以外は文部科学省の学校コード一覧"
+    : item.source === "exam" ? "。北海道は北海道教育委員会「Kitapath」の前年度選抜結果（2026年12月取得）" : "。北海道は北海道教育委員会「Kitapath」";
   return `千葉県教育委員会「${source.name}」${source.when ? `（${source.when}）` : ""}${where}`;
 }
 

@@ -1459,7 +1459,7 @@ h3 { font-size: 17px; margin: 0; }
 .pref-row th .pick-box { margin-right: 10px; }
 .data-table tbody tr.is-picked { background: var(--main-soft); }
 .pick-bar {
-  position: fixed; right: 16px; bottom: 78px; z-index: 21;
+  position: fixed; right: 16px; bottom: 132px; z-index: 21;
   display: grid; gap: 8px; max-width: min(420px, calc(100vw - 32px));
   padding: 12px 14px; border: 1px solid var(--main); border-radius: 14px;
   background: var(--card); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
@@ -1480,7 +1480,7 @@ h3 { font-size: 17px; margin: 0; }
 .cmp-csv { display: inline-flex; align-items: center; gap: 6px; }
 
 /* トップ：地方 → 都道府県で絞る */
-.find-place { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.find-place { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .find-place-pick { display: grid; gap: 4px; }
 .find-place-pick .select { width: 100%; }
 @media (max-width: 520px) { .find-place { grid-template-columns: 1fr; } }
@@ -1499,4 +1499,40 @@ h3 { font-size: 17px; margin: 0; }
 @media (max-width: 440px) {
   .nav-tray > span:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .nav-tray svg { display: block; width: 18px; height: 18px; }
+}
+
+/* 学校検索に戻るボタン（「質問する」の上） */
+.to-top {
+  position: fixed; right: 16px; bottom: 76px; z-index: 20;
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  border: 2px solid var(--card); border-radius: 999px;
+  background: var(--card); color: var(--main);
+  box-shadow: 0 0 0 1px var(--main), 0 4px 14px rgba(0, 0, 0, 0.22); cursor: pointer;
+}
+.to-top[hidden] { display: none; }
+.to-top svg { width: 22px; height: 22px; }
+.to-top:hover { background: var(--main-soft); }
+.to-top:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+body:has(.chat.is-open) .to-top { display: none; }
+@media (max-width: 720px) {
+  .to-top { right: 10px; bottom: 68px; }
+  .pick-bar { bottom: 120px; }
+}
+@media print { .to-top { display: none; } }
+
+/* ロゴの横の「公立版」 */
+.logo-tag { margin-left: 6px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5; opacity: 0.85; white-space: nowrap; }
+/* スマホ幅ではヘッダーに入りきらないので、ロゴの文字を「公立版」の札に置きかえる */
+@media (max-width: 440px) { .logo > span:not(.logo-tag) { display: none; } .logo-tag { margin-left: 4px; padding: 0 6px; font-size: 11px; } }
+
+/* 公開の可否（教育委員会の回答）の印。色だけに頼らず、言葉も出す */
+.perm, .info .perm, .pref-row th .perm, .pref-toggle > .perm:last-child { display: inline-block; margin-left: 10px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; color: var(--sub); }
+.info .perm { margin-left: 0; }
+.pref-row th .perm.perm-ok:last-child, .info .perm.perm-ok:last-child, .pref-toggle > .perm.perm-ok:last-child { color: var(--main); }
+.pref-row th .perm.perm-wait:last-child, .info .perm.perm-wait:last-child { border-style: dashed; }
+.pref-row th .perm.perm-ng:last-child, .info .perm.perm-ng:last-child, .pref-toggle > .perm.perm-ng:last-child { color: var(--card); background: var(--sub); border-color: var(--sub); }
+/* スマホ幅では、見出しの補足と印を折り返す（一覧が画面より広くならないように） */
+@media (max-width: 640px) {
+  .pref-toggle { flex-wrap: wrap; max-width: calc(100% - 36px); white-space: normal; text-align: left; row-gap: 2px; }
+  .pref-toggle > span:not(.pref-caret):not(.perm) { white-space: normal; }
 }
