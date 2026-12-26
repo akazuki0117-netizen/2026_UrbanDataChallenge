@@ -90,11 +90,22 @@ export function CompareButton({ row, extraClass = "" }) {
   );
 }
 
+export const CSV_ICON = "M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 16.5v3h15v-3";
+export function CsvButton({ row }) {
+  const { downloadCsv } = useStore();
+  return (
+    <button type="button" className="btn sub csv-one" onClick={() => downloadCsv([row], row.fullName)} aria-label={`${row.name}をダウンロード（CSV）`} title="ダウンロード（CSV）">
+      <Icon d={CSV_ICON} />
+    </button>
+  );
+}
+
 // comparable：並べられるのは、校則のある学校だけ
-export function SchoolRowButtons({ row, comparable = true }) {
+export function SchoolRowButtons({ row, comparable = true, extra = null }) {
   const { openSchool } = useStore();
   return (
     <span className="row">
+      {extra}
       <button type="button" className="btn sub" onClick={() => openSchool(row.id)} aria-label={`${row.name}を開く`}>開く</button>
       {comparable ? <CompareButton row={row} /> : null}
     </span>

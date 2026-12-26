@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { schoolById } from "./lib/model.js";
 import { loadReactions, saveReactions, REACTION_KINDS } from "./lib/reactions.js";
+import { csvSave } from "./lib/csv.js";
 import { parseHash, comparePath, findPath } from "./lib/route.js";
 import { anaPath } from "./lib/analysis.js";
 
@@ -116,6 +117,11 @@ export function StoreProvider({ children }) {
     setPulse((n) => n + 1);
   }, []);
 
+  const downloadCsv = useCallback((rows, name) => {
+    csvSave(rows, name);
+    setStatus(`${rows.length}校の CSV をダウンロードしました`);
+  }, []);
+
   const toggleReaction = useCallback((id, kind) => {
     const next = { ...reactions };
     if (next[id] === kind) delete next[id];
@@ -149,7 +155,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     hash, route, go, announce, status, setStatus,
-    compareIds, toggleCompare, replaceCompare, pulse,
+    compareIds, toggleCompare, replaceCompare, pulse, downloadCsv,
     menuOpen, setMenuOpen,
     reactions, toggleReaction,
     schoolEntry, openSchool,

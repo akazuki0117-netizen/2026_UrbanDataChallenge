@@ -1,10 +1,10 @@
 /* 分析：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
  * 帯の色の部分を押すと、その値の学校がどこにあるかを地図の濃淡で示す。
  * 地図の寄り方（viewBox のアニメーション）と、丸・ピンの置き場所は、描いたあとに DOM を測って決める */
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
-import { LEDGER_ROWS, RULE_ITEMS, findGroups, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
+import { ITEMS, LEDGER_ROWS, RULE_ITEMS, findGroups, isRule, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
   ANA_CHIBA, ANA_FAMILIES, ANA_GROUP_ICONS, ANA_JAPAN_BOX, ANA_SCHOOL_SHAPE, GEO_PREFS,
   anaArea, anaByCity, anaCity, anaCityArea, anaFamily, anaFit, anaItemById, anaLedgerRows, anaLevels, anaMapRows,
@@ -66,12 +66,76 @@ function MapShapes({ state, onShape }) {
   // 選んでいる市の輪郭が隣の面に隠れないよう、最後に線だけを重ねる
   const ring = state.city ? <path className="geo-ring" d={anaCity(state.city)[2]} />
     : state.area ? <path className="geo-ring is-area" d={anaArea(state.area)[4]} /> : null;
+  // 沖縄は本来の位置から動かして描いているので、全国の段では点線の枠で囲む
+  const okinawa = GEO_PREFS[46][3];
+  const inset = state.pref ? null : (
+    <rect className="geo-inset" x={okinawa[0] - 650} y={okinawa[1] - 550} width={okinawa[2] - okinawa[0] + 1300} height={okinawa[3] - okinawa[1] + 1100} rx="120" />
+  );
   return (
     <>
       <g>{prefs}</g>
       <g id="geo-cities">{cities}</g>
       {ring}
+      {inset}
     </>
+  );
+}
+
+// ---- 項目をかけ合わせる：いまの範囲の、校則のある学校で、行の項目の値ごとに、列の項目の値の割合を出す ----
+
+function CrossSelect({ label, value, onChange }) {
+  return (
+    <label>{label}
+      <select className="input select" value={value} onChange={(event) => onChange(event.target.value)}>
+        {findGroups(ITEMS).map((group) => (
+          <optgroup key={group.name} label={`${isRule(group.items[0]) ? "" : "学校のデータ："}${group.name}`}>
+            {group.items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Cross({ state }) {
+  const [rowId, setRowId] = useState("revision_procedure");
+  const [colId, setColId] = useState("jige_shomei");
+  const rows = anaRows(ANA_FAMILIES[0], state.pref, state.schoolId ? "" : state.city, state.schoolId ? "" : state.area);
+  if (!rows.length) return null;
+  const a = itemById(rowId);
+  const b = itemById(colId);
+  const used = (item) => anaValues(item, rows).filter((value) => rows.some((row) => row.values[item.id] === value));
+  const cols = used(b);
+  return (
+    <section className="card cross" aria-labelledby="cross-h">
+      <h2 id="cross-h">項目をかけ合わせる</h2>
+      <div className="cross-pick">
+        <CrossSelect label="行の項目" value={rowId} onChange={setRowId} />
+        <span aria-hidden="true">×</span>
+        <CrossSelect label="列の項目" value={colId} onChange={setColId} />
+      </div>
+      <div className="table-wrap">
+        <table className="data-table cross-table">
+          <caption className="sr-only">{a.label}の値ごとの、{b.label}の割合</caption>
+          <thead><tr><th scope="col">{a.label} ＼ {b.label}</th>{cols.map((value) => <th scope="col" key={value}>{value}</th>)}</tr></thead>
+          <tbody>
+            {used(a).map((value) => {
+              const inRow = rows.filter((row) => row.values[a.id] === value);
+              return (
+                <tr key={value}>
+                  <th scope="row">{value}<span>{inRow.length}校</span></th>
+                  {cols.map((col) => {
+                    const hit = inRow.filter((row) => row.values[b.id] === col).length;
+                    return <td key={col} style={{ "--share": `${pct(hit, inRow.length)}%` }}><b>{pct(hit, inRow.length)}%</b><span>{hit}校</span></td>;
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="csv-note">行ごとの割合です。いまの範囲の、校則のある{n(rows.length)}校の中で数えています。決まりどうしの因果を示すものではありません。</p>
+    </section>
   );
 }
 
@@ -523,6 +587,7 @@ export default function AnalysisView({ state }) {
         </section>
         <div className="dash-main">
           <Scope state={state} rows={rows} parent={parent} />
+          <Cross state={state} />
           <Groups state={state} onFamily={onFamily} onGroup={onGroup} />
           {barRows.length ? groups.map((group, index) => (
             <section className="card ana" aria-labelledby={`a-${index}`} key={group.name}>

@@ -1,5 +1,5 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { CITY_FILTER, ITEMS, PREF_FILTER, findCity, findPrefName, itemById, schoolById, schoolPageById } from "./model.js";
+import { CITY_FILTER, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, findCity, findPrefName, itemById, regionOf, schoolById, schoolPageById } from "./model.js";
 import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 export function parseHash(hash) {
@@ -11,6 +11,7 @@ export function parseHash(hash) {
   }
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
+  if (head === "data") return { view: "data" };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") {
     // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
@@ -28,6 +29,10 @@ function parseFilters(parts) {
     const eq = part.indexOf("=");
     if (eq < 1) return;
     const picked = part.slice(eq + 1).split(",");
+    if (part.slice(0, eq) === REGION_FILTER) {
+      if (REGIONS.some((region) => region.name === picked[0])) filters[REGION_FILTER] = [picked[0]];
+      return;
+    }
     if (part.slice(0, eq) === PREF_FILTER) {
       const prefs = [...new Set(picked)].filter((code) => /^[1-9]\d?$/.test(code) && findPrefName(code));
       if (prefs.length) filters[PREF_FILTER] = prefs;
@@ -45,6 +50,12 @@ function parseFilters(parts) {
   });
   // 市区町村があれば、都道府県はその市区町村に合わせる（都道府県の無い、前のアドレスもそのまま開ける）
   if (filters[CITY_FILTER]) filters[PREF_FILTER] = [...new Set(filters[CITY_FILTER].map((code) => findCity(code).pref))];
+  // 地方も、選んだ都道府県に合わせる（2つ以上の地方にまたがるときは、地方の条件は付けない）
+  if (filters[PREF_FILTER]) {
+    const regions = [...new Set(filters[PREF_FILTER].map(regionOf))];
+    if (regions.length === 1) filters[REGION_FILTER] = regions;
+    else delete filters[REGION_FILTER];
+  }
   return filters;
 }
 
@@ -67,6 +78,7 @@ export function findPath(filters, q = "", page = 1) {
   }).filter(Boolean);
   if (filters[CITY_FILTER] && filters[CITY_FILTER].length) parts.unshift(`${CITY_FILTER}=${filters[CITY_FILTER].join(",")}`);
   if (filters[PREF_FILTER] && filters[PREF_FILTER].length) parts.unshift(`${PREF_FILTER}=${filters[PREF_FILTER].join(",")}`);
+  if (filters[REGION_FILTER]) parts.unshift(`${REGION_FILTER}=${encodeURIComponent(filters[REGION_FILTER][0])}`);
   if (q) parts.unshift("q=" + encodeURIComponent(q));
   if (page > 1) parts.push("p=" + page);
   return parts.length ? "find/" + parts.join("/") : "find";
@@ -88,7 +100,7 @@ export function viewKey(state) {
   return state.view;
 }
 
-export const TITLES = { items: "項目", dist: "分布", analysis: "分析", find: "トップ", school: "学校", compare: "並べる" };
+export const TITLES = { items: "項目", dist: "分布", analysis: "分析", find: "トップ", school: "学校", compare: "並べる", data: "データ" };
 
 // ---- パンくずリスト --------------------------------------------------------------
 

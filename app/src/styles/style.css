@@ -1474,3 +1474,153 @@ h3 { font-size: 17px; margin: 0; }
   .foot { font-size: 14px; }
   .foot-col { gap: 8px; }
 }
+
+/* ==== ここから下は kosoku-zenkoku/mock2 の style.css で足された指定 ==== */
+
+/* 全国版：沖縄の枠（本来の位置から動かして描いている） */
+.geo-inset { fill: none; stroke: color-mix(in srgb, var(--sub) 55%, var(--card)); stroke-width: 90; stroke-dasharray: 300 220; pointer-events: none; }
+
+/* 全国版：ダウンロードの枠、一覧の都道府県の見出し、項目のかけ合わせ */
+.csv-panel { margin: 16px 0; display: grid; gap: 10px; }
+.csv-h { font-size: 15px; margin: 0; }
+.csv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.csv-pick { display: inline-flex; gap: 6px; align-items: center; }
+.csv-select { width: auto; min-width: 9em; padding-top: 6px; padding-bottom: 6px; }
+.csv-note { margin: 0; font-size: 12px; color: var(--sub); }
+.csv-one { min-width: 0; }
+.pref-row th { text-align: left; padding: 14px 12px 6px; font-size: 15px; border-bottom: 2px solid var(--main); scroll-margin-top: 72px; }
+.pref-row th span { margin-left: 10px; font-size: 12px; font-weight: normal; color: var(--sub); }
+.cmp-lead { margin: 0 0 14px; font-size: 13px; color: var(--sub); }
+.cross { display: grid; gap: 10px; }
+.cross h2 { margin: 0; font-size: 15px; }
+.cross-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.cross-pick label { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
+.cross-pick select { width: auto; min-width: 12em; }
+.cross-table th span, .cross-table td span { display: block; font-size: 11px; font-weight: normal; color: var(--sub); }
+.cross-table td { background: color-mix(in srgb, var(--main) var(--share), transparent); text-align: center; }
+
+/* ダウンロード：地方 → 都道府県、都道府県 → 学校を選ぶ */
+.csv-steps { display: grid; gap: 12px; }
+@media (min-width: 900px) { .csv-steps { grid-template-columns: 1fr 1fr; align-items: start; } }
+.csv-step { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.csv-label { font-size: 13px; font-weight: 700; color: var(--sub); }
+.csv-step .csv-select { width: 100%; }
+.csv-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.csv-checks.is-schools { max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 2px; }
+.csv-check { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; }
+.csv-checks.is-schools .csv-check { border-radius: 8px; }
+.csv-check:has(input:checked) { border-color: var(--main); background: var(--main-soft); }
+.csv-check small { margin-left: 4px; color: var(--sub); font-size: 11px; }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+/* トップの一覧：都道府県の見出しを、次の都道府県が来るまで上に残す（横のスクロールの箱にすると効かないので、外す） */
+.table-wrap.find-list { overflow: visible; }
+.find-list { --region-h: 34px; }
+.find-list .pref-row th { position: sticky; top: calc(var(--bar-h) + var(--region-h)); z-index: 2; background: var(--card); box-shadow: 0 1px 0 var(--main); }
+/* 地方の見出し：いちばん上に残し、その下に都道府県の見出しが残る */
+.region-row th { box-sizing: border-box; height: var(--region-h); padding: 0 12px; text-align: left; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: var(--card); background: var(--main); }
+.region-row th span { margin-left: 10px; font-size: 11px; font-weight: normal; opacity: 0.85; }
+.find-list .region-row th { position: sticky; top: var(--bar-h); z-index: 3; }
+@media (max-width: 720px) {
+  /* スマホ幅では行が箱の並びになるので、地方の見出しは tbody ごと上に残す */
+  .find-list .region-group { display: block; position: sticky; top: var(--bar-h); z-index: 3; }
+  .find-list .region-row { display: block; }
+  .find-list .region-row th { display: flex; align-items: center; position: static; }
+  .find-list .pref-row { display: block; position: sticky; top: calc(var(--bar-h) + var(--region-h)); z-index: 2; background: var(--card); }
+  .find-list .pref-row th { display: block; position: static; box-shadow: none; }
+}
+
+/* トップの一覧：並べ替えの見出しと、チェックした学校の帯 */
+.sort-btn { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.sort-btn span { color: var(--sub); font-weight: normal; }
+.sort-btn.is-on { color: var(--main); }
+.t-pick { width: 1%; padding-right: 0 !important; }
+.pick-box { width: 18px; height: 18px; margin: 0; vertical-align: middle; accent-color: var(--main); cursor: pointer; }
+.pref-row th .pick-box { margin-right: 10px; }
+.data-table tbody tr.is-picked { background: var(--main-soft); }
+.pick-bar {
+  position: fixed; right: 16px; bottom: 78px; z-index: 21;
+  display: grid; gap: 8px; max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 14px; border: 1px solid var(--main); border-radius: 14px;
+  background: var(--card); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.pick-bar[hidden] { display: none; }
+.pick-n { margin: 0; font-size: 14px; }
+.pick-n b { font-size: 18px; margin-right: 2px; }
+.pick-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (max-width: 720px) {
+  .data-table td.t-pick { order: -1; }
+}
+
+/* ダウンロードのマーク */
+.csv-one { display: inline-flex; align-items: center; justify-content: center; padding: 6px 9px !important; }
+.csv-one svg, .cmp-csv svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cmp-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.cmp-top .cmp-lead { flex: 1 1 360px; margin: 0; }
+.cmp-csv { display: inline-flex; align-items: center; gap: 6px; }
+
+/* トップ：地方 → 都道府県で絞る */
+.find-place { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.find-place-pick { display: grid; gap: 4px; }
+.find-place-pick .select { width: 100%; }
+@media (max-width: 520px) { .find-place { grid-template-columns: 1fr; } }
+
+/* トップの一覧：都道府県の畳み */
+.pref-group.is-closed .school-row { display: none !important; }
+.pref-toggle { display: inline-flex; align-items: baseline; gap: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.pref-toggle > span:last-child, .pref-row th > span:last-child { margin-left: 10px; font-size: 12px; font-weight: normal; color: var(--sub); }
+.pref-caret { display: inline-block; width: 0; height: 0; margin-right: 8px; border-left: 6px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform 0.15s; align-self: center; }
+.pref-toggle[aria-expanded="true"] .pref-caret { transform: rotate(90deg); }
+.pref-toggle:hover { color: var(--main); }
+.csv-school-q { width: 100%; padding-top: 6px; padding-bottom: 6px; }
+.csv-check[hidden] { display: none; }
+.csv-none { margin: 4px; font-size: 13px; color: var(--sub); grid-column: 1 / -1; }
+/* スマホ幅：タブが4つになったので、「学校を並べる」は文字を隠してアイコンと校数だけにする */
+@media (max-width: 440px) {
+  .nav-tray > span:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav-tray svg { display: block; width: 18px; height: 18px; }
+}
+
+/* app だけの指定：場所の欄は3つ（地方・都道府県・市区町村）。校則の無い学校にはチェックボックスを出さない */
+.find-place.is-three { grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
+.find-h { margin: 0; }
+.find-place-pick { min-width: 0; }
+@media (max-width: 720px) { .find-place.is-three { grid-template-columns: 1fr; } }
+/* 場所の欄も、項目の欄と同じ見た目の選択欄にする */
+.find-place .select, .cross-pick .select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+/* かけ合わせの表：濃いマスでも文字が読めるように、色は半分より薄い濃さまでにする */
+.cross-table td { background: color-mix(in srgb, var(--main) calc(var(--share) * 0.4), transparent); }
+.cross-table td span { color: var(--ink); }
+@media (max-width: 440px) {
+  .bar { padding-left: 10px; padding-right: 10px; }
+  .nav .nav-tab { padding-left: 4px; padding-right: 4px; }
+}
+@media (max-width: 720px) {
+  .data-table .school-row td.t-pick { width: auto; flex: none; margin-right: 8px; }
+  .data-table .school-row td.t-pick:empty { display: none; }
+  .find-list .t-act .row { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .find-list .t-act .row .btn { flex: 1 1 0; }
+  .find-list .t-act .row .csv-one { flex: 0 0 48px; }
+}
+/* かけ合わせの表は、スマホ幅でも表のまま出す（列の見出しが要るため） */
+@media (max-width: 720px) {
+  .data-table.cross-table thead { display: table-header-group; }
+  .data-table.cross-table tbody { display: table-row-group; }
+  .data-table.cross-table td { display: table-cell; padding: 8px; }
+}
+@media (max-width: 720px) {
+  .data-table .school-row td.t-no:not([data-label]) { flex: none; width: auto; text-align: left; margin: 0; }
+  .data-table .school-row td.t-name { flex: 1 1 50%; }
+  .data-table .school-row td.t-pick { margin-right: 0; }
+  .data-table.data-table .school-row td.t-act .row { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .data-table.data-table .school-row td.t-act .row .btn { flex: 1 1 0; width: auto; }
+  .data-table.data-table .school-row td.t-act .row .csv-one { flex: 0 0 48px; }
+}

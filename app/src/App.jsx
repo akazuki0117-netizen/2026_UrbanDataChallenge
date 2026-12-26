@@ -9,6 +9,7 @@ import ItemsView from "./views/ItemsView.jsx";
 import DistView from "./views/DistView.jsx";
 import SchoolView from "./views/SchoolView.jsx";
 import CompareView from "./views/CompareView.jsx";
+import DataView from "./views/DataView.jsx";
 import AnalysisView from "./views/AnalysisView.jsx";
 
 const VIEWS = {
@@ -17,7 +18,8 @@ const VIEWS = {
   dist: DistView,
   school: SchoolView,
   compare: CompareView,
-  analysis: AnalysisView
+  analysis: AnalysisView,
+  data: DataView
 };
 
 export default function App() {

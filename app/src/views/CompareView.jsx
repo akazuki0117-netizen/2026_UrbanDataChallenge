@@ -7,7 +7,7 @@ import {
 import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
 import { schoolReaction } from "../lib/reactions.js";
 import { comparePath, trailHome } from "../lib/route.js";
-import { Crumbs, EduShort, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
+import { CSV_ICON, Crumbs, EduShort, Icon, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
@@ -284,7 +284,7 @@ function EduTable({ rows }) {
 }
 
 export default function CompareView({ state }) {
-  const { compareIds, replaceCompare, go, findMemo } = useStore();
+  const { compareIds, replaceCompare, go, findMemo, downloadCsv } = useStore();
   // アドレスに学校があればその学校、無ければこのブラウザの一覧。一覧で開いたときは、アドレスにも学校を残す
   const own = !state.ids.length && !state.missing;
   const rows = (own ? compareIds : state.ids).map(schoolById);
@@ -303,14 +303,16 @@ export default function CompareView({ state }) {
       ) : null}
     </>
   );
-  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "並べる";
+  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "学校を並べる";
   const trail = trailHome().concat({ label: "並べる", path: comparePath(rows.map((row) => row.id)) });
+  const crossNote = <>項目どうしの関係は、<button type="button" className="t-link" onClick={() => go("analysis")}>分析</button>の「項目をかけ合わせる」で見られます。</>;
   if (rows.length < 2) {
     return (
       <>
         <Crumbs items={trail} />
         <PageHead eyebrow={`${rows.length} / 3校`} title={title} />
         {notes}
+        <p className="cmp-lead">選んだ学校（3校まで）の校則を、同じ項目ごとに横に並べて見比べます。{crossNote}</p>
         <div className="card">
           <p className="meta"><strong>{rows.length}</strong> / 3</p>
           <div className="row">
@@ -327,6 +329,10 @@ export default function CompareView({ state }) {
       <Crumbs items={trail} />
       <h1 className="sr-only">{title}</h1>
       {notes}
+      <div className="cmp-top">
+        <p className="cmp-lead">学校どうしを、同じ項目ごとに横に並べています。{crossNote}</p>
+        <button type="button" className="btn btn-small sub cmp-csv" onClick={() => downloadCsv(rows, `並べた${rows.length}校`)}><Icon d={CSV_ICON} /><span>並べた{rows.length}校をダウンロード（CSV）</span></button>
+      </div>
       <ReactionCompare rows={rows} />
       <div className="cmp-split">
         <CompareFacts rows={rows} />

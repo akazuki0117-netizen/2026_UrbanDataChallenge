@@ -25,7 +25,7 @@ export default function Footer() {
       <div className="foot-inner">
         <div className="foot-about">
           <p className="foot-logo">KOSOKU</p>
-          <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
+          <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。トップでは全国の高校を探せます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
           <p>値は、公開されている校則をもとにした AI の下書きを、文書と照らし合わせたものです。人がすべてを読み直してはいないので、正しくは各校の文書で確かめてください。</p>
           <p>
             <strong>誤りを見つけたら：</strong>
@@ -38,6 +38,7 @@ export default function Footer() {
           <a href="#/">トップ</a>
           <a href="#/analysis">分析</a>
           <a href="#/items">項目</a>
+          <a href="#/data">データ</a>
           <a href="#/compare">並べる</a>
         </nav>
         <div className="foot-col">

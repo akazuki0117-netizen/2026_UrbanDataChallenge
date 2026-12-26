@@ -164,12 +164,13 @@ function RuleSchoolView({ row }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${row.no}・${row.course}`} title={row.fullName} />
+      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}`} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
             <h2 className="side-h">基本情報</h2>
             <dl className="info">
+              <div><dt>所在地</dt><dd>{anaPrefName(row.pref)}{anaCity(row.city)[1]}</dd></div>
               <div><dt>文書の種類</dt><dd>{row.docTitle}</dd></div>
               <div><dt>改訂日</dt><dd>{revisedText(row)}</dd></div>
               <div><dt>確認日</dt><dd>{row.checkedOn}</dd></div>

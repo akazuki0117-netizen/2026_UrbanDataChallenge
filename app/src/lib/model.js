@@ -176,7 +176,7 @@ export const LEDGER_ITEMS = [
     ledger: true
   }
 ];
-export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, isPublic: est === "公立", values: { branch } }));
+export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, est, isPublic: est === "公立", values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
 // 学校のデータは schools.js（build_schools.py が校則データから作る）
@@ -294,15 +294,30 @@ export function matchingSchools(filters, q = "") {
     .sort((a, b) => a.no.localeCompare(b.no, "ja"));
 }
 
-// トップの検索の対象：全国の台帳の公立高校。校則のある千葉県立高校を先に、ほかは学校コードの順（都道府県の順）に並べる。
+// トップの検索の対象：全国の台帳のすべての高校（国立・私立も含む）。校則を集める対象は公立だけなので、国立・私立は est で分かるようにする。
+// 校則のある千葉県立高校を先に、ほかは学校コードの順に並べる（画面では都道府県ごとに分ける）。
 // 校則の無い学校（plain）は校則の値を持たないので、校則の条件を付けると外れる（「確かめられない」にも入れない）
 export const PREF_FILTER = "pref";
+export const REGION_FILTER = "region";
+export const REGIONS = [
+  { name: "北海道", prefs: [1] },
+  { name: "東北", prefs: [2, 3, 4, 5, 6, 7] },
+  { name: "関東", prefs: [8, 9, 10, 11, 12, 13, 14] },
+  { name: "中部", prefs: [15, 16, 17, 18, 19, 20, 21, 22, 23] },
+  { name: "近畿", prefs: [24, 25, 26, 27, 28, 29, 30] },
+  { name: "中国", prefs: [31, 32, 33, 34, 35] },
+  { name: "四国", prefs: [36, 37, 38, 39] },
+  { name: "九州・沖縄", prefs: [40, 41, 42, 43, 44, 45, 46, 47] }
+];
+export function regionOf(pref) {
+  return REGIONS.find((region) => region.prefs.includes(Number(pref))).name;
+}
 export const FIND_ROWS = SCHOOLS.slice().sort((a, b) => a.no.localeCompare(b.no, "ja")).concat(
-  LEDGER_ROWS.filter((row) => row.isPublic && !SCHOOL_BY_CODE.has(row.code))
+  LEDGER_ROWS.filter((row) => !SCHOOL_BY_CODE.has(row.code))
     .map((row) => {
       const data = HOKKAIDO_BY_CODE.get(row.code);
       return {
-        id: row.id, code: row.code, plain: true, pref: row.pref, city: row.city, no: "", docTitle: "",
+        id: row.id, code: row.code, plain: true, est: row.est, pref: row.pref, city: row.city, no: "", docTitle: "",
         name: row.name, fullName: row.name.replace(/高校/, "高等学校"),
         edu: data ? data.edu : null, values: data ? data.values : {}
       };
@@ -332,7 +347,7 @@ export function findPrefName(code) {
 
 export function findSchoolRows(filters, q = "") {
   const ids = Object.keys(filters);
-  const valueOf = (row, id) => (id === PREF_FILTER ? String(row.pref) : id === CITY_FILTER ? row.city : row.values[id]);
+  const valueOf = (row, id) => (id === REGION_FILTER ? regionOf(row.pref) : id === PREF_FILTER ? String(row.pref) : id === CITY_FILTER ? row.city : row.values[id]);
   return FIND_ROWS.filter((row) => ids.every((id) => filters[id].includes(valueOf(row, id))) && keywordHit(row, q));
 }
 
