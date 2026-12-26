@@ -143,7 +143,7 @@ def main():
         "D05": (lambda r: g(r, "vocational"), GRAD),
         "D06": (lambda r: g(r, "employment"), GRAD),
     }
-    chiba = read(DS, "chiba-hs-edu", "項目一覧.csv")
+    chiba = read(OUT, "chiba-hs-edu", "項目一覧.csv")
     os.makedirs(OUT, exist_ok=True)
     for code, (name, roman, n) in PREFS.items():
         rows = sorted((r for r in master if r["prefecture_code"] == code), key=lambda r: r["school_code"])
