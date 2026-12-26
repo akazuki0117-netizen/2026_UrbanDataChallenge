@@ -8,8 +8,8 @@
 - 『令和8年度学校一覧（高等学校）』：学校名・学科・教員数・生徒数・学級数
 - 『（令和7年度実施）県立高校入試 一般選抜等 最終志願状況』：学科・コースごとの定員・募集人員・最終志願者数
 出力：analysis/dataset/processed/okinawa/
-- okinawa_school_list.csv（学校×課程）
-- okinawa_admissions.csv（学校×課程×学科・コース。`department_or_course` は、資料の学科とコースの欄の文字をつなげたもの。
+- school_list.csv（学校×課程。列は process/pref_hs_edu.py の決まった形に、学科名 departments を足したもの）
+- admissions.csv（学校×課程×学科・コース。`department_or_course` は、資料の学科とコースの欄の文字をつなげたもの。
   コースだけの行は学科名が入らない。学校ごとの合計に使う）
 
 決まり：
@@ -88,8 +88,8 @@ def parse_school_list(path):
             name, students = col(0, 178), num(col(1165, 1215))
             if not course or not name or students is None:
                 continue
-            rows_out.append({"school_name": f"沖縄県立{name}高等学校", "course": course, "departments": col(806, 1110),
-                             "teachers": num(col(1110, 1165)), "students": students, "classes": num(col(1215, 1300))})
+            rows_out.append({"school_name": f"沖縄県立{name}高等学校", "course": course, "students": students, "male": "", "female": "",
+                             "teachers": num(col(1110, 1165)), "classes": num(col(1215, 1300)), "departments": col(806, 1110)})
     # 1ページ目の「公立高等学校」の合計と比べる
     head = doc[0].get_text()
     doc.close()
@@ -161,8 +161,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         school_list = parse_school_list(download(URL_LIST, tmp))
         admissions = parse_admissions(download(URL_ADM, tmp))
-    write("okinawa_school_list.csv", school_list)
-    write("okinawa_admissions.csv", admissions)
+    write("school_list.csv", school_list)
+    write("admissions.csv", admissions)
     print("書いた：", OUT)
 
 
