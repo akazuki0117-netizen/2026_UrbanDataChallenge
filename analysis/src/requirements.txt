@@ -1,2 +1,3 @@
 # analysis/src で使うライブラリ（使うものを足したら1行ずつ書く）
 pypdf
+pymupdf
