@@ -1,5 +1,5 @@
-/* ヘッダー：ロゴ（トップへ）、検索・分析・項目・データのタブ、並べるの一覧 */
-import { useEffect, useLayoutEffect, useRef } from "react";
+/* ヘッダー：ロゴ（トップへ）、検索・分析・項目・データのタブ（スマホ幅ではハンバーガーのメニュー）、並べるの一覧 */
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
 import { comparePath } from "../lib/route.js";
@@ -50,12 +50,39 @@ function CompareMenu({ menuRef, onClose }) {
   );
 }
 
+const BURGER = "M4 6.5h16M4 12h16M4 17.5h16";
+const CLOSE = "M6 6l12 12M18 6 6 18";
+// 画面のタブ。スマホ幅では、ハンバーガーのメニューの中に縦に並べる
+const TABS = [
+  { path: "find", views: ["find"], icon: SEARCH_ICON, label: "検索" },
+  { path: "analysis", views: ["analysis"], icon: MAP_ICON, label: "分析" },
+  { path: "items", views: ["items", "dist"], icon: LIST_ICON, label: "項目" },
+  { path: "data", views: ["data"], icon: CSV_ICON, label: "データ" }
+];
+
 export default function Header({ onHome, onFind }) {
-  const { route, go, compareIds, menuOpen, setMenuOpen, pulse } = useStore();
+  const { hash, route, go, compareIds, menuOpen, setMenuOpen, pulse } = useStore();
   const barRef = useRef(null);
   const menuRef = useRef(null);
   const trayRef = useRef(null);
+  const tabsRef = useRef(null);
+  const burgerRef = useRef(null);
   const view = route.view;
+  // ハンバーガーのメニュー（スマホ幅だけ）。開いたときのアドレスを覚え、画面が変わるか「並べる」を開いたら閉じる
+  const [tabsAt, setTabsAt] = useState(null);
+  const tabsOpen = tabsAt === hash && !menuOpen;
+  const toggleTabs = () => {
+    setMenuOpen(false);
+    setTabsAt(tabsOpen ? null : hash);
+  };
+  const openTab = (path) => {
+    if (tabsOpen) {
+      setTabsAt(null);
+      if (burgerRef.current) burgerRef.current.focus();
+    }
+    if (path === "find") onFind();
+    else go(path);
+  };
   // 閉じたら「並べる」のボタンへフォーカスを戻す（画面が変わるときは、そのあと本文へ移る）
   const closeMenu = () => {
     setMenuOpen(false);
@@ -100,6 +127,27 @@ export default function Header({ onHome, onFind }) {
     };
   }, [menuOpen, setMenuOpen]);
 
+  // ハンバーガーのメニューも、開いたら中へフォーカスを移し、外を押すか Esc で閉じる
+  useEffect(() => {
+    if (!tabsOpen) return undefined;
+    const first = tabsRef.current.querySelector("button");
+    if (first) first.focus();
+    const onClick = (event) => {
+      if (!event.target.closest("#nav-tabs, .nav-burger")) setTabsAt(null);
+    };
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      setTabsAt(null);
+      if (burgerRef.current) burgerRef.current.focus();
+    };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [tabsOpen]);
+
   // 学校を足したら、一覧は開かずにボタンを光らせる
   useEffect(() => {
     const button = trayRef.current;
@@ -116,18 +164,13 @@ export default function Header({ onHome, onFind }) {
         <Icon d={LOGO} /><span className="logo-text">KOSOKU<span className="logo-beta">Beta版</span></span>
       </button>
       <nav className="nav" aria-label="画面">
-        <button type="button" className="nav-tab" id="go-find" aria-current={current(view === "find")} onClick={onFind}>
-          <Icon d={SEARCH_ICON} /><span>検索</span>
-        </button>
-        <button type="button" className="nav-tab" id="go-analysis" aria-current={current(view === "analysis")} onClick={() => go("analysis")}>
-          <Icon d={MAP_ICON} /><span>分析</span>
-        </button>
-        <button type="button" className="nav-tab" id="go-items" aria-current={current(view === "items" || view === "dist")} onClick={() => go("items")}>
-          <Icon d={LIST_ICON} /><span>項目</span>
-        </button>
-        <button type="button" className="nav-tab" id="go-data" aria-current={current(view === "data")} onClick={() => go("data")}>
-          <Icon d={CSV_ICON} /><span>データ</span>
-        </button>
+        <div id="nav-tabs" className={`nav-tabs${tabsOpen ? " is-open" : ""}`} ref={tabsRef}>
+          {TABS.map((tab) => (
+            <button type="button" className="nav-tab" id={`go-${tab.path}`} key={tab.path} aria-current={current(tab.views.includes(view))} onClick={() => openTab(tab.path)}>
+              <Icon d={tab.icon} /><span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className="nav-tray"
@@ -143,6 +186,9 @@ export default function Header({ onHome, onFind }) {
           <Icon d={TRAY_ICON} /><span>学校を並べる</span>
           <span id="compare-count" className={compareIds.length ? "" : "is-zero"}>{compareIds.length}</span>
           <span className="nav-caret" aria-hidden="true"></span>
+        </button>
+        <button type="button" className="nav-burger" ref={burgerRef} aria-expanded={tabsOpen ? "true" : "false"} aria-controls="nav-tabs" aria-label={tabsOpen ? "メニューを閉じる" : "メニューを開く"} onClick={toggleTabs}>
+          <Icon d={tabsOpen ? CLOSE : BURGER} />
         </button>
       </nav>
       <CompareMenu menuRef={menuRef} onClose={closeMenu} />
