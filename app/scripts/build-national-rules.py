@@ -27,6 +27,20 @@ PUBLISH = {
     30: "和歌山県",
 }
 
+# 値を付けた文書が定時制・通信制のもの。サイトは全日制の校則として見せるので載せない（作業表の note で確かめた）
+NOT_FULL_TIME = {
+    "D121220100090",  # 岐阜商業（定時制の文書）
+    "D121220200053",  # 大垣商業（定時制の文書）
+    "D122210000288",  # 三島長陵
+    "D122210000607",  # 静岡中央
+    "D124210050169",  # 北星
+    "D124210050294",  # みえ夢学園
+    "D124210050436",  # 伊勢まなび
+    "D130210000288",  # 新宮（定時制の値）
+    "D130210000340",  # 伊都中央（定時制の値）
+    "D130210000377",  # 南紀
+}
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 DATASET = os.path.join(ROOT, "analysis", "dataset")
 OUT = os.path.join(ROOT, "app", "src", "data", "rulesNational.js")
@@ -81,7 +95,7 @@ def main():
         pref = int(r["prefecture_code"])
         pref_name = PUBLISH[pref]
         no[pref] += 1  # 値の有無によらず県の中で数えるので、学校が増えても番号は変わらない
-        if r["coverage_status"] not in ("全部", "一部"):
+        if r["coverage_status"] not in ("全部", "一部") or code in NOT_FULL_TIME:
             continue
         m = master.get(code)
         if not m:
