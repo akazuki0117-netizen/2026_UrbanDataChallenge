@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DETAIL, HEADERS, HOKKAIDO, HOKKAIDO_PART_TIME, NATIONAL, NO_DATA, REST, RULE_IDS, SCHOOLS, hasNational, allNames, hasRules, local, onlyPrefs, open, readSchool, rewrite, schoolOf } from "./helpers.js";
+import { DETAIL, HEADERS, HOKKAIDO, HOKKAIDO_PART_TIME, HOKKAIDO_ROWS, PUBLIC_NATIONAL, PUBLIC_PREFS, NO_DATA, REST, RULE_IDS, SCHOOLS, hasHokkaido, hasNational, allNames, hasRules, local, onlyPrefs, open, readSchool, rewrite, schoolOf } from "./helpers.js";
 
 let errors;
 test.beforeEach(({ page }) => {
@@ -293,6 +293,7 @@ test("N21 並べるとチャットの根拠の場所は API の値で、要る�
 });
 
 for (let part = 0; part < PARTS; part++) test(`N22-${part + 1} 北海道：学校のデータ11項目と所在地が CSV と一致（198校を${PARTS}つに分けた ${part + 1}）`, async ({ page }) => {
+  test.skip(!hasHokkaido, "北海道が非公開");
   await open(page);
   const bad = [];
   for (const s of HOKKAIDO.filter((_, i) => i % PARTS === part)) {
@@ -310,36 +311,43 @@ for (let part = 0; part < PARTS; part++) test(`N22-${part + 1} 北海道：学�
   expect(bad).toEqual([]);
 });
 
-test("N23 分析：県ごとに数える。学校のデータは千葉県と北海道、校則は、校則のある県だけ", async ({ page }) => {
-  const hokkaido = 198 + (hasNational ? NATIONAL.filter((s) => HOKKAIDO_PART_TIME.includes(s.code)).length : 0);
+test("N23 分析：公開の県だけを、県ごとに数える", async ({ page }) => {
+  const partTime = PUBLIC_NATIONAL.filter((s) => HOKKAIDO_PART_TIME.includes(s.code)).length;
+  const hokkaido = hasHokkaido ? 198 + partTime : 0;
   await open(page, "analysis/f=data");
-  await expect(page.locator(".scope .eyebrow")).toHaveText(/2 \/ 47都道府県/);
+  await expect(page.locator(".scope .eyebrow")).toHaveText(new RegExp(`${hasHokkaido ? 2 : 1} / 47都道府県`));
   await expect(page.locator(".scope-count")).toHaveText(`${121 + hokkaido}校`);
   await open(page, "analysis/1/f=data");
-  await expect(page.locator(".scope-count")).toHaveText(`${hokkaido}校`);
+  await expect(page.locator(".scope-count")).toHaveText(hasHokkaido ? `${hokkaido}校` : "学校のデータは掲載していません");
   await open(page, "analysis");
-  const prefs = hasNational ? new Set(NATIONAL.map((s) => s.pref)).size + 1 : 1;
-  await expect(page.locator(".scope .eyebrow")).toHaveText(new RegExp(`${prefs} / 47都道府県`));
+  const prefs = new Set(PUBLIC_NATIONAL.map((s) => s.pref)).size + 1;
+  await expect(page.locator(".scope .eyebrow")).toHaveText(new RegExp(`\\s${prefs} / 47都道府県`));
   await open(page, "analysis/12");
   await expect(page.locator(".scope-count")).toHaveText("121校");
 });
 
-test("N24 北海道の値は API の値：応答を書き換えると表示も変わり、行が無ければ「まだ集めていません」になる", async ({ page }) => {
-  const code = HOKKAIDO[0].code;
-  await rewrite(page, (rows) => rows.map((row) => row.school_code !== code ? row : { ...row, school_stats: { ...row.school_stats, students: 7777 } }));
+test("N24 北海道の値は API の値：応答を書き換えると表示も変わり、行が無ければ学校の画面も出さない", async ({ page }) => {
+  const { code, fullName } = HOKKAIDO[0];
+  await page.route(REST, async (route) => {
+    const response = await onlyPrefs(route, ["12"]);
+    const rows = HOKKAIDO_ROWS.map((row) => row.school_code !== code ? row : { ...row, school_stats: { ...row.school_stats, students: 7777 } });
+    const json = [...await response.json(), ...rows];
+    await route.fulfill({ response, headers: { ...response.headers(), "content-range": `0-${json.length - 1}/${json.length}` }, json });
+  });
   await open(page, "school/h" + code); // 以前のリンク（h + 学校コード）
+  await expect(page.locator("#root h1").first()).toHaveText(fullName);
   await expect(page.locator(".edu-table")).toContainText("7,777人");
   await page.unroute(REST);
   await page.route(REST, async (route) => {
     await route.fulfill({ response: await onlyPrefs(route, ["12"]) });
   });
   await page.reload();
-  await expect(page.getByText("この学校の学校のデータ（生徒数・入試・進路など）は、まだ集めていません。")).toBeVisible();
-  await expect(page.locator(".edu-table")).toHaveCount(0);
+  await expect(page.locator(".find-total")).toHaveText("121 / 121校");
+  await expect(page.locator("body")).not.toContainText(fullName);
 });
 
 test("N25 API で、都道府県コードをキーに学校を取れる", async ({ request }) => {
-  for (const [code, want] of [["01", HOKKAIDO], ["12", SCHOOLS]]) {
+  for (const [code, want] of [["01", hasHokkaido ? HOKKAIDO : []], ["12", SCHOOLS]]) {
     const response = await request.get(`${local.endpoint}/rest/schools?select=school_code&prefecture_code=eq.${code}`, { headers: HEADERS });
     const codes = (await response.json()).map((row) => row.school_code);
     expect(want.filter((s) => !codes.includes(s.code))).toEqual([]);
@@ -352,12 +360,11 @@ test("N25 API で、都道府県コードをキーに学校を取れる", async 
 const withOthers = async (page) => {
   const code = HOKKAIDO[0].code;
   await page.route(REST, async (route) => {
-    const response = await onlyPrefs(route, ["01", "12"]);
-    const base = (await response.json()).find(hasRules);
-    // 他県の校則がすでに DB にあっても無くても同じ形になるように、千葉県と、学校のデータがある北海道の学校だけにする
-    const known = new Set(HOKKAIDO.map((s) => s.code));
-    const rows = (await response.json()).filter((row) => row.prefectures.prefecture_code === "12" || known.has(row.school_code))
-      .map((row) => row.prefectures.prefecture_code === "12" ? row : { ...row, school_courses: row.school_courses.map((item) => ({ ...item, school_rules: null })) });
+    // 北海道は CSV から作る（DB で公開かどうかに左右されない）
+    const response = await onlyPrefs(route, ["12"]);
+    const chiba = await response.json();
+    const base = chiba.find(hasRules);
+    const rows = [...chiba, ...HOKKAIDO_ROWS];
     const rules = { ...base.school_courses.find((item) => item.is_main).school_rules, hair_dye: "自由", checked_on: null };
     const json = rows.map((row) => row.school_code !== code ? row : { ...row, school_courses: row.school_courses.map((item) => item.is_main ? { ...item, school_rules: rules } : item) });
     json.push({
@@ -453,20 +460,20 @@ test("N28 チャット：県名で範囲を絞り、同じ名前の学校は1校
   await ask(page, "千葉のアルバイトは？");
   await expect(last).toContainText("千葉高校の「アルバイト」は");
   await ask(page, "大阪府のスマホ");
-  await expect(last).toContainText("大阪府の「スマホの校内での使用」は、まだ集めていません。");
+  await expect(last).toContainText("大阪府の「スマホの校内での使用」は、掲載していません。");
 });
 
 // 作業表のまちがいで、DB に入れていない学校（docs/残作業.md の Q05 など）。直ったら消す
 const NOT_LOADED = ["D135210000112", "D143210000103", "D146210000011"];
 
 test("N29 全国：県ごとの校数と、校則18項目の値ごとの校数が、作業表と一致する", async ({ page }) => {
-  test.skip(!hasNational, "他県の校則が、この DB に入っていない");
+  test.skip(!hasNational, "公開の他県の校則が、この DB に無い");
   await open(page);
   const got = await page.evaluate(async () => (await import("/src/lib/model.ts")).SCHOOLS.map((row) => ({ code: row.code, pref: row.pref, values: row.values })));
   const others = got.filter((row) => row.pref !== 12);
   const codes = new Set(others.map((row) => row.code));
-  expect(NATIONAL.filter((s) => !codes.has(s.code)).map((s) => s.code).filter((code) => !NOT_LOADED.includes(code))).toEqual([]);
-  const want = NATIONAL.filter((s) => codes.has(s.code));
+  expect(PUBLIC_NATIONAL.filter((s) => !codes.has(s.code)).map((s) => s.code).filter((code) => !NOT_LOADED.includes(code))).toEqual([]);
+  const want = PUBLIC_NATIONAL.filter((s) => codes.has(s.code));
   expect(others).toHaveLength(want.length);
   const tally = (rows, value) => rows.reduce((map, row) => {
     RULE_IDS.forEach((id, i) => { const key = [row.pref, id, value(row, id, i)].join(); map[key] = (map[key] || 0) + 1; });
@@ -480,11 +487,11 @@ test("N29 全国：県ごとの校数と、校則18項目の値ごとの校数�
 });
 
 test("N30 全国：分析の地図で他県を選ぶと、その県の校則の割合が出る。どの県も画面が開く", async ({ page }) => {
-  test.skip(!hasNational, "他県の校則が、この DB に入っていない");
+  test.skip(!hasNational, "公開の他県の校則が、この DB に無い");
   await open(page);
-  for (const pref of new Set(NATIONAL.map((s) => s.pref))) {
+  for (const pref of new Set(PUBLIC_NATIONAL.map((s) => s.pref))) {
     await page.evaluate((code) => { location.hash = "#/analysis/" + code; }, pref);
-    const n = NATIONAL.filter((s) => s.pref === pref && !NOT_LOADED.includes(s.code)).length;
+    const n = PUBLIC_NATIONAL.filter((s) => s.pref === pref && !NOT_LOADED.includes(s.code)).length;
     await expect(page.locator(".scope-count")).toHaveText(`${n}校`);
     await expect(page.locator(".ana-item").first()).toBeVisible();
   }
@@ -548,13 +555,6 @@ test("N34 並べる学校をアドレスで開ける。自分の一覧は、入�
   expect(await saved()).toBe('["nD112210000011","nD112210000020"]');
 });
 
-test("N35 私立の学校の画面では、校則は掲載していないと出す", async ({ page }) => {
-  await open(page);
-  const id = await page.evaluate(async () => (await import("/src/lib/model.ts")).LEDGER_ROWS.find((row) => !row.isPublic).id);
-  await open(page, "school/" + id);
-  await expect(page.getByText("この学校の校則は掲載しておりません。")).toBeVisible();
-});
-
 test("N36 チャット：市区町村・複数の条件・打ち消し・学校のデータだけの県を読む", async ({ page }) => {
   await withOthers(page);
   await open(page);
@@ -589,4 +589,48 @@ test("N37 千葉県の学校も、他の県と同じく学校コードで開く�
   expect(asked.filter((url) => url.includes("school_no"))).toEqual([]);
   await open(page, "find/pref=12/q=001");
   await expect(page.locator(".find-total")).toHaveText("0 / 121校");
+});
+
+test("N38 公開キーで読めるのは、公開の県の行だけ（学校の7つのテーブル）。フラグは変えられない", async ({ request }) => {
+  const get = async (path) => {
+    const response = await request.get(`${local.endpoint}/rest/${path}`, { headers: { ...HEADERS, Prefer: "count=exact" } });
+    expect(response.ok(), path).toBe(true);
+    return { rows: await response.json(), total: Number(response.headers()["content-range"].split("/")[1]) };
+  };
+  const open_ = PUBLIC_PREFS.map((code) => String(code).padStart(2, "0"));
+  expect(open_).toContain("12");
+  expect((await get("prefectures?select=is_public")).rows.filter((row) => row.is_public !== 1)).toEqual([]);
+  // 県をたどれる形で全行を数え、公開の県に絞った数と同じこと（下の表も、県をたどれない行が残っていないこと）
+  const PATHS = {
+    cities: ["", ""], schools: ["", ""], school_stats: ["schools!inner(prefecture_code)", "schools."], school_courses: ["schools!inner(prefecture_code)", "schools."],
+    school_course_stats: ["school_courses!inner(schools!inner(prefecture_code))", "school_courses.schools."],
+    school_rules: ["school_courses!inner(schools!inner(prefecture_code))", "school_courses.schools."]
+  };
+  for (const [table, [join, head]] of Object.entries(PATHS)) {
+    const all = await get(`${table}?limit=1`);
+    expect(all.total, table).toBeGreaterThan(0);
+    expect((await get(`${table}?select=${join || "prefecture_code"}&${head}prefecture_code=in.(${open_.join(",")})&limit=1`)).total, table).toBe(all.total);
+  }
+  const hidden = Array.from({ length: 47 }, (_, i) => String(i + 1).padStart(2, "0")).filter((code) => !open_.includes(code));
+  for (const table of ["prefectures", "cities", "schools"]) {
+    if (hidden.length) expect((await get(`${table}?prefecture_code=in.(${hidden.join(",")})`)).rows, table).toEqual([]);
+  }
+  const url = `${local.endpoint}/rest/prefectures?prefecture_code=eq.NONE`; // 権限が誤って付いていても、データを変えない条件
+  expect((await request.patch(url, { headers: HEADERS, data: { is_public: 1 } })).status()).toBe(401);
+});
+
+test("N39 非公開の県：地図・学校・チャットのどこにも、学校を出さない", async ({ page }) => {
+  await page.route(REST, async (route) => { await route.fulfill({ response: await onlyPrefs(route, ["12"]) }); });
+  const { code, fullName } = HOKKAIDO[0];
+  for (const path of ["analysis/1", "analysis/1/01100", "analysis/1/01100/n" + code, "analysis/1/f=ledger", "analysis/13/f=data"]) {
+    await open(page, path);
+    await expect(page.locator(".scope-count"), path).toContainText("掲載していません");
+    await expect(page.locator(".map-pin, .map-dot, .geo-city.is-live"), path).toHaveCount(0);
+  }
+  await open(page, "school/n" + code);
+  await expect(page.locator("body")).not.toContainText(fullName);
+  await expect(page.locator(".find-total")).toHaveText("121 / 121校");
+  await page.locator(".chat-launcher").click();
+  await ask(page, "北海道の生徒数");
+  await expect(page.locator(".chat-msg.is-bot").last()).toContainText("北海道の「生徒数」は、掲載していません。");
 });

@@ -4,7 +4,7 @@
 
 出力先は `aws amplifygen3 local migration create --description "..."` が作ったファイル。適用したものは作り直さない。
 県を足すときは PREFECTURES に1行足す。CSV は CHIBA-HS-EDU と同じ形（1行目が項目コード、2行目が項目名）。
-校則（school_rules）は入れない。
+校則（school_rules）は入れない。公開フラグ（prefectures.is_public）は変えない。0 の県は、1 にするまで画面にも API にも出ない。
 """
 import csv
 import os
@@ -102,7 +102,8 @@ def main():
         f"-- {rows[0]['A02']}の学校のデータ {len(rows)}校（analysis/dataset/{conf['csv']}）。校則はまだ無い\n"
         "-- scripts/build_prefecture_migration.py が作った。適用したあとは直さない",
         insert("prefectures", ["prefecture_code", "name", "stats_scope", "stats_source"],
-               [[quote(prefecture), quote(rows[0]["A02"]), quote(conf["stats_scope"]), quote(conf["stats_source"])]]),
+               [[quote(prefecture), quote(rows[0]["A02"]), quote(conf["stats_scope"]), quote(conf["stats_source"])]])[:-1]
+        + "\non conflict (prefecture_code) do update set stats_scope = excluded.stats_scope, stats_source = excluded.stats_source;",
         insert("cities", ["city_code", "prefecture_code", "name"],
                [[quote(c), quote(prefecture), quote(name)] for c, name in sorted(cities.items())]),
         insert("schools", [SCHOOLS[c] for c in school_columns], [[literal(c, r[c]) for c in school_columns] for r in rows]),

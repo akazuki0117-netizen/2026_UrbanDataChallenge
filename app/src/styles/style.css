@@ -1417,7 +1417,7 @@ h3 { font-size: 17px; margin: 0; }
 .fam-h span { color: var(--sub); font-size: 13px; font-weight: 700; }
 
 /* 分析：項目の種類の切り替え */
-.fam-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.fam-switch { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
 .fam-btn { display: flex; justify-content: center; align-items: baseline; gap: 8px; padding: 10px 8px; border: 0; background: none; color: var(--sub); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .fam-btn + .fam-btn { border-left: 1px solid var(--line); }
 .fam-btn span { font-size: 12px; font-weight: 700; }

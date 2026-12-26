@@ -3,10 +3,9 @@
 import { UNKNOWN } from "./ruleValues.ts";
 import { DATA_ONLY, SCHOOL_DATA, prefInfo } from "./schoolData.ts";
 import { GEO_CITIES } from "../data/cities.ts";
-import { LEDGER } from "../data/national.ts";
 import { GEO_PREFS } from "../data/geo.ts";
 import { DATA_ITEMS, NO_DATA, eduBin, hasEdu } from "./edu.ts";
-import type { DataSchool, EduRow, Filters, Item, ItemGroup, ItemValues, LedgerSchool, PlainSchool, School, SchoolPage } from "../types.ts";
+import type { DataSchool, EduRow, Filters, Item, ItemGroup, ItemValues, PlainSchool, School, SchoolPage } from "../types.ts";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
 export const ANA_CHIBA = 12;
@@ -166,21 +165,6 @@ export function isRule(item: Item): boolean {
   return !item.data;
 }
 
-// 全国の台帳（national.ts）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる。
-// 校則は公立だけを集めているので、設置者は項目にしない（私立の校則もあるように読めるため）
-export const LEDGER_ITEMS: Item[] = [
-  {
-    id: "branch",
-    group: "学校の種類",
-    label: "本校・分校",
-    values: ["本校", "分校"],
-    hint: "文部科学省の学校コードでの分け方です。",
-    ledger: true
-  }
-];
-export const LEDGER_ROWS: LedgerSchool[] = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, isPublic: est === "公立", values: { branch } }));
-export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
-
 // 地図（cities.ts）は、政令市の区（3桁目が1）を1つの市にまとめている。区のコードは、すぐ前の市のコードにする（12101 → 12100、14131 → 14130）。
 // 地図に無い島の市町村（47207 石垣市など）は、そのまま
 const MAP_CITIES = GEO_CITIES.map(([code]) => code).sort();
@@ -204,9 +188,6 @@ export const SCHOOLS: School[] = SCHOOL_DATA.map((row) => {
     if (!values[item.id]) throw new Error(`${row.fullName} の ${item.id} がありません`);
   });
   Object.assign(values, dataValues(row));
-  // 全国の台帳（本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
-  const ledger = LEDGER_BY_CODE.get(row.code);
-  LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
   return { ...row, city: mapCity(row.cityCode), values };
 });
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
@@ -220,8 +201,8 @@ export function coveredText(rows: { pref: number }[]): string {
   return codes.length > 3 ? `${codes.length}都道府県の公立高校` : codes.map((code) => `${prefInfo(code).name}立高校`).join("と") + "（全日制）";
 }
 
-// 学校の画面。校則のある学校はそのまま、ほかの学校は全国の台帳（と、あれば学校のデータ）から作る。
-// id は台帳と同じ「n + 学校コード」。以前のリンクの「h + 学校コード」でも開ける
+// 学校の画面。DB から取れた学校だけ。校則のある学校はそのまま、ほかの学校は学校のデータから作る。
+// id は「n + 学校コード」。以前のリンクの「h + 学校コード」でも開ける
 const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
 const DATA_ONLY_BY_CODE = new Map(DATA_ONLY_ROWS.map((row) => [row.code, row]));
 const PLAIN_CACHE = new Map<string, PlainSchool>();
@@ -233,20 +214,17 @@ export function schoolPageById(id: string): SchoolPage | null {
   const code = id.slice(1);
   const known = SCHOOL_BY_CODE.get(code) || PLAIN_CACHE.get(code);
   if (known) return known;
-  const ledger = LEDGER_BY_CODE.get(code);
   const data = DATA_ONLY_BY_CODE.get(code);
-  const base = ledger || data;
-  if (!base) return null;
+  if (!data) return null;
   const page: PlainSchool = {
     id: "n" + code,
     code,
     plain: true,
-    pref: base.pref,
-    city: base.city,
-    name: (data && data.name) || base.name,
-    fullName: (data && data.fullName) || base.name,
-    ledger: ledger || null,
-    data: data || null
+    pref: data.pref,
+    city: data.city,
+    name: data.name,
+    fullName: data.fullName,
+    data
   };
   PLAIN_CACHE.set(code, page);
   return page;

@@ -12,7 +12,7 @@ export type GeoPref = [code: number, name: string, shape: string, box: Box];
 export type GeoCity = [code: string, name: string, shape: string, box: Box, center: Point];
 export type GeoArea = [id: string, pref: number, name: string, short: string, shape: string, box: Box, center: Point, cities: string[]];
 
-// ---- 学校のデータの行（DB から取り、lib/schoolData.ts が作る）と、全国の台帳（data/national.ts） ----
+// ---- 学校のデータの行（DB から取り、lib/schoolData.ts が作る） ----
 
 export type EduCode =
   | "A04" | "A05" | "A08" | "A10" | "A14"
@@ -27,7 +27,7 @@ export interface EduRow {
   edu: EduValues;
 }
 
-// 位置が無い学校は x・y が null
+// 全国の台帳（data/national.ts）の行。いまは画面に出していない。位置が無い学校は x・y が null
 export type LedgerRecord = [
   code: string, pref: number, city: string, x: number | null, y: number | null, establisher: string, branch: string, name: string
 ];
@@ -111,7 +111,7 @@ export interface EduNumberItem extends EduItemBase {
 }
 export type EduItem = EduTextItem | EduFlagItem | EduNumberItem;
 
-// 校則・学校のデータ・全国の台帳を、同じ「項目 × 値」で扱う
+// 校則と学校のデータを、同じ「項目 × 値」で扱う
 export interface Item {
   id: string;
   group: string;
@@ -122,8 +122,6 @@ export interface Item {
   survey?: string;
   // 学校のデータの項目だけ
   data?: EduItem;
-  // 全国の台帳の項目だけ
-  ledger?: true;
 }
 export interface ItemGroup {
   name: string;
@@ -154,9 +152,6 @@ export interface DataSchool extends DataRecord {
   city: string;
   values: ItemValues;
 }
-export interface LedgerSchool extends AnaRow {
-  isPublic: boolean;
-}
 // 校則の無い学校の画面
 export interface PlainSchool {
   id: string;
@@ -166,8 +161,7 @@ export interface PlainSchool {
   city: string;
   name: string;
   fullName: string;
-  ledger: LedgerSchool | null;
-  data: DataSchool | null;
+  data: DataSchool;
 }
 export type SchoolPage = School | PlainSchool;
 
@@ -206,7 +200,7 @@ export interface CompareRoute {
   missing: boolean;
 }
 
-export type FamilyId = "" | "data" | "ledger";
+export type FamilyId = "" | "data";
 // 地図で色分けしている、項目と値
 export interface PickedValue {
   itemId: string;

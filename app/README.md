@@ -16,7 +16,7 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 
 ## つくり
 
-- 画面は静的サイト。**千葉県立・北海道立高校の学校名と「学校のデータ」（所在地・学区・生徒数・入試・進路など）と、千葉県立高校の校則**を、Amplify Gen 3 のバックエンド（PostgreSQL ＋ Data API）から取る（[docs/システム構成.md](../docs/システム構成.md)）。取れないとき（10秒で打ち切り）は、エラーの画面を出す。`src/data/` の値では代用しない。起動・ビルド・デプロイは下の「ローカルで動かす」「デプロイ」のとおり
+- 画面は静的サイト。**千葉県立・北海道立高校の学校名と「学校のデータ」（所在地・学区・生徒数・入試・進路など）と、千葉県立高校の校則**を、Amplify Gen 3 のバックエンド（PostgreSQL ＋ Data API）から取る。**読めるのは公開フラグが 1 の県だけで、いまは千葉県だけ**（[docs/システム構成.md](../docs/システム構成.md)）。取れないとき（10秒で打ち切り）は、エラーの画面を出す。`src/data/` の値では代用しない。起動・ビルド・デプロイは下の「ローカルで動かす」「デプロイ」のとおり
 - 画面の移動は `#/…` のアドレス（mock6 と同じ）。選んだ条件も、並べた学校も、アドレスのまま人に送れる。探す・分布で選んだ都道府県は `pref=12`、一覧のページは `p=2` のように入る（`#/find/pref=12/p=2`）。`pref=` が無ければ全国
 - **数える範囲は都道府県ごと**。探す・分布は選んだ範囲（最初は全国）、並べる・学校の「県内」はその学校の県、チャットは質問に県名があればその県。範囲は `src/lib/model.ts` の `schoolsIn(pref)`・`schoolsFor(item, pref)` で決める
 - `vite.config.ts` の `base: './'` で、どの階層に置いても動く
@@ -26,7 +26,7 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 
 `src/data/` は mock6 の `geo.js`・`cities.js`・`national.js` を、型を付けた ES モジュール（`.ts`）にして写したもの。手で直さない。mock6 の `build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す（Node.js 22.6 以上）。行の形が変わったら `src/types.ts` も直す。
 
-北海道の学校のデータは DB から取るので、`national.js` には写さない（全国の台帳だけ）。千葉県立高校の一覧と校則も DB から取るので、mock6 の `schools.js` も写さない。
+**`national.ts`（全国の台帳 4,903校）は、いまは画面に使わない。** 学校は DB から取れたものだけを出すので、import しない（import すると、非公開の県の学校名が、配る JS に入る）。北海道の学校のデータは DB から取るので、`national.js` から写さない。千葉県立高校の一覧と校則も DB から取るので、mock6 の `schools.js` も写さない。
 
 ### DB（学校マスター `schools` と、つなぐテーブル）
 
@@ -45,7 +45,7 @@ erDiagram
 
 | テーブル | 1行 | 主キー | 中身 |
 |---|---|---|---|
-| `prefectures` | 1都道府県（2行） | `prefecture_code` | 名前と、県ごとに違うこと（`stats_scope` 生徒数・入試が全日制だけの値か学校全体の値か、`stats_source` 出典の文言。学校のデータを集めていない県は、どちらも `null`） |
+| `prefectures` | 1都道府県（47行） | `prefecture_code` | 名前、公開フラグ `is_public`（1＝公開、0＝非公開。下の「県を公開・非公開にするとき」）と、県ごとに違うこと（`stats_scope` 生徒数・入試が全日制だけの値か学校全体の値か、`stats_source` 出典の文言。学校のデータを集めていない県は、どちらも `null`） |
 | `cities` | 1市区町村（176行） | `city_code` | 名前・都道府県コード |
 | `schools` | 1校（326行。千葉121・北海道205） | `id`（自動採番） | 学校マスター。都道府県コード・学校コード（重複不可）・学校名・所在地・学区。略称は千葉県だけ |
 | `school_stats` | 1校（326行） | `school_id` | 学校全体の値（教員・進路・部活動など。生徒数・入試は定時制も含む） |
@@ -55,11 +55,22 @@ erDiagram
 | `rule_reaction_counts` | 1つの決まり＝項目 × 値（66行。18項目の「書いていない」を含む。「確かめられない」は入れない） | `value_id` | 反応できる決まりの一覧と、見本の数（「書いていない」は 0 件から） |
 | `rule_reactions` | 1つのブラウザ × 1つの決まり | `value_id`・`voter_hash` | 押された反応。API からは読めない |
 
-元の CSV は [`CHIBA-HS-EDU-2026.csv`](../analysis/dataset/chiba-hs-edu/README.md)、[`chiba-high-schools-data`](../analysis/dataset/chiba-high-schools-data/README.md) の 06・12、[`kousoku_items.csv`](../analysis/dataset/chiba-kousoku-data/README.md)。はじめは CSV と同じ形の3つのテーブルに入れ、`*_normalize_schools.sql` で今の形に移した（全セルの一致を確かめてから、元のテーブルを消す）。空欄は `null`。学校のテーブルは、だれでも読めて、API からは書き込めない。
+元の CSV は [`CHIBA-HS-EDU-2026.csv`](../analysis/dataset/chiba-hs-edu/README.md)、[`chiba-high-schools-data`](../analysis/dataset/chiba-high-schools-data/README.md) の 06・12、[`kousoku_items.csv`](../analysis/dataset/chiba-kousoku-data/README.md)。はじめは CSV と同じ形の3つのテーブルに入れ、`*_normalize_schools.sql` で今の形に移した（全セルの一致を確かめてから、元のテーブルを消す）。空欄は `null`。学校のテーブルは、公開の県の行だけをだれでも読めて、API からは書き込めない。
 
 `school_rules` の `doc_url`・`evidence`・`off_campus_kinds` は、元の CSV と同じ「;」区切りの文字のまま。
 
 **取り方**：学校が増えても最初の読み込みが重くならないように、一覧（全校分が要る値だけ。校則18項目の値を含む。起動時に1回）と詳細（根拠の場所・文書のリンクなど。学校の画面・並べるの行・チャットで要るときに、その学校だけ）に分ける。
+
+**県を公開・非公開にするとき**：都道府県マスター `prefectures` の `is_public` で決める。はじめは千葉県だけ 1。新しいマイグレーションを作り、次のように書く。画面のコードは変えない。
+
+```sql
+update public.prefectures set is_public = 1 where prefecture_code = '01'; -- 非公開に戻すときは 0
+```
+
+- 0 の県は、画面に出ないだけでなく、**公開キーで API を直接呼んでも行が返らない**。学校の7つのテーブルの行レベルセキュリティ（RLS）が、県 → 学校 → 課程 → 校則とたどって、公開の県の行だけを読ませる
+- 新しく足した県は 0 から始まる。1 にするまで出ない
+- 学校につながるテーブルを足すときは、同じように親のテーブルをたどるポリシーを付ける（`using (true)` にしない）
+- **防げないもの**：このリポジトリは public なので、元の CSV とマイグレーションの SQL にある値は、GitHub で読める。管理者のキー（`service_role`）は RLS を通らない
 
 **学校を足すとき**：`cities`・`schools`・`school_stats`・`school_courses`（`is_main` を1つ `true`）・`school_rules` に行を足せば、画面のコードを変えずに出る。`school_rules` がまだ無い学校は、分析と学校の画面にだけ「学校のデータ」を出す（全日制のある学校だけ）。
 
@@ -127,7 +138,7 @@ CSV を作り直したときは、適用済みの SQL は直さず、`aws amplif
 | DB・API | Amplify Gen 3 のバックエンド（PostgreSQL、Data API）。SDK は `@aws-amplifygen3/backend-client-js` |
 | ホスティング | AWS Amplify Gen 3（東京リージョン、Amplify のアプリ名 `cocatrix`。チーム名から） |
 
-画面は静的サイトとして公開する。千葉県と北海道の学校・「学校のデータ」・校則は DB から、全国の台帳と地図は事前に作った `src/data/` から読む。
+画面は静的サイトとして公開する。学校・「学校のデータ」・校則は DB から（公開の県だけ）、地図の形は事前に作った `src/data/` から読む。
 
 ## 環境構築（最初に1回）
 

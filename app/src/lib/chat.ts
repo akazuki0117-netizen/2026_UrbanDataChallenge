@@ -4,7 +4,7 @@
  * 学校のデータ（生徒数・倍率・進路など）も、区分ごとの学校数と、学校ごとの値で答える。数値の大きい順の一覧は出さない。 */
 import { DATA_ITEMS, eduHas, eduHint, eduMarks, eduOtherCourse, eduSource, eduText, hasEdu } from "./edu.ts";
 import { GEO_CITIES } from "../data/cities.ts";
-import { GEO_PREFS, anaLedgerRows, anaPath, anaValues } from "./analysis.ts";
+import { GEO_PREFS, anaPath, anaValues } from "./analysis.ts";
 import {
   ANA_CHIBA, CHECKED_ON, CITY_FILTER, HAS_DRAFT, ITEMS, LIST_URL, RULE_ITEMS, RULE_PREFS, SCHOOLS, SCHOOL_CITIES, callName, cityName, coveredText, dataPeers,
   isKnown, isRule, matchingSchools, prefName, schoolsIn, shortName
@@ -409,16 +409,16 @@ function answerPrefOnly(prefs: number[]): ChatAnswer {
   };
 }
 
-// 校則がまだ無い都道府県：ほかの県の数で答えない。学校のデータだけある県は、その項目の学校数を答える
+// 校則を出していない都道府県（非公開の県を含む）：ほかの県の数で答えない。学校のデータだけある県は、その項目の学校数を答える
 function answerNoRules(prefs: number[], list: ItemRead[]): ChatAnswer {
   const items = list.map((entry) => entry.item).slice(0, 4);
   const lines: string[] = [];
   const dataPrefs = new Set<number>();
   prefs.forEach((pref) => {
     const peers = dataPeers(pref);
-    if (!items.length) lines.push(`${prefName(pref)}の校則は、まだ集めていません。`);
+    if (!items.length) lines.push(`${prefName(pref)}の校則は、掲載していません。`);
     items.forEach((item) => {
-      if (isRule(item) || !peers.length) lines.push(`${prefName(pref)}の「${item.label}」は、まだ集めていません。`);
+      if (isRule(item) || !peers.length) lines.push(`${prefName(pref)}の「${item.label}」は、掲載していません。`);
       else if (!peers.some((row) => isKnown(row.values[item.id]))) lines.push(`${prefName(pref)}の「${item.label}」は、元の資料に値がありません。`);
       else {
         dataPrefs.add(pref);
@@ -427,12 +427,11 @@ function answerNoRules(prefs: number[], list: ItemRead[]): ChatAnswer {
     });
   });
   if (!items.length || items.some(isRule)) lines.push(`校則の値があるのは、${coveredText(SCHOOLS)}${SCHOOLS.length}校だけです。`);
-  lines.push(`全国の台帳にある高校の数は、${prefs.map((pref) => `${prefName(pref)}が${anaLedgerRows(pref).length.toLocaleString("ja-JP")}校`).join("、")}です（国立・公立・私立の合計）。`);
   return {
     lines,
-    links: prefs.slice(0, 4).map((pref) => ({
+    links: [...dataPrefs].slice(0, 4).map((pref) => ({
       label: `${prefName(pref)}を分析の地図で見る`,
-      href: `#/${anaPath({ pref, area: "", city: "", schoolId: "", fam: dataPrefs.has(pref) ? "data" : "ledger", group: "", on: null })}`
+      href: `#/${anaPath({ pref, area: "", city: "", schoolId: "", fam: "data", group: "", on: null })}`
     })).concat(items.length ? { label: `全国の「${items[0].label}」の分布を見る`, href: itemPath(items[0], 0) } : [])
   };
 }
@@ -677,6 +676,6 @@ export async function answer(text: string): Promise<ChatAnswer> {
   if (/私立|国立(?!市|高校|高等学校)/.test(q) && (schools.length || cities.length || items.length)) {
     lines.unshift("このデータに、私立・国立の高校は入っていません。公立高校について答えます。");
   }
-  if (others.length) lines.push(`${others.map(prefName).join("・")}の校則は、まだ集めていません。`);
+  if (others.length) lines.push(`${others.map(prefName).join("・")}の校則は、掲載していません。`);
   return { ...result, lines };
 }

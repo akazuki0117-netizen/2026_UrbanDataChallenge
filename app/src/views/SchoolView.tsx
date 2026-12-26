@@ -1,5 +1,5 @@
 /* 学校：1校の学校のデータと校則18項目を、同じ形で見る。根拠の場所と、決まりへの反応のボタンを添える。
- * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば学校のデータで画面を作る */
+ * 校則の無い学校も、学校のデータで画面を作る */
 import type { MouseEvent } from "react";
 import { useSchoolDetails } from "../lib/useSchoolDetails.ts";
 import { useStore } from "../store.tsx";
@@ -59,12 +59,11 @@ function EduSchoolCard({ row, linked = true }: { row: EduRow; linked?: boolean }
   );
 }
 
-// outOfScope：集める対象ではない学校（私立・国立）
-function NoEduCard({ outOfScope = false }: { outOfScope?: boolean }) {
+function NoEduCard() {
   return (
     <section className="card rules" aria-labelledby="g-edu">
       <h2 id="g-edu" className="jump-target">学校のデータ</h2>
-      <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、{outOfScope ? "" : "まだ"}集めていません。学校のデータは、{coveredText([...SCHOOLS, ...DATA_ONLY_ROWS].filter(hasEdu))}だけです。</p>
+      <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、まだ集めていません。学校のデータは、{coveredText([...SCHOOLS, ...DATA_ONLY_ROWS].filter(hasEdu))}だけです。</p>
     </section>
   );
 }
@@ -101,19 +100,17 @@ function BackButton({ back }: { back: Crumb | null }) {
   ) : null;
 }
 
-// 校則も千葉県の学校のデータも無い学校。全国の台帳の値と、あれば学校のデータを出す
+// 校則がまだ無く、学校のデータだけある学校
 function PlainSchoolView({ row }: { row: PlainSchool }) {
   const { go, schoolEntry } = useStore();
   const { trail, back } = schoolTrail(row, schoolEntry);
   const city = anaCity(row.city);
-  const ledger = row.ledger;
-  const outOfScope = ledger !== null && !ledger.isPublic; // 校則を集める対象は公立だけ
-  const place = row.data && row.data.edu.A10;
-  const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: row.data ? "data" : "ledger", group: "", on: null });
+  const place = row.data.edu.A10;
+  const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: "data", group: "", on: null });
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={[anaPrefName(row.pref), ledger ? ledger.values.branch : ""].filter(Boolean).join("・")} title={row.fullName} />
+      <PageHead eyebrow={anaPrefName(row.pref)} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
@@ -122,7 +119,6 @@ function PlainSchoolView({ row }: { row: PlainSchool }) {
               <div><dt>都道府県</dt><dd>{anaPrefName(row.pref)}</dd></div>
               {city ? <div><dt>市区町村</dt><dd>{city[1]}</dd></div> : null}
               {place ? <div><dt>所在地</dt><dd>{place}</dd></div> : null}
-              {ledger ? <div><dt>本校・分校</dt><dd>{ledger.values.branch}</dd></div> : null}
               <div><dt>学校コード</dt><dd>{row.code}</dd></div>
             </dl>
             <div className="side-actions">
@@ -135,16 +131,13 @@ function PlainSchoolView({ row }: { row: PlainSchool }) {
           </nav>
         </aside>
         <div className="school-main">
-          {row.data ? <EduSchoolCard row={row.data} linked={false} /> : <NoEduCard outOfScope={outOfScope} />}
+          <EduSchoolCard row={row.data} linked={false} />
           <section className="card rules" aria-labelledby="g-rules">
             <h2 id="g-rules" className="jump-target">校則</h2>
             <p className="edu-lead">
-              {outOfScope
-                ? "この学校の校則は掲載しておりません。"
-                : `この学校の校則は、まだ集めていません。校則の${RULE_ITEMS.length}項目は、${coveredText(SCHOOLS)}だけです。`}
+              この学校の校則は、まだ集めていません。校則の{RULE_ITEMS.length}項目は、{coveredText(SCHOOLS)}だけです。
             </p>
           </section>
-          <p className="edu-lead">学校の名前と種類は、文部科学省『学校コード一覧』をもとにしています。</p>
           <BackButton back={back} />
         </div>
       </div>

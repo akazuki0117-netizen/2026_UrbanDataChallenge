@@ -1,12 +1,11 @@
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
- * 項目の種類は3つ。校則と学校のデータは、DB にある県の学校だけ。全国の台帳は全国のすべての高校。
- * どの都道府県も、市区町村 → 学校まで入れる。校則の画面があるのは、校則のある学校だけ。 */
+ * 項目の種類は、校則と学校のデータの2つ。学校は、DB から取れたもの（公開の県の学校）だけを出す。
+ * 校則の画面があるのは、校則のある学校だけ。 */
 import { GEO_PREFS } from "../data/geo.ts";
 import { GEO_CITIES, GEO_AREAS } from "../data/cities.ts";
-import { LEDGER_DATE } from "../data/national.ts";
 import { DATA_ITEMS, hasEdu } from "./edu.ts";
 import {
-  ANA_CHIBA, DATA_ONLY_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, callName, coveredText, isKnown, itemById
+  ANA_CHIBA, DATA_ONLY_ROWS, RULE_ITEMS, SCHOOLS, callName, coveredText, isKnown, itemById
 } from "./model.ts";
 import type { AnaRow, AnaState, AnalysisRoute, Box, DataSchool, FamilyId, GeoArea, GeoCity, Item, PickedValue, School, ViewBox } from "../types.ts";
 
@@ -25,8 +24,7 @@ export const ANA_GROUP_ICONS: Record<string, string> = {
   "学校": "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4",
   "生徒・教員": "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.5M17.5 14c2 .6 3.5 2.8 3.5 6",
   "入試": "M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3",
-  "進路・部活動": "M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.5 8 2.5 11 0v-5M21.5 9v6",
-  "学校の種類": "M3 20h18M5 20V9l7-4.5L19 9v11M9 20v-5h6v5M10 10.5h4"
+  "進路・部活動": "M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.5 8 2.5 11 0v-5M21.5 9v6"
 };
 export const ANA_SCHOOL_SHAPE = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4";
 
@@ -42,18 +40,16 @@ export interface AnaFamily {
 
 // 項目の種類。分析の画面では、どれか1つの帯を出す。rows はその種類の値を持つ学校
 export const ANA_FAMILIES: AnaFamily[] = [
-  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: `校則は、${coveredText(SCHOOLS)}だけを集めています。` },
-  { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: `学校のデータは、${coveredText(DATA_ROWS)}です。県によって時点と数え方が違います。` },
-  { id: "ledger", label: "全国の台帳", items: LEDGER_ITEMS, rows: LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）の学校の数と種類です。校則は入っていません。` }
+  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: `校則は、${coveredText(SCHOOLS)}だけを掲載しています。` },
+  { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: `学校のデータは、${coveredText(DATA_ROWS)}です。県によって時点と数え方が違います。` }
 ];
-const LEDGER_FAMILY = ANA_FAMILIES[2];
 
 export function anaFamily(state: Pick<AnaState, "fam">): AnaFamily {
   return ANA_FAMILIES.find((family) => family.id === state.fam) || ANA_FAMILIES[0];
 }
 
 export function anaItemById(id: string): Item | undefined {
-  return itemById(id) || LEDGER_ITEMS.find((item) => item.id === id);
+  return itemById(id);
 }
 
 export function anaPrefName(code: number): string {
@@ -100,16 +96,17 @@ export function anaShownCities(state: Pick<AnaState, "pref" | "area">): GeoCity[
   return state.area ? cities.filter(([code]) => anaCityArea(code) === anaArea(state.area)) : cities;
 }
 
-// 地図で選べる学校。校則の無い学校は、台帳も学校のデータも同じ id（n + 学校コード）で、学校のデータの行を先に使う。
+// 地図で選べる学校。DB から取れた学校だけ。id は n + 学校コード。
 // 以前のリンクの h… は n… と読む
+const ALL_ROWS: AnaRow[] = [...DATA_ONLY_ROWS, ...SCHOOLS];
 let anaRowIndex: Map<string, AnaRow> | null = null;
 export function anaRowById(id: string): AnaRow | null {
   if (!id) return null;
-  if (!anaRowIndex) anaRowIndex = new Map([...LEDGER_ROWS, ...DATA_ONLY_ROWS, ...SCHOOLS].map((row): [string, AnaRow] => [row.id, row]));
+  if (!anaRowIndex) anaRowIndex = new Map(ALL_ROWS.map((row): [string, AnaRow] => [row.id, row]));
   return anaRowIndex.get(id.replace(/^h/, "n")) || null;
 }
 
-// 校則の画面がある学校。台帳の行からも、学校コードでたどる
+// 校則の画面がある学校。学校のデータだけの行からも、学校コードでたどる
 export function anaOwnSchool(row: AnaRow | null): School | null {
   return row ? SCHOOLS.find((other) => other.code === row.code) || null : null;
 }
@@ -120,15 +117,11 @@ export function anaRows(family: AnaFamily, pref: number, city: string, area = ""
   return family.rows.filter((row) => (!pref || row.pref === pref) && (!city || row.city === city) && (!inArea || inArea.includes(row.city)));
 }
 
-export function anaLedgerRows(pref: number, city = "", area = ""): AnaRow[] {
-  return anaRows(LEDGER_FAMILY, pref, city, area);
-}
-
-// 地図に出す学校。その種類のデータが無い都道府県は、全国の台帳の学校を色なし（plain）で出す
+// 地図に出す学校。その種類のデータが無い都道府県は、ほかの種類のデータがある学校を色なし（plain）で出す
 export function anaMapRows(family: AnaFamily, pref: number): { rows: AnaRow[]; plain: boolean } {
   const rows = anaRows(family, pref, "");
   if (rows.length || !pref) return { rows, plain: false };
-  return { rows: LEDGER_ROWS.filter((row) => row.pref === pref), plain: true };
+  return { rows: ALL_ROWS.filter((row) => row.pref === pref), plain: true };
 }
 
 // 帯に出す値。項目の値に無い値（北海道の学区など）は、データなし の前に足す
@@ -160,7 +153,7 @@ export function parseAnalysis(parts: string[]): AnalysisRoute {
     const area = anaArea(code);
     if (area && area[1] === state.pref) {
       state.area = code;
-    } else if (code && code.startsWith(head) && anaCity(code) && LEDGER_ROWS.some((row) => row.city === code)) {
+    } else if (code && code.startsWith(head) && anaCity(code) && ALL_ROWS.some((row) => row.city === code)) {
       // 市区町村のパスに振興局は書かない（市区町村から決まる）
       state.city = code;
       state.area = anaCityArea(code)?.[0] ?? "";

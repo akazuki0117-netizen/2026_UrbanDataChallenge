@@ -84,6 +84,18 @@ export const HOKKAIDO = hkAll.filter((row) => row.A08.includes("全日制")).map
     "大学進学の割合": show(row.D03, 1, "%"), "専修学校進学の割合": show(row.D05, 1, "%"), "就職の割合": show(row.D06, 1, "%"), "部活動の加入率": NO_DATA
   }
 }));
+// 北海道の学校の、一覧の応答と同じ形の行（校則は無し）。北海道が非公開の DB でも、2つ以上の県があるときの画面を確かめるために使う
+const number = (raw) => raw === "" ? null : Number(raw);
+export const HOKKAIDO_ROWS = hkAll.filter((row) => row.A08.includes("全日制")).map((row, i) => ({
+  id: 8001 + i, school_code: row.A05, school_name: row.A06, short_name: null, address: row.A10, school_district: row.A14 || null,
+  latitude: number(row.A11), longitude: number(row.A12), cities: { city_code: row.A03 || "01100", name: row.A04 },
+  prefectures: { prefecture_code: "01", name: "北海道", stats_scope: "学校全体", stats_source: "北海道教育委員会 Kitapath の値（たたき台）" },
+  school_stats: {
+    students: number(row.B01), admission_openings: number(row.C02), graduation_month: row.D01 || null,
+    university_pct: number(row.D03), vocational_school_pct: number(row.D05), employment_pct: number(row.D06)
+  },
+  school_courses: row.A08.split("・").map((course) => ({ course, is_main: course === "全日制", is_offered: true, school_course_stats: null, school_rules: null }))
+}));
 // 他県の校則：作業表の、読めた範囲が書いてある行。1校に2行あれば、画面に出す課程（全日制 → 定時制 → 通信制の順）
 const COURSES = ["全日制", "", "定時制", "通信制"];
 export const NATIONAL = Object.values(["Maci-as", "aichi", "akazuki0117-netizen", "tmzwx4a-hub"]
@@ -142,8 +154,13 @@ export async function readSchool(page) {
   }));
 }
 
-// 他県の校則が DB に入っているか（データの凍結までは、入れた環境と入れていない環境がある）
-export const hasNational = (await (await fetch(`${local.endpoint}/rest/schools?select=id&prefecture_code=eq.13&limit=1`, { headers: HEADERS })).json()).length > 0;
+// 公開の県のコード（公開フラグ is_public が 1 の県だけが、公開キーで読める）
+export const PUBLIC_PREFS = (await (await fetch(`${local.endpoint}/rest/prefectures?select=prefecture_code&order=prefecture_code`, { headers: HEADERS })).json()).map((row) => Number(row.prefecture_code));
+export const hasHokkaido = PUBLIC_PREFS.includes(1);
+// 他県の校則のうち、公開の県のもの。DB に入っていなければ空（データの凍結までは、入れた環境と入れていない環境がある）
+const loaded = new Set((await (await fetch(`${local.endpoint}/rest/schools?select=prefecture_code,school_courses!inner(school_rules!inner(course_id))&prefecture_code=neq.12`, { headers: HEADERS })).json()).map((row) => Number(row.prefecture_code)));
+export const PUBLIC_NATIONAL = NATIONAL.filter((s) => loaded.has(s.pref));
+export const hasNational = PUBLIC_NATIONAL.length > 0;
 
 // 一覧の応答を、いくつかの県だけにする（1回の応答に収まり、書き換えたときに総数を合わせやすい）
 export function onlyPrefs(route, codes) {
