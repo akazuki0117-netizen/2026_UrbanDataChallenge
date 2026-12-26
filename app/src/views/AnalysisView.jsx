@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
-import { ITEMS, LEDGER_ROWS, RULE_ITEMS, findGroups, isRule, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
+import { ITEMS, LEDGER_ROWS, RULE_ITEMS, RULE_PREFS, findGroups, isRule, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
   ANA_CHIBA, ANA_FAMILIES, ANA_GROUP_ICONS, ANA_JAPAN_BOX, ANA_SCHOOL_SHAPE, GEO_PREFS,
   anaArea, anaByCity, anaCity, anaCityArea, anaFamily, anaFit, anaItemById, anaLedgerRows, anaLevels, anaMapRows,
@@ -100,10 +100,13 @@ function CrossSelect({ label, value, onChange }) {
 function Cross({ state }) {
   const [rowId, setRowId] = useState("revision_procedure");
   const [colId, setColId] = useState("jige_shomei");
-  const rows = anaRows(ANA_FAMILIES[0], state.pref, state.schoolId ? "" : state.city, state.schoolId ? "" : state.area);
-  if (!rows.length) return null;
+  const inScope = anaRows(ANA_FAMILIES[0], state.pref, state.schoolId ? "" : state.city, state.schoolId ? "" : state.area);
+  if (!inScope.length) return null;
   const a = itemById(rowId);
   const b = itemById(colId);
+  // 学校のデータの項目を選んだときは、値のある千葉県だけで数える
+  const chibaOnly = Boolean(a.data || b.data);
+  const rows = chibaOnly ? inScope.filter((row) => row.pref === ANA_CHIBA) : inScope;
   const used = (item) => anaValues(item, rows).filter((value) => rows.some((row) => row.values[item.id] === value));
   const cols = used(b);
   return (
@@ -114,7 +117,7 @@ function Cross({ state }) {
         <span aria-hidden="true">×</span>
         <CrossSelect label="列の項目" value={colId} onChange={setColId} />
       </div>
-      <div className="table-wrap">
+      {rows.length ? <div className="table-wrap">
         <table className="data-table cross-table">
           <caption className="sr-only">{a.label}の値ごとの、{b.label}の割合</caption>
           <thead><tr><th scope="col">{a.label} ＼ {b.label}</th>{cols.map((value) => <th scope="col" key={value}>{value}</th>)}</tr></thead>
@@ -133,7 +136,8 @@ function Cross({ state }) {
             })}
           </tbody>
         </table>
-      </div>
+      </div> : null}
+      {chibaOnly && rows.length !== inScope.length ? <p className="csv-note">学校のデータの値があるのは千葉県だけです。{rows.length ? "千葉県の学校だけで数えています。" : ""}</p> : null}
       <p className="csv-note">行ごとの割合です。いまの範囲の、校則のある{n(rows.length)}校の中で数えています。決まりどうしの因果を示すものではありません。</p>
     </section>
   );
@@ -264,6 +268,7 @@ function Scope({ state, rows, parent }) {
   const picked = anaRowById(state.schoolId);
   const own = anaOwnSchool(picked);
   const hit = rows.filter((row) => anaMatch(row, state.on)).length;
+  const drafts = family.id === "" ? rows.filter((row) => row.draft).length : 0;
   // その種類のデータが無い範囲は、全国の台帳の学校数を出す
   const ledgerN = anaLedgerRows(state.pref, state.city, state.area).length;
   const count = !rows.length
@@ -281,7 +286,7 @@ function Scope({ state, rows, parent }) {
   if (own) {
     body = (
       <>
-        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}</p>
+        <p className="scope-doc">{anaCity(own.city)[1]}・{own.docTitle}<br />改訂日 {revisedText(own)}{own.draft ? <><br />AI の下書き（人の確認前）</> : null}</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool(own.id)}>学校を開く</button>
           <CompareButton row={own} extraClass=" btn-small" />
@@ -292,7 +297,7 @@ function Scope({ state, rows, parent }) {
     const ledger = LEDGER_BY_CODE.get(picked.code);
     body = (
       <>
-        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />校則は、千葉県立高校だけです</p>
+        <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />この学校の校則は、載せていません</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool("n" + picked.code)}>学校を開く</button>
         </div>
@@ -302,6 +307,7 @@ function Scope({ state, rows, parent }) {
     body = (
       <div className="scope-units">
         <p className="scope-count">{count}</p>
+        {drafts ? <p className="scope-doc">うち{n(drafts)}校は AI の下書き（人の確認前）</p> : null}
         {units ? <p className="units" aria-hidden="true">{units}</p> : null}
       </div>
     );
@@ -328,7 +334,7 @@ function Empty({ state, onFamily }) {
     .filter((row) => row.count);
   return (
     <section className="card ana-empty">
-      <p>{name}の{family.label}は、まだ集めていません。</p>
+      <p>{name}の{family.label}は、{family.id === "" ? "このサイトに載せていません。各校のサイトで確かめてください。" : "まだ集めていません。"}</p>
       {others.length ? (
         <div className="row">
           {others.map(({ other, count }) => (
@@ -397,9 +403,9 @@ function AnaItem({ item, state, rows, refScope, scopeName, mineRow, onPick }) {
     <div className={`ana-item${anyPicked ? " is-on" : ""}`}>
       <div className="ana-h">
         <h3>
-          {item.ledger || (state.pref && state.pref !== ANA_CHIBA)
+          {item.ledger || (state.pref && !(item.data ? state.pref === ANA_CHIBA : RULE_PREFS.some((pref) => pref.code === state.pref)))
             ? item.label
-            // 分布の画面は千葉県立高校だけなので、全国の台帳の項目と、ほかの都道府県を見ているときは、つながない
+            // 分布の画面は校則を載せている県（学校のデータは千葉県）だけなので、全国の台帳の項目と、ほかの都道府県を見ているときは、つながない
             : <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}<span aria-hidden="true"> ›</span></button>}
         </h3>
         {mark}
@@ -573,7 +579,7 @@ export default function AnalysisView({ state }) {
   return (
     <>
       <Crumbs items={trailAnalysis(state)} />
-      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（公立高校だけ）・学校のデータ${DATA_ITEMS.length}項目・全国の台帳${n(LEDGER_ROWS.length)}校`} title="分析" />
+      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（県立高校・${RULE_PREFS.length}県）・学校のデータ${DATA_ITEMS.length}項目・全国の台帳${n(LEDGER_ROWS.length)}校`} title="分析" />
       <div className="dash">
         <section className="card dash-map jump-target" id="ana-map" aria-label={`地図：${levels[levels.length - 1].name}`}>
           <div className="map-stage" data-level={levels.length} ref={stageRef} onPointerMove={onPointerMove}

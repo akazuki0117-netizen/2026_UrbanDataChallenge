@@ -1,12 +1,12 @@
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
- * 項目の種類は3つ。校則は千葉県立高校だけ、学校のデータは千葉県立・北海道立高校、全国の台帳は全国のすべての高校。
- * どの都道府県も、市区町村 → 学校まで入れる。学校の画面（校則）があるのは千葉県立高校だけ。 */
+ * 項目の種類は3つ。校則は許諾を得た県など（model.js の RULE_PREFS）、学校のデータは千葉県立・北海道立高校、全国の台帳は全国のすべての高校。
+ * どの都道府県も、市区町村 → 学校まで入れる。校則の値がある学校の画面は、校則を載せている県だけ。 */
 import { GEO_PREFS } from "../data/geo.js";
 import { GEO_CITIES, GEO_AREAS } from "../data/cities.js";
 import { LEDGER_DATE } from "../data/national.js";
 import { DATA_ITEMS } from "./edu.js";
 import {
-  ANA_CHIBA, HOKKAIDO_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, itemById, shortName
+  ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, RULE_SCOPE, SCHOOLS, isKnown, itemById, shortName
 } from "./model.js";
 
 export { ANA_CHIBA, GEO_PREFS };
@@ -29,11 +29,11 @@ export const ANA_GROUP_ICONS = {
 };
 export const ANA_SCHOOL_SHAPE = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4";
 
-const DATA_ROWS = SCHOOLS.concat(HOKKAIDO_ROWS);
+const DATA_ROWS = EDU_SCHOOLS.concat(HOKKAIDO_ROWS);
 
 // 項目の種類。分析の画面では、どれか1つの帯を出す。rows はその種類の値を持つ学校
 export const ANA_FAMILIES = [
-  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: "校則は、千葉県立高校（全日制）だけを集めています。" },
+  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: `校則は、${RULE_SCOPE}です。公開されている文書の記載で、実際の運用とは違う場合があります。` },
   { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: "学校のデータは、千葉県立高校と北海道立高校（全日制）です。県によって時点と数え方が違います。" },
   { id: "ledger", label: "全国の台帳", items: LEDGER_ITEMS, rows: LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）の学校の数と種類です。校則は入っていません。` }
 ];
@@ -87,7 +87,7 @@ export function anaRowById(id) {
   return anaRowIndex.get(id) || null;
 }
 
-// 学校の画面がある学校（千葉県立高校）。台帳の行からも、学校コードでたどる
+// 校則の値がある学校。台帳の行からも、学校コードでたどる
 export function anaOwnSchool(row) {
   return row ? SCHOOLS.find((other) => other.code === row.code) || null : null;
 }

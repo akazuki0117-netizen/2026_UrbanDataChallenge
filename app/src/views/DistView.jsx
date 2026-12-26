@@ -1,7 +1,7 @@
 /* 分布：1つの項目の値ごとの学校数を帯で出す。帯か値を押すと、その値の学校を出す */
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
-import { RULE_ITEMS, SCHOOLS, isRule, itemById, pct, segTone } from "../lib/model.js";
+import { EDU_SCHOOLS, RULE_ITEMS, RULE_PREFS, cityName, findPrefName, isRule, itemById, itemSchools, pct, segTone } from "../lib/model.js";
 import { distPath, trailDist } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 import { ReactionCard } from "../components/Reactions.jsx";
@@ -12,7 +12,7 @@ function EduStrip({ item, openValue }) {
   const { openSchool } = useStore();
   const edu = item.data;
   if (!edu.bins) return null;
-  const all = SCHOOLS.filter((row) => eduHas(edu, row));
+  const all = EDU_SCHOOLS.filter((row) => eduHas(edu, row));
   const nums = all.map((row) => Number(row.edu[edu.id]));
   const lo = Math.min(...nums);
   const hi = Math.max(...nums);
@@ -74,13 +74,12 @@ function EduStrip({ item, openValue }) {
 export default function DistView({ state }) {
   const { go } = useStore();
   const item = itemById(state.itemId);
-  const total = SCHOOLS.length;
+  const schools = itemSchools(item);
+  const total = schools.length;
   const parts = item.values.map((value, index) => ({
     value,
     tone: segTone(value, index, item),
-    rows: SCHOOLS.filter((row) => row.values[item.id] === value)
-      .slice()
-      .sort((a, b) => a.no.localeCompare(b.no, "ja"))
+    rows: schools.filter((row) => row.values[item.id] === value)
   }));
   const openPart = parts.find((part) => part.value === state.openValue && part.rows.length);
   const pick = (value) => {
@@ -97,7 +96,7 @@ export default function DistView({ state }) {
       <Crumbs items={trailDist(state)} />
       <PageHead eyebrow={item.group} title={item.label} lead={item.hint} />
       <div className="card dist-chart">
-        <p className="dist-total">千葉県立高校{total}校の内訳</p>
+        <p className="dist-total">{item.data ? "千葉県立高校" : `${RULE_PREFS.length}県の県立高校`}{total}校の内訳</p>
         <div className="dist-bar" role="group" aria-label={`${item.label}の内訳`}>
           {parts.filter((part) => part.rows.length).map((part) => {
             const n = part.rows.length;
@@ -136,7 +135,7 @@ export default function DistView({ state }) {
             {pageRows.map((row) => (
               <li className="school-row" key={row.id}>
                 <p>
-                  <span className="no">{row.no}・{row.course}</span><br /><strong>{row.name}</strong>
+                  <span className="no">{findPrefName(row.pref)}・{cityName(row.city)}・{row.course}</span><br /><strong>{row.name}</strong>
                   {item.data && item.data.bins ? <><br /><EduShort item={item.data} row={row} /></> : null}
                 </p>
                 <SchoolRowButtons row={row} />

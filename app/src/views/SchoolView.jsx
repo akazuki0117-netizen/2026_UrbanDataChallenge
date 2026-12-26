@@ -2,7 +2,7 @@
  * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校のデータで画面を作る */
 import { useStore } from "../store.jsx";
 import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.js";
-import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.js";
+import { ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, RULE_ITEMS, RULE_SCOPE, findGroups, revisedText, schoolPageById } from "../lib/model.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { linkNote } from "../lib/permission.js";
 import { reactable } from "../lib/reactions.js";
@@ -13,7 +13,7 @@ import { ReactionButtons, ReactionNote } from "../components/Reactions.jsx";
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
 // peers：区分が同じ学校を数える範囲。linked：項目名から分布の画面へ行けるか（分布は千葉県立高校だけ）
-function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, source }) {
+function EduSchoolCard({ row, peers = EDU_SCHOOLS, area = "県内", linked = true, source }) {
   const { go } = useStore();
   return (
     <section className="card rules" aria-labelledby="g-edu">
@@ -130,7 +130,7 @@ function PlainSchoolView({ row }) {
             <p className="edu-lead">
               {outOfScope
                 ? "この学校の校則は掲載しておりません。"
-                : `この学校の校則は、まだ集めていません。校則の${RULE_ITEMS.length}項目は、千葉県立高校（全日制）だけです。`}
+                : `この学校の校則は、このサイトに載せていません。学校のサイトで確かめてください。校則を載せているのは、${RULE_SCOPE}です。`}
             </p>
           </section>
           <p className="edu-lead">学校の名前と種類は、文部科学省『学校コード一覧』をもとにしています。</p>
@@ -164,7 +164,7 @@ function RuleSchoolView({ row }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}`} title={row.fullName} />
+      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}${row.draft ? "・AI の下書き（人の確認前）" : ""}`} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">
@@ -187,6 +187,7 @@ function RuleSchoolView({ row }) {
               ) : null}
               <div><dt>掲載先</dt><dd>{note || <a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a>}</dd></div>
             </dl>
+            <p className="edu-lead">条件や理由は、元の文書で確かめてください。公開されている文書の記載で、実際の運用とは違う場合があります。</p>
             <div className="side-actions">
               <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>{compareText}</button>
             </div>
@@ -199,7 +200,12 @@ function RuleSchoolView({ row }) {
           </nav>
         </aside>
         <div className="school-main">
-          <EduSchoolCard row={row} />
+          {row.pref === ANA_CHIBA ? <EduSchoolCard row={row} /> : (
+            <section className="card rules" aria-labelledby="g-edu">
+              <h2 id="g-edu" className="jump-target">学校のデータ</h2>
+              <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、まだ集めていません。学校のデータは、千葉県立高校と北海道立高校（全日制）だけです。</p>
+            </section>
+          )}
           <ReactionNote />
           {RULE_GROUPS.map((group, index) => (
             <section className="card rules" aria-labelledby={`g-${index}`} key={group.name}>

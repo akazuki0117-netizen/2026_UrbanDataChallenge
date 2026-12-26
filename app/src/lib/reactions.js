@@ -1,7 +1,7 @@
 /* 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
  * いまは反応を集めるサーバーが無いので、件数は0から始まり、数えるのは自分が押した分だけ。ただし「並べる」の上部の比較だけは、見本の数で出す。
  * 集める仕組みができたら、value_id ごとの件数を reactionCounts で足す。少ないうち（REACTION_MIN 未満）は、人数も割合も出さない */
-import { ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
+import { ITEMS, isKnown, isRule, itemSchools } from "./model.js";
 
 const VALUE_CODES = {
   あり: "yes",
@@ -136,7 +136,7 @@ export function schoolReaction(row, items, myReactions) {
 
 // 読み込んだときに、データと項目の定義が合っているかを確かめる
 ITEMS.forEach((item) => {
-  const missing = SCHOOLS.filter((row) => !item.values.includes(row.values[item.id]));
+  const missing = itemSchools(item).filter((row) => !item.values.includes(row.values[item.id]));
   if (missing.length) throw new Error(item.id + " の値が項目定義と違います");
   if (!isRule(item)) return;
   const uncoded = item.values.filter((value) => !VALUE_CODES[value]);

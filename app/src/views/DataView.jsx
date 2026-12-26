@@ -112,7 +112,7 @@ export default function DataView() {
           <button type="button" className="btn btn-small" onClick={() => downloadCsv(SCHOOLS, "すべて")}>すべて（{n(SCHOOLS.length)}校）</button>
         </div>
         <div className="csv-steps"><RegionStep save={downloadCsv} /><SchoolStep save={downloadCsv} /></div>
-        <p className="csv-note">項目ごとの値だけで、校則の本文は入っていません。値は AI の下書きを文書と照らし合わせたもので、人がすべてを読み直してはいません。文書の URL は、許諾を得た都道府県だけ入れています。</p>
+        <p className="csv-note">項目ごとの値だけで、校則の本文は入っていません。値は AI の下書きです。千葉県の分は文書と照らし合わせていますが、人がすべてを読み直してはいません。学校のデータ（生徒数・入試など）は、千葉県だけです。文書の URL は、許諾を得た都道府県だけ入れています。</p>
       </section>
     </>
   );

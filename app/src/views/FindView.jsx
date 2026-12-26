@@ -1,10 +1,10 @@
 /* トップ（探す）：全国のすべての高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
- * 校則の値があるのは千葉県立高校だけ。選んだ条件はアドレスに残す。
+ * 校則の値があるのは、校則を載せている県（RULE_PREFS）だけ。選んだ条件はアドレスに残す。
  * 一覧は都道府県ごとに分ける。都道府県も学校名も絞っていないときは畳んでおき、絞ったあとは20校ずつのページにする */
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
 import {
-  CITY_FILTER, FIND_PREFS, FIND_ROWS, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, SCHOOLS,
+  CITY_FILTER, FIND_PREFS, FIND_ROWS, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, RULE_SCOPE, SCHOOLS,
   findCitiesOf, findCity, findGroups, findPrefName, findSchoolRows, isRule, itemById, regionOf, revisedText
 } from "../lib/model.js";
 import { comparePath, findPath, trailFind } from "../lib/route.js";
@@ -79,7 +79,7 @@ function PickBox({ rows, label, picked, onPick }) {
 
 function SchoolRow({ row, active, picked, onPick }) {
   const city = row.city && findCity(row.city);
-  const about = row.plain ? [row.est, row.est === "公立" ? "校則は未収集" : "校則は対象外"] : [row.course, row.docTitle];
+  const about = row.plain ? [row.est, row.est === "公立" ? "校則は掲載なし" : "校則は対象外"] : [row.course, row.docTitle];
   return (
     <tr className={`school-row${picked.has(row.id) ? " is-picked" : ""}`}>
       <td className="t-pick"><PickBox rows={[row]} label={`${row.name}を選ぶ`} picked={picked} onPick={onPick} /></td>
@@ -257,7 +257,7 @@ export default function FindView({ state }) {
             {active.length || placed || q ? <button type="button" className="find-clear" onClick={() => { setDraft(""); go("find", { replace: true }); }}>すべて外す</button> : null}
           </div>
         </div>
-        <p className="find-item-hint">全国のすべての高校（国立・私立を含む）を探せます。校則を集める対象は公立だけです。校則の値があるのは、千葉県立高校（全日制）{SCHOOLS.length}校だけです。校則の項目を選ぶと、この中から探します。</p>
+        <p className="find-item-hint">全国のすべての高校（国立・私立を含む）を探せます。校則を集める対象は公立だけです。校則の値があるのは、{RULE_SCOPE}{SCHOOLS.length}校です。校則の項目を選ぶと、この中から探します。</p>
         <div className="find-item">
           <label htmlFor="find-item" className="field-label">項目</label>
           <select id="find-item" className="input select" value={focus.id} onChange={(event) => pickFocus(event.target.value)}>
@@ -300,8 +300,9 @@ export default function FindView({ state }) {
               const regionName = regionOf(group.pref);
               const count = regionCount.get(regionName);
               const open = !foldable || openPrefs.has(group.pref);
+              const draft = group.rows.some((row) => row.draft);
               const ruled = group.rows.filter((row) => !row.plain).length;
-              const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}`;
+              const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}${draft ? "（AI の下書き）" : ""}`;
               const name = findPrefName(group.pref);
               return (
                 <Fragment key={group.pref}>

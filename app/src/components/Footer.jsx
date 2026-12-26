@@ -1,4 +1,4 @@
-import { LIST_URL } from "../lib/model.js";
+import { LIST_URL, RULE_SCOPE } from "../lib/model.js";
 import { linkNote } from "../lib/permission.js";
 
 // 誤りの連絡先
@@ -7,6 +7,7 @@ const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallen
 // pref のある行は教育委員会のページ。許諾を得た県だけリンクにする
 const SOURCES = [
   { pref: 12, href: LIST_URL, label: "千葉県の校則一覧" },
+  { label: "千葉以外：各校が公開している校則の文書（学校の画面に掲載先）" },
   { label: "千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理" },
   { href: "https://nlftp.mlit.go.jp/ksj/", label: "国土数値情報（行政区域データ）を加工" },
   { href: "https://msearch.gsi.go.jp/", label: "国土地理院（学校の位置）" },
@@ -25,8 +26,8 @@ export default function Footer() {
       <div className="foot-inner">
         <div className="foot-about">
           <p className="foot-logo">KOSOKU</p>
-          <p>千葉県立高校（全日制）の校則を、同じ項目と同じ言葉にそろえて並べます。生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。トップでは全国の高校を探せます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
-          <p>値は、公開されている校則をもとにした AI の下書きを、文書と照らし合わせたものです。人がすべてを読み直してはいないので、正しくは各校の文書で確かめてください。</p>
+          <p>{RULE_SCOPE}の校則を、同じ項目と同じ言葉にそろえて並べます。千葉県立高校は、生徒数・入試・進路などの学校のデータも、同じ形で探して比べられます。トップでは全国の高校を探せます。分析の地図では、全国の高校の数と種類、北海道立高校の学校のデータも見られます。</p>
+          <p>値は、公開されている校則をもとにした AI の下書きです。千葉県の分は文書と照らし合わせていますが、人がすべてを読み直してはいません。条件や理由は、各校の文書で確かめてください。文書の記載なので、実際の運用とは違う場合があります。学校の良し悪しを評価するものではありません。</p>
           <p>
             <strong>誤りを見つけたら：</strong>
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub の Issue で知らせる</a>

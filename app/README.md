@@ -1,6 +1,6 @@
 # app/ — 本実装
 
-KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/kosoku/mock6](../idea/kosoku/mock6/index.html) を React（Vite）で作り直し、そのあと機能を足している。mock6 と違うのは、並べる学校がアドレスに残ること（`#/compare/026,040`）、トップで全国のすべての高校（国立・私立を含む）を都道府県・市区町村・学校名で探せること（`#/find/pref=12/city=12204`。校則の値があるのは千葉県立高校だけ）、画面の作りを [全国版の mock2](../idea/akazuki0117-netizen/kosoku-zenkoku/README.md) に寄せたこと（地方・都道府県の見出しと畳み、並べ替え、チェックして比較、項目のかけ合わせ、データの画面の CSV。千葉以外の校則の値は入れていない）、「書いていない」にも反応できること、反応の見本の数を「並べる」の比較だけに出すこと、チャットが県名・市区町村名と複数の条件・学校を読むこと。
+KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/kosoku/mock6](../idea/kosoku/mock6/index.html) を React（Vite）で作り直し、そのあと機能を足している。mock6 と違うのは、並べる学校がアドレスに残ること（`#/compare/026,040`）、トップで全国のすべての高校（国立・私立を含む）を都道府県・市区町村・学校名で探せること（`#/find/pref=12/city=12204`。校則の値があるのは、下の「データ」の7県だけ）、画面の作りを [全国版の mock2](../idea/akazuki0117-netizen/kosoku-zenkoku/README.md) に寄せたこと（地方・都道府県の見出しと畳み、並べ替え、チェックして比較、項目のかけ合わせ、データの画面の CSV。千葉以外の校則の値は入れていない）、「書いていない」にも反応できること、反応の見本の数を「並べる」の比較だけに出すこと、チャットが県名・市区町村名と複数の条件・学校を読むこと。
 
 | フォルダ・ファイル | 中身 |
 |---|---|
@@ -11,7 +11,7 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 | `design-drafts/` | 設計書 |
 | [`planning/`](planning/README.md) | プロダクトバックログ・バーンダウン |
 | `ui-import/` | デザインのモック |
-| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプト |
+| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプトと、千葉以外の校則を作業表から作る `build-national-rules.py` |
 
 ## つくり
 
@@ -22,6 +22,8 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 ## データ
 
 `src/data/` は mock6 の `geo.js`・`cities.js`・`schools.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_schools.py`・`build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
+
+千葉以外の校則（`src/data/rulesNational.js`）は、`analysis/dataset/processed/kousoku_national/worksheet_*.csv` から `python -I -X utf8 app/scripts/build-national-rules.py` で作る。載せるのは、教育委員会から「差し支えない」と回答があった県だけ（2026-12-26 時点で栃木・埼玉・岐阜・静岡・三重・和歌山の291校）。回答が来たら、スクリプトの `PUBLISH` と `src/lib/permission.js` の両方に県を足して作り直す。値は人の確認前の AI の下書きで、画面と CSV にもそう出す。
 
 ## src/ の中
 
