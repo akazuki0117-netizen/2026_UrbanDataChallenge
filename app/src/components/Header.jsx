@@ -4,6 +4,7 @@ import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
 import { comparePath } from "../lib/route.js";
 import { CSV_ICON, Icon, LIST_ICON, MAP_ICON, SEARCH_ICON, TRAY_ICON } from "./common.jsx";
+import Wordmark from "./Wordmark.jsx";
 
 const LOGO = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20v-4h3v4";
 
@@ -160,8 +161,8 @@ export default function Header({ onHome, onFind }) {
   const current = (on) => (on ? "page" : undefined);
   return (
     <header className="bar" ref={barRef}>
-      <button type="button" className="logo" id="go-home" aria-label="KOSOKU Beta版 トップ" aria-current={current(view === "home")} onClick={onHome}>
-        <Icon d={LOGO} /><span className="logo-text">KOSOKU<span className="logo-beta">Beta版</span></span>
+      <button type="button" className="logo" id="go-home" aria-label="KŌSOKU（校則） Beta版 トップ" aria-current={current(view === "home")} onClick={onHome}>
+        <Icon d={LOGO} /><span className="logo-text"><Wordmark /><span className="logo-beta">Beta版</span></span>
       </button>
       <nav className="nav" aria-label="画面">
         <div id="nav-tabs" className={`nav-tabs${tabsOpen ? " is-open" : ""}`} ref={tabsRef}>

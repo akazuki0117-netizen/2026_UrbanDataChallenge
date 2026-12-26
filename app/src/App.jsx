@@ -56,7 +56,7 @@ export default function App() {
   // タブの名前は、画面の見出しから作る
   useLayoutEffect(() => {
     const heading = mainRef.current && mainRef.current.querySelector("h1");
-    document.title = `${heading ? heading.textContent : TITLES[route.view]}｜KOSOKU`;
+    document.title = `${heading ? heading.textContent : TITLES[route.view]}｜KŌSOKU（校則）`;
   });
 
   // 読み上げた文は、次に同じ文が来ても読まれるように消しておく
