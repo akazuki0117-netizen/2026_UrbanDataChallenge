@@ -1,17 +1,18 @@
-/* トップ：サイトの紹介。機能ごとに画面の小さな見本（HomePreviews）を付け、お知らせ（lib/news.js）を出す。
+/* トップ：サイトの紹介。機能は、分析と一覧だけに画面の小さな見本（HomePreviews）を付け、ほかは短い文で説明する。お知らせ（lib/news.js）を出す。
  * スマホ幅では、機能をお知らせより先に出す。数は、読み込んだデータから数える（文に直接書かない） */
-import { ComparePreview, DataPreview, FindPreview, ItemsPreview, MapPreview } from "../components/HomePreviews.jsx";
+import { ItemsPreview, MapPreview } from "../components/HomePreviews.jsx";
+import { CSV_ICON, Icon, LIST_ICON, MAP_ICON, SEARCH_ICON, TRAY_ICON } from "../components/common.jsx";
 import { PREF_FILTER, RULE_ITEMS, RULE_PREFS } from "../lib/model.js";
 import { NEWS } from "../lib/news.js";
 import { TITLES, findPath } from "../lib/route.js";
 
 const n = (count) => count.toLocaleString("ja-JP");
 const GUIDES = [
-  { path: "find", Preview: FindPreview },
-  { path: "compare", Preview: ComparePreview },
-  { path: "analysis", Preview: MapPreview },
-  { path: "items", Preview: ItemsPreview },
-  { path: "data", Preview: DataPreview }
+  { path: "find", icon: SEARCH_ICON, text: "学校名や場所、校則の条件から、高校を探せます。" },
+  { path: "compare", icon: TRAY_ICON, text: "2〜3校の校則と基本情報を、項目ごとに並べて見比べられます。" },
+  { path: "data", icon: CSV_ICON, text: "校則のデータを、表計算ソフトで開ける CSV で保存できます。" },
+  { path: "analysis", icon: MAP_ICON, Preview: MapPreview },
+  { path: "items", icon: LIST_ICON, Preview: ItemsPreview }
 ];
 
 export default function HomeView({ state }) {
@@ -26,10 +27,10 @@ export default function HomeView({ state }) {
 
         <nav className="home-guides" aria-label="機能">
           <ul>
-            {GUIDES.map(({ path, Preview }) => (
+            {GUIDES.map(({ path, icon, text, Preview }) => (
               <li className={`home-guide is-${path}`} key={path}>
-                <a className="home-guide-name" href={`#/${path}`}>{TITLES[path]}</a>
-                <Preview />
+                <a className="home-guide-name" href={`#/${path}`}><span className="home-guide-icon"><Icon d={icon} /></span>{TITLES[path]}</a>
+                {Preview ? <Preview /> : <p className="home-guide-text">{text}</p>}
                 {path === "find" ? (
                   <ul className="home-prefs" aria-label="校則データのある県">
                     {RULE_PREFS.map((pref) => <li key={pref.code}><a className="choice" href={`#/${findPath({ [PREF_FILTER]: [String(pref.code)] })}`}>{pref.name} {n(pref.count)}校</a></li>)}

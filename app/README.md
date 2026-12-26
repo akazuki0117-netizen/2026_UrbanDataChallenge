@@ -31,7 +31,7 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 |---|---|
 | `lib/` | 画面を描かない計算（項目と学校 `model.js`、学校の基本情報 `edu.js`、分析と地図 `analysis.js`、反応 `reactions.js`、アドレスとパンくず `route.js`、チャットの答え `chat.js`）と、トップに出すお知らせ `news.js`（新しいものを上に足す） |
 | `store.jsx` | 画面をまたぐ状態（アドレス、並べる学校、反応、読み上げの文） |
-| `views/` | 画面ごと：トップ（紹介。`HomeView.jsx`。機能の見本は `components/HomePreviews.jsx` で、見本の学校は実在しない名前）・検索・項目・分布・学校・並べる・分析・データ |
+| `views/` | 画面ごと：トップ（紹介。`HomeView.jsx`。分析と一覧の見本は `components/HomePreviews.jsx`）・検索・項目・分布・学校・並べる・分析・データ |
 | `components/` | ヘッダー（並べるの一覧）・フッター・チャット・反応のボタンなど。検索と分布の学校一覧は、`common.jsx` の `usePages` で20校ずつに分ける（mock6 にはない。ページはアドレスの `p=2` に残す） |
 | `styles/` | mock6 の `style.css`・`chat.css` に、足した画面とスマホの表の指定を加えたもの |
 

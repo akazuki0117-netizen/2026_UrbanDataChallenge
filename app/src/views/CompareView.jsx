@@ -1,5 +1,5 @@
 /* 並べる：最大3校を、学校を列、項目を行にして並べる。横に見どころ、下に学校の基本情報 */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import {
   EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
@@ -88,13 +88,20 @@ function CompareFacts({ rows }) {
   );
 }
 
-function HeadCells({ rows }) {
-  return rows.map((row) => (
-    <th scope="col" key={row.id}><SchoolNameButton row={row}>{shortName(row)}</SchoolNameButton><span className="t-sub">{findPrefName(row.pref)}</span></th>
+// 「外す」は校則の比較の見出しだけに出す（onRemove を渡した表）
+function HeadCells({ rows, onRemove }) {
+  return rows.map((row, index) => (
+    <th scope="col" key={row.id}>
+      <SchoolNameButton row={row}>{shortName(row)}</SchoolNameButton>
+      <span className="cmp-head-sub">
+        <span className="t-sub">{findPrefName(row.pref)}</span>
+        {onRemove ? <button type="button" className="menu-remove cmp-remove" onClick={() => onRemove(row, index)} aria-label={`${row.name}を外す`}>外す</button> : null}
+      </span>
+    </th>
   ));
 }
 
-function CompareTable({ rows }) {
+function CompareTable({ rows, onRemove }) {
   const { go, compareAll, setCompareAll, compareOpen, toggleCompareRow } = useStore();
   const differ = (item) => differs(item, rows);
   const differCount = RULE_ITEMS.filter(differ).length;
@@ -161,7 +168,7 @@ function CompareTable({ rows }) {
           </label>
         </div>
         <table className="cmp-table">
-          <thead><tr><th scope="col" className="cmp-corner">項目</th><HeadCells rows={rows} /></tr></thead>
+          <thead><tr><th scope="col" className="cmp-corner">項目</th><HeadCells rows={rows} onRemove={onRemove} /></tr></thead>
           {bodies.length ? bodies : <tbody><tr className="cmp-row is-empty"><td colSpan={rows.length + 1}>違いが分かる項目はありません</td></tr></tbody>}
         </table>
       </div>
@@ -241,7 +248,7 @@ function EduTable({ rows }) {
 }
 
 export default function CompareView({ state }) {
-  const { compareIds, replaceCompare, go, findMemo, downloadCsv } = useStore();
+  const { compareIds, toggleCompare, replaceCompare, go, announce, findMemo, downloadCsv } = useStore();
   // アドレスに学校があればその学校、無ければこのブラウザの一覧。一覧で開いたときは、アドレスにも学校を残す
   const own = !state.ids.length && !state.missing;
   const rows = (own ? compareIds : state.ids).map(schoolById);
@@ -249,6 +256,24 @@ export default function CompareView({ state }) {
     if (own && compareIds.length) go(comparePath(compareIds), { replace: true });
   }, [own, compareIds, go]);
   const shared = state.ids.length > 0 && state.ids.slice().sort().join() !== compareIds.slice().sort().join();
+  // 表から学校を外す。自分の一覧を見ているときは一覧からも外し、人から届いたアドレスのときはこの画面だけ外す
+  const removedAt = useRef(-1);
+  const remove = (row, index) => {
+    removedAt.current = index;
+    const rest = rows.filter((other) => other !== row);
+    if (shared) announce(`${row.name}をこの画面から外しました（${rest.length}校）`);
+    else toggleCompare(row.id);
+    go(comparePath(rest.map((other) => other.id)), { replace: true });
+  };
+  // 押した「外す」は消えるので、次の「外す」（表がなくなったら本文）へフォーカスを移す
+  const shownKey = rows.map((row) => row.id).join();
+  useEffect(() => {
+    if (removedAt.current < 0) return;
+    const buttons = document.querySelectorAll(".cmp-remove");
+    const target = buttons[Math.min(removedAt.current, buttons.length - 1)] || document.getElementById("app");
+    removedAt.current = -1;
+    if (target) target.focus({ preventScroll: true });
+  }, [shownKey]);
   const notes = (
     <>
       {state.missing ? <p className="card" role="alert">このアドレスの学校のうち、見つからないものがありました。</p> : null}
@@ -289,7 +314,7 @@ export default function CompareView({ state }) {
       </div>
       <div className="cmp-split">
         <CompareFacts rows={rows} />
-        <CompareTable rows={rows} />
+        <CompareTable rows={rows} onRemove={remove} />
         <EduTable rows={rows} />
       </div>
     </>

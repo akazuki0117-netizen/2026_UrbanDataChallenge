@@ -26,7 +26,7 @@ export default function Footer() {
       <div className="foot-inner">
         <div className="foot-about">
           <p className="foot-logo">KOSOKU</p>
-          <p>値は、公開されている校則をもとにした AI の下書きです。千葉県の分は文書と照らし合わせていますが、人がすべてを読み直してはいません。条件や理由は、各校の文書で確かめてください。文書の記載なので、実際の運用とは違う場合があります。学校の良し悪しを評価するものではありません。</p>
+          <p>千葉県の校則の値は文書と照らし合わせていますが、人がすべてを読み直してはいません。条件や理由は、各校の文書で確かめてください。文書の記載なので、実際の運用とは違う場合があります。学校の良し悪しを評価するものではありません。</p>
           <p>
             <strong>誤りを見つけたら：</strong>
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub の Issue で知らせる</a>
