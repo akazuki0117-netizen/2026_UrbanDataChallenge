@@ -13,7 +13,7 @@
 | 層 | 範囲 | 場所 |
 |---|---|---|
 | 全国の台帳 | 全国 4,903校（千葉県は 190校：公立 128・私立 62） | このフォルダ |
-| 千葉の教育データ | 千葉県立高校 121校 × 61項目 | [`../chiba-hs-edu/`](../chiba-hs-edu/README.md) |
+| 千葉の教育データ | 千葉県立高校 121校 × 61項目 | [`../national-hs-edu/chiba-hs-edu/`](../national-hs-edu/chiba-hs-edu/README.md) |
 | 千葉の校則データ | 千葉県立高校 121校・136課程 × 24項目 | [`../chiba-kousoku-data/`](../chiba-kousoku-data/README.md) |
 
 千葉の121校は県立高校だけ。千葉県の190校のうち、市立・私立などは詳細データの対象外（`chiba_detail=0`）。

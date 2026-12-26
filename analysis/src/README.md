@@ -28,6 +28,7 @@
 | [`fetch/chiba_dropout_trend.py`](fetch/chiba_dropout_trend.py) | 分析 B：校則の公開の前後で、千葉の中退率を全国と比べる | 県の調査の PDF（年度別）、長野県の資料 | `dataset/processed/chiba/dropout_trend.csv` | akazuki0117-netizen |
 | [`fetch/chiba_cohort_retention.py`](fetch/chiba_cohort_retention.py) | 県の地域協議会の資料から、学校別の学年別生徒数と入試の数字を取り、1年 → 2年で残る割合を推計する | 県の PDF（4地区） | `dataset/processed/chiba/r7_cohort_retention.csv` | akazuki0117-netizen |
 | [`fetch/chiba_shigan_ratio.py`](fetch/chiba_shigan_ratio.py) | 千葉県の県立高校の学科別の志願倍率の PDF を表にする | 県の PDF（URL） | `dataset/processed/chiba/r8_shigan_ratio.csv` | akazuki0117-netizen |
+| [`process/maci_as_hs_edu.py`](process/maci_as_hs_edu.py) | Maci-as担当11都県879校の教育データセット初期版を学校コードで結合して作る。既存出力は上書きしない。--schema-check で追記済みCSVの61列・空欄ルールを検証 | 全国高校台帳、worksheet_Maci-as.csv、千葉県版項目一覧、既存の市区町村名・コード対応表 | `dataset/national-hs-edu/<prefecture>-hs-edu/`（11都県） | Maci-as |
 
 ## ルール
 

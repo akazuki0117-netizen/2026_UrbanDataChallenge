@@ -13,7 +13,7 @@
 - chiba-high-schools-data/ の 01・03・05・08・09・11・13・14・15・17・18
 - processed/chiba/school_geo.csv（緯度経度・市区町村コード。src/fetch/chiba_school_geocode.py で作る）
 - chiba-kousoku-data/kousoku_items.csv・kousoku_items_schema.csv（校則）
-出力：analysis/dataset/chiba-hs-edu/
+出力：analysis/dataset/national-hs-edu/chiba-hs-edu/
 - CHIBA-HS-EDU-2026.csv（UTF-8 BOM付き）
 - 項目一覧.csv
 課程ごとの表（進路・部活動・校則）は、全日制の行を使う（全日制が無い学校はその学校の課程）。進路は新しい卒業年の行を使う。
@@ -26,7 +26,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 DS = os.path.join(ROOT, "analysis", "dataset")
 HS = os.path.join(DS, "chiba-high-schools-data")
-OUT = os.path.join(DS, "chiba-hs-edu")
+OUT = os.path.join(DS, "national-hs-edu", "chiba-hs-edu")
 
 SRC_B = "千葉県教育委員会『令和7年版教育便覧』V 国・公立学校名簿（2025-05-01現在）"
 SRC_C = "千葉県教育委員会『県立中・高等学校名簿』（2026-06-18更新）"
