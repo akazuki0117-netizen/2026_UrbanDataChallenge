@@ -5,7 +5,7 @@ import { NATIONAL_RULES } from "../data/rulesNational.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
 import { GEO_CITIES } from "../data/cities.js";
 import { GEO_PREFS } from "../data/geo.js";
-import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
+import { DATA_ITEMS, EDU_ITEMS, NO_DATA, eduBin } from "./edu.js";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
 export const ANA_CHIBA = 12;
@@ -241,8 +241,27 @@ export function schoolPageById(id) {
   return page;
 }
 
+// 並べる学校。校則の無い学校も、校則を「掲載なし」、学校の基本情報を「データなし」にして同じ形にそろえる。
+// 市区町村は台帳の値を使う。校則があとから載った学校は、前のアドレス（n + 学校コード）でも校則のある学校になる
+export const NO_RULE = "掲載なし";
+const COMPARE_CACHE = new Map();
+export function compareRowById(id) {
+  const page = schoolPageById(id);
+  if (!page || !page.plain) return page;
+  if (COMPARE_CACHE.has(page.id)) return COMPARE_CACHE.get(page.id);
+  const city = GEO_CITIES.find(([code]) => code === page.city);
+  const values = {};
+  RULE_ITEMS.forEach((item) => { values[item.id] = NO_RULE; });
+  const row = {
+    ...page, course: "", docTitle: NO_RULE, evidence: {}, values,
+    edu: { ...Object.fromEntries(EDU_ITEMS.map((item) => [item.id, ""])), A04: city ? city[1] : "", ...(page.data ? page.data.edu : {}) }
+  };
+  COMPARE_CACHE.set(page.id, row);
+  return row;
+}
+
 export function isKnown(value) {
-  return value !== UNKNOWN && value !== NO_DATA;
+  return value !== UNKNOWN && value !== NO_DATA && value !== NO_RULE;
 }
 
 // 改訂日：日付・年度、文書に書いていない、文書を確かめられない、を分ける
@@ -392,7 +411,7 @@ export const VALUE_TONES = {
   "あり": "strong", "求める": "strong", "禁止": "strong", "選べない": "strong",
   "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "あいまい": "mid",
   "なし": "weak", "求めない": "weak", "自由": "weak", "選べる": "weak",
-  "書いていない": "none", "確かめられない": "unknown"
+  "書いていない": "none", "確かめられない": "unknown", "掲載なし": "unknown"
 };
 
 export function differItems(rows) {

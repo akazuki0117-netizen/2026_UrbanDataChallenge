@@ -92,7 +92,7 @@ function SchoolRow({ row, active, picked, onPick }) {
         </td>
       ))}
       <td className="t-no" data-label="改訂日">{row.plain ? "—" : revisedText(row)}</td>
-      <td className="t-act"><SchoolRowButtons row={row} comparable={!row.plain} extra={row.plain ? null : <CsvButton row={row} />} /></td>
+      <td className="t-act"><SchoolRowButtons row={row} extra={row.plain ? null : <CsvButton row={row} />} /></td>
     </tr>
   );
 }

@@ -1,7 +1,7 @@
-/* 校則のある学校のデータを CSV にする。ブラウザの中で作り、どこにも送らない。Excel で開けるよう UTF-8 の BOM を付ける。
+/* 学校のデータを CSV にする。ブラウザの中で作り、どこにも送らない。Excel で開けるよう UTF-8 の BOM を付ける。
  * 校則の本文は入れない。文書と掲載先の URL は、画面と同じく、許諾を得た都道府県だけ入れる */
 import { DATA_ITEMS, eduText } from "./edu.js";
-import { CHECKED_ON, RULE_ITEMS, findPrefName, revisedText } from "./model.js";
+import { CHECKED_ON, NO_RULE, RULE_ITEMS, findPrefName, revisedText } from "./model.js";
 import { linkNote } from "./permission.js";
 
 function cell(value) {
@@ -14,11 +14,14 @@ export function csvText(rows) {
     .concat(RULE_ITEMS.map((item) => item.label), DATA_ITEMS.map((item) => item.label));
   const lines = rows.map((row) => {
     const note = linkNote(row.pref);
-    return [
-      findPrefName(row.pref), row.code, row.fullName, row.course, row.edu.A10 || row.edu.A04 || "",
+    const about = [findPrefName(row.pref), row.code, row.fullName, row.course, row.edu.A10 || row.edu.A04 || ""];
+    const data = DATA_ITEMS.map((item) => eduText(item.data, row));
+    // 校則の無い学校（並べるから）：文書の列と校則の列は、すべて「掲載なし」
+    if (row.plain) return about.concat(Array(7).fill(NO_RULE), RULE_ITEMS.map(() => NO_RULE), data);
+    return about.concat([
       row.docTitle, revisedText(row), row.checkedOn, row.coverage, row.draft ? "人の確認前" : "文書と照合（人がすべてを読み直してはいない）",
       note || row.docUrls.join(" "), note || row.listUrl
-    ].concat(RULE_ITEMS.map((item) => row.values[item.id]), DATA_ITEMS.map((item) => eduText(item.data, row)));
+    ], RULE_ITEMS.map((item) => row.values[item.id]), data);
   });
   return "\ufeff" + [head].concat(lines).map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n";
 }

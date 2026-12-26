@@ -1,10 +1,11 @@
-/* 並べる：最大3校を、学校を列、項目を行にして並べる。横に見どころ、下に学校の基本情報 */
+/* 並べる：最大3校を、学校を列、項目を行にして並べる。横に見どころ、下に学校の基本情報。
+ * 校則の無い学校（plain）も並べられる。見どころは、校則のある学校だけで出す */
 import { useEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import {
-  EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
+  EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSourceRows, eduYear
 } from "../lib/edu.js";
-import { ANA_CHIBA, EDU_SCHOOLS, RULE_ITEMS, SCHOOLS, findPrefName, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
+import { ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, NO_RULE, RULE_ITEMS, SCHOOLS, compareRowById, findPrefName, UNKNOWN, countOf, differItems, differs, findGroups, pct, shortName } from "../lib/model.js";
 import { comparePath, trailHome } from "../lib/route.js";
 import { CSV_ICON, Crumbs, EduShort, Icon, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
@@ -88,7 +89,7 @@ function CompareFacts({ rows }) {
   );
 }
 
-// 「外す」は校則の比較の見出しだけに出す（onRemove を渡した表）
+// 「外す」は校則の比較の見出しだけに出す（onRemove を渡した表）。校則の表が無いときは、学校の基本情報の表に出す
 function HeadCells({ rows, onRemove }) {
   return rows.map((row, index) => (
     <th scope="col" key={row.id}>
@@ -106,25 +107,28 @@ function CompareTable({ rows, onRemove }) {
   const differ = (item) => differs(item, rows);
   const differCount = RULE_ITEMS.filter(differ).length;
   const allDiffer = differCount === RULE_ITEMS.length;
+  // 校則のある学校が1校だけのときは、違いを比べられないので、すべての項目を出す
+  const comparable = rows.filter((row) => !row.plain).length > 1;
+  const showAll = compareAll || !comparable;
   const cell = (item, row, open) => {
     const value = row.values[item.id];
     const count = countOf(item.id, value);
-    const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
+    const place = value === NO_RULE ? "校則は、このサイトに載せていない" : value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
     return (
       <td key={row.id}>
         <span className="sr-only">{row.name}：{value}</span>
         <span aria-hidden="true" className="cmp-cell"><ToneChip value={value} /></span>
         {open ? (
           <span className="cmp-more">
-            <span>参照先：{place}</span>
-            <span>全体：{pct(count, SCHOOLS.length)}%（{count} / {SCHOOLS.length}校）</span>
+            <span>{row.plain ? place : `参照先：${place}`}</span>
+            {row.plain ? null : <span>全体：{pct(count, SCHOOLS.length)}%（{count} / {SCHOOLS.length}校）</span>}
           </span>
         ) : null}
       </td>
     );
   };
   const bodies = RULE_GROUPS.map((group, index) => {
-    const items = group.items.filter((item) => compareAll || differ(item));
+    const items = group.items.filter((item) => showAll || differ(item));
     // 出す行がないジャンルは、見出しごと出さない
     if (!items.length) return null;
     return (
@@ -134,7 +138,7 @@ function CompareTable({ rows, onRemove }) {
         </tr>
         {items.flatMap((item) => {
           const open = compareOpen.has(item.id);
-          const same = !differ(item);
+          const same = comparable && !differ(item);
           const lines = [
             <tr className={`cmp-row${same ? " is-same" : ""}${open ? " is-open" : ""}`} id={`cmp-r-${item.id}`} key={item.id}>
               <th scope="row">
@@ -163,9 +167,11 @@ function CompareTable({ rows, onRemove }) {
       <div className="card cmp" style={{ "--cmp-cols": rows.length }}>
         <div className="cmp-tools">
           <button type="button" className="cmp-jump" onClick={() => jumpTo("sec-4")}>学校の基本情報へ<span aria-hidden="true"> ↓</span></button>
-          <label className={`cmp-toggle${allDiffer ? " is-off" : ""}`}>
-            <input type="checkbox" id="cmp-diff" checked={!compareAll} disabled={allDiffer} onChange={(event) => setCompareAll(!event.target.checked)} /> 違う項目だけ（{differCount} / {RULE_ITEMS.length}）
-          </label>
+          {comparable ? (
+            <label className={`cmp-toggle${allDiffer ? " is-off" : ""}`}>
+              <input type="checkbox" id="cmp-diff" checked={!compareAll} disabled={allDiffer} onChange={(event) => setCompareAll(!event.target.checked)} /> 違う項目だけ（{differCount} / {RULE_ITEMS.length}）
+            </label>
+          ) : null}
         </div>
         <table className="cmp-table">
           <thead><tr><th scope="col" className="cmp-corner">項目</th><HeadCells rows={rows} onRemove={onRemove} /></tr></thead>
@@ -176,23 +182,36 @@ function CompareTable({ rows, onRemove }) {
   );
 }
 
+// 校則のある学校が1校も無いとき
+function NoRules() {
+  return (
+    <section className="cmp-main" aria-labelledby="sec-3">
+      <SecHead title="校則の比較" id="sec-3" />
+      <p className="card meta">並べた学校の校則は、このサイトに載せていません。</p>
+    </section>
+  );
+}
+
 function EduCell({ item, row, open }) {
   if (!eduHas(item, row)) {
     const other = eduOtherCourse(item, row);
+    const missing = !row.plain ? (row.pref === ANA_CHIBA ? "県の資料に値がない" : "千葉県だけのデータ")
+      : !row.data ? "この学校の値は集めていない"
+        : HOKKAIDO_ROWS.some((peer) => eduHas(item, peer)) ? "道の資料に値がない" : "北海道では集めていない";
     return (
       <td>
         <span className="sr-only">{row.name}：</span>
         <span className="val val-none">{NO_DATA}</span>
-        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : row.pref === ANA_CHIBA ? "県の資料に値がない" : "千葉県だけのデータ"}</span></span> : null}
+        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : missing}</span></span> : null}
       </td>
     );
   }
   const peers = item.id === "A04" ? SCHOOLS : EDU_SCHOOLS;
   let more = null;
   if (open && item.bins) {
-    const median = eduMedian(item, eduYear(item, row));
-    more = <span className="cmp-more"><span>千葉県の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
-  } else if (open) {
+    const median = eduMedian(item, eduYear(item, row), row.data ? HOKKAIDO_ROWS : undefined);
+    more = <span className="cmp-more"><span>{row.data ? "北海道" : "千葉県"}の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
+  } else if (open && !row.plain) {
     const same = peers.filter((other) => eduHas(item, other) && other.edu[item.id] === row.edu[item.id]).length;
     more = <span className="cmp-more"><span>{item.id === "A04" ? "全体" : "千葉県"}：{same} / {peers.length}校</span></span>;
   }
@@ -206,14 +225,14 @@ function EduCell({ item, row, open }) {
 }
 
 // 数値はほぼ必ず違うので「違う項目だけ」は効かせない。大小の色分け・並べ替え・点数は付けない
-function EduTable({ rows }) {
+function EduTable({ rows, onRemove }) {
   const { go, compareOpen, toggleCompareRow } = useStore();
   return (
     <section className="cmp-edu" aria-labelledby="sec-4">
       <SecHead title="学校の基本情報" id="sec-4" />
       <div className="card cmp" style={{ "--cmp-cols": rows.length }}>
         <table className="cmp-table">
-          <thead><tr><th scope="col" className="cmp-corner">項目</th><HeadCells rows={rows} /></tr></thead>
+          <thead><tr><th scope="col" className="cmp-corner">項目</th><HeadCells rows={rows} onRemove={onRemove} /></tr></thead>
           {EDU_GROUP_NAMES.map((name) => (
             <tbody className="cmp-group" key={name}>
               <tr className="cmp-ghead"><th scope="rowgroup" colSpan={rows.length + 1}>{name}</th></tr>
@@ -221,10 +240,11 @@ function EduTable({ rows }) {
                 const key = "edu-" + item.id;
                 const open = compareOpen.has(key);
                 const years = new Set(rows.filter((row) => eduHas(item, row)).map((row) => eduYear(item, row)));
+                const source = open ? eduSourceRows(item, rows) : "";
                 const notes = [
                   years.size > 1 ? "学校によって時点が違います" : "",
                   open && item.note ? item.note : "",
-                  open ? `出典：${eduSource(item)}` : ""
+                  source ? `出典：${source}` : ""
                 ].filter(Boolean);
                 return (
                   <tr className={`cmp-row${open ? " is-open" : ""}`} id={`cmp-r-${key}`} key={key}>
@@ -251,7 +271,7 @@ export default function CompareView({ state }) {
   const { compareIds, toggleCompare, replaceCompare, go, announce, findMemo, downloadCsv } = useStore();
   // アドレスに学校があればその学校、無ければこのブラウザの一覧。一覧で開いたときは、アドレスにも学校を残す
   const own = !state.ids.length && !state.missing;
-  const rows = (own ? compareIds : state.ids).map(schoolById);
+  const rows = (own ? compareIds : state.ids).map(compareRowById);
   useEffect(() => {
     if (own && compareIds.length) go(comparePath(compareIds), { replace: true });
   }, [own, compareIds, go]);
@@ -303,6 +323,7 @@ export default function CompareView({ state }) {
       </>
     );
   }
+  const ruled = rows.filter((row) => !row.plain);
   // 反応の割合は上部の「反応の全体」だけに出す。比較表の学校の列には、項目ごとの割合を出さない
   return (
     <>
@@ -312,10 +333,10 @@ export default function CompareView({ state }) {
       <div className="cmp-top">
         <button type="button" className="btn btn-small sub cmp-csv" onClick={() => downloadCsv(rows, `並べた${rows.length}校`)}><Icon d={CSV_ICON} /><span>並べた{rows.length}校をダウンロード（CSV）</span></button>
       </div>
-      <div className="cmp-split">
-        <CompareFacts rows={rows} />
-        <CompareTable rows={rows} onRemove={remove} />
-        <EduTable rows={rows} />
+      <div className={`cmp-split${ruled.length > 1 ? "" : " is-single"}`}>
+        {ruled.length > 1 ? <CompareFacts rows={ruled} /> : null}
+        {ruled.length ? <CompareTable rows={rows} onRemove={remove} /> : <NoRules />}
+        <EduTable rows={rows} onRemove={ruled.length ? undefined : remove} />
       </div>
     </>
   );

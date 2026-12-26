@@ -76,6 +76,26 @@ function BackButton({ back }) {
   ) : null;
 }
 
+// 並べる対象に入れる・外す。3校そろっているときは、入れ替えるための一覧を開く
+function CompareAction({ row }) {
+  const { compareIds, toggleCompare, setMenuOpen } = useStore();
+  const selected = compareIds.includes(row.id);
+  const full = compareIds.length >= 3 && !selected;
+  const onCompare = (event) => {
+    if (full) {
+      event.stopPropagation();
+      setMenuOpen("remove");
+    } else {
+      toggleCompare(row.id);
+    }
+  };
+  return (
+    <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>
+      {selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる"}
+    </button>
+  );
+}
+
 // 校則も千葉県の学校の基本情報も無い学校。全国の台帳の値と、あれば北海道の学校の基本情報を出す
 function PlainSchoolView({ row }) {
   const { go, schoolEntry } = useStore();
@@ -101,6 +121,7 @@ function PlainSchoolView({ row }) {
               <div><dt>学校コード</dt><dd>{row.code}</dd></div>
             </dl>
             <div className="side-actions">
+              <CompareAction row={row} />
               <button type="button" className="btn sub" onClick={() => go(mapPath)}>分析の地図で見る</button>
             </div>
           </section>
@@ -139,20 +160,9 @@ export default function SchoolView({ state }) {
 }
 
 function RuleSchoolView({ row }) {
-  const { go, compareIds, toggleCompare, setMenuOpen, schoolEntry } = useStore();
-  const selected = compareIds.includes(row.id);
-  const full = compareIds.length >= 3 && !selected;
+  const { go, schoolEntry } = useStore();
   const { trail, back } = schoolTrail(row, schoolEntry);
   const note = linkNote(row.pref); // 許諾を得ていない県は、リンクの代わりに理由を出す
-  const compareText = selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる";
-  const onCompare = (event) => {
-    if (full) {
-      event.stopPropagation();
-      setMenuOpen("remove");
-    } else {
-      toggleCompare(row.id);
-    }
-  };
   return (
     <>
       <Crumbs items={trail} />
@@ -180,7 +190,7 @@ function RuleSchoolView({ row }) {
               <div><dt>掲載先</dt><dd>{note || <a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a>}</dd></div>
             </dl>
             <div className="side-actions">
-              <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>{compareText}</button>
+              <CompareAction row={row} />
             </div>
           </section>
           <nav className="jump" aria-label="グループ">

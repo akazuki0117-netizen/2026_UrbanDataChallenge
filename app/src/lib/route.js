@@ -1,5 +1,5 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { CITY_FILTER, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, findCity, findPrefName, itemById, regionOf, schoolById, schoolPageById } from "./model.js";
+import { CITY_FILTER, ITEMS, compareRowById, PREF_FILTER, REGIONS, REGION_FILTER, findCity, findPrefName, itemById, regionOf, schoolPageById } from "./model.js";
 import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 // 「探す」で一度に選べる、項目の値の数の上限（場所と学校名は数えない）
@@ -23,7 +23,7 @@ export function parseHash(hash) {
   if (head === "compare") {
     // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
     const wanted = [...new Set((parts[1] || "").split(",").filter(Boolean))];
-    const ids = wanted.filter((id) => schoolById(id)).slice(0, 3);
+    const ids = [...new Set(wanted.map(compareRowById).filter(Boolean).map((row) => row.id))].slice(0, 3);
     return { view: "compare", ids, missing: ids.length < Math.min(wanted.length, 3) };
   }
   // トップはサイトの紹介。無い学校や項目のアドレスのときもトップを出し、そのことを知らせる

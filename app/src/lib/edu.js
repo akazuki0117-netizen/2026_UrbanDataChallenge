@@ -57,7 +57,7 @@ export const EDU_GROUP_NAMES = [...new Set(EDU_SHOWN.map((item) => item.group))]
 
 // 校則は全日制なのに、ほかの値が定時制のものしかない学校（佐倉南）。数値は出さない
 export function eduOtherCourse(item, row) {
-  return item.kind !== "text" && !row.edu.A08.includes("全日制");
+  return item.kind !== "text" && row.edu.A08 !== "" && !row.edu.A08.includes("全日制");
 }
 
 export function eduHas(item, row) {
@@ -120,6 +120,13 @@ export function eduSource(item) {
   return `千葉県教育委員会「${source.name}」${source.when ? `（${source.when}）` : ""}`;
 }
 
+// 並べるの出典。校則の無い学校（plain）は、北海道の学校の基本情報（data）か、全国の台帳の値
+export function eduSourceRows(item, rows) {
+  const names = rows.filter((row) => eduHas(item, row))
+    .map((row) => (!row.plain ? eduSource(item) : row.data ? "北海道教育委員会 Kitapath" : "文部科学省 学校コード（2025年5月1日時点）"));
+  return [...new Set(names)].join("、");
+}
+
 // 分布の画面の説明と、探すの項目の説明
 function eduHint(item) {
   const years = eduYears(item);
@@ -156,8 +163,8 @@ export const DATA_ITEMS = EDU_SHOWN.filter((item) => item.filter !== false).map(
 }));
 
 // 県内の中央値。時点が違う学校は混ぜない（SCHOOL_DATA は千葉県立高校）
-export function eduMedian(item, year) {
-  const list = SCHOOL_DATA.filter((other) => eduHas(item, other) && eduYear(item, other) === year)
+export function eduMedian(item, year, rows = SCHOOL_DATA) {
+  const list = rows.filter((other) => eduHas(item, other) && eduYear(item, other) === year)
     .map((other) => Number(other.edu[item.id]))
     .sort((a, b) => a - b);
   const mid = list.length >> 1;

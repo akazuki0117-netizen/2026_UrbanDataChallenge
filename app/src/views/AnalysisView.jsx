@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
-import { LEDGER_ROWS, RULE_ITEMS, RULE_PREFS, findGroups, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
+import { LEDGER_ROWS, RULE_ITEMS, RULE_PREFS, compareRowById, findGroups, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
   ANA_CHIBA, ANA_FAMILIES, ANA_GROUP_ICONS, ANA_JAPAN_BOX, ANA_SCHOOL_SHAPE, GEO_PREFS,
   anaArea, anaByCity, anaCity, anaCityArea, anaFamily, anaFit, anaLedgerRows, anaLevels, anaMapRows,
@@ -231,6 +231,7 @@ function Scope({ state, rows, parent }) {
         <p className="scope-doc">{anaCity(picked.city)[1]}{ledger ? `・${ledger.values.branch}` : ""}<br />この学校の校則は、載せていません</p>
         <div className="row scope-act">
           <button type="button" className="btn btn-small" onClick={() => openSchool("n" + picked.code)}>学校を開く</button>
+          <CompareButton row={compareRowById("n" + picked.code)} extraClass=" btn-small" />
         </div>
       </>
     );

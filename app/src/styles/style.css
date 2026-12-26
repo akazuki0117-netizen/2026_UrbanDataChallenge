@@ -814,6 +814,8 @@ h3 { font-size: 17px; margin: 0; }
 .edu-note { padding-left: 16px; }
 @media (min-width: 1100px) {
   .cmp-edu { grid-column: 2; }
+  .cmp-split.is-single { grid-template-columns: minmax(0, 1fr); }
+  .cmp-split.is-single .cmp-edu { grid-column: 1; }
 }
 
 .h-count { color: var(--sub); font-size: 15px; }

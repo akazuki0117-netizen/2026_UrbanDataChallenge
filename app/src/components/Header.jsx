@@ -1,7 +1,7 @@
 /* ヘッダー：ロゴ（トップへ）、検索・分析・項目・データのタブ（スマホ幅ではハンバーガーのメニュー）、並べるの一覧 */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
-import { schoolById } from "../lib/model.js";
+import { compareRowById } from "../lib/model.js";
 import { comparePath } from "../lib/route.js";
 import { CSV_ICON, Icon, LIST_ICON, MAP_ICON, SEARCH_ICON, TRAY_ICON } from "./common.jsx";
 import Wordmark from "./Wordmark.jsx";
@@ -10,7 +10,7 @@ const LOGO = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20
 
 function CompareMenu({ menuRef, onClose }) {
   const { compareIds, toggleCompare, openSchool, go, findMemo, menuOpen } = useStore();
-  const rows = compareIds.map(schoolById);
+  const rows = compareIds.map(compareRowById);
   // 移る先がいまと同じ画面でも、一覧は閉じる
   const leave = (path) => {
     onClose();

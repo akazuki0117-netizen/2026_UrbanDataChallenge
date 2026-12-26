@@ -1,7 +1,7 @@
 /* 画面をまたぐ状態：アドレス、並べる学校、反応、学校の画面への入り口、読み上げの文。
  * 並べる学校と反応はこのブラウザ（localStorage）、入り口はこのタブ（sessionStorage）にだけ残す */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { schoolById } from "./lib/model.js";
+import { compareRowById } from "./lib/model.js";
 import { loadReactions, saveReactions, REACTION_KINDS } from "./lib/reactions.js";
 import { csvSave } from "./lib/csv.js";
 import { parseHash, comparePath, findPath } from "./lib/route.js";
@@ -14,7 +14,7 @@ function loadCompare() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     if (!Array.isArray(raw)) return [];
-    return raw.filter((id) => schoolById(id)).slice(0, 3);
+    return [...new Set(raw.filter((id) => typeof id === "string").map(compareRowById).filter(Boolean).map((row) => row.id))].slice(0, 3);
   } catch (error) {
     return [];
   }
@@ -95,7 +95,7 @@ export function StoreProvider({ children }) {
   const announce = useCallback((text) => setStatus(text), []);
 
   const toggleCompare = useCallback((id) => {
-    const row = schoolById(id);
+    const row = compareRowById(id);
     const adding = !compareIds.includes(id);
     if (adding && compareIds.length >= 3) return;
     const next = adding ? compareIds.concat(id) : compareIds.filter((other) => other !== id);
