@@ -1727,3 +1727,14 @@ body:has(.chat.is-open) .to-top { display: none; }
 .ana-note { margin: 0; color: var(--sub); font-size: 13px; line-height: 1.6; }
 .edu-foot { line-height: 1.6; }
 .edu-src { display: block; }
+
+/* 分析：学校名・種類・分野を、スクロールしても上に残す。画面がせまい・低いときは、帯が隠れすぎないよう分野のボタンだけを残す */
+.ana-pin { display: contents; }
+.ana-pin .fam-switch { margin: 0; }
+.ana-pin .genre { position: sticky; top: var(--bar-h); z-index: 3; padding: 8px 0; margin: -8px 0; background: var(--bg); }
+.ana button { scroll-margin-top: calc(var(--bar-h) + 90px); }
+@media (min-width: 960px) and (min-height: 700px) {
+  .ana-pin { display: grid; gap: 10px; position: sticky; top: var(--bar-h); z-index: 3; margin-top: -16px; padding: 16px 0 8px; background: var(--bg); }
+  .ana-pin .genre { position: static; padding: 0; margin: 0; }
+  .ana button { scroll-margin-top: calc(var(--bar-h) + 270px); }
+}

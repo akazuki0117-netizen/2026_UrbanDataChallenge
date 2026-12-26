@@ -485,6 +485,15 @@ export default function AnalysisView({ state }) {
     go(anaPath(state, { on: same ? null : { itemId: item.id, value } }), { replace: true });
   };
 
+  // 帯を送った先で種類・分野を替えたとき、固定した欄のすぐ下に、替えた先のはじめの帯を出す
+  const showFirst = () => setTimeout(() => {
+    const first = document.querySelector(".ana-pin ~ *");
+    const pins = [...document.querySelectorAll(".ana-pin, .ana-pin .genre")].filter((el) => getComputedStyle(el).position === "sticky");
+    if (!first || !pins.length) return;
+    const over = Math.max(...pins.map((el) => el.getBoundingClientRect().bottom)) - first.getBoundingClientRect().top;
+    if (over > 0) window.scrollBy({ top: -over - 4, behavior: "instant" });
+  }, 60);
+
   const onFamily = (id) => {
     if (id === state.fam) return;
     const next = ANA_FAMILIES.find((row) => row.id === id);
@@ -492,9 +501,13 @@ export default function AnalysisView({ state }) {
     const on = state.on && next.items.some((item) => item.id === state.on.itemId) ? state.on : null;
     announce(`${next.label}の帯を表示しました`);
     go(anaPath(state, { fam: next.id, group: "", on }), { replace: true });
+    showFirst();
   };
 
-  const onGroup = (value) => go(anaPath(state, { group: value }), { replace: true });
+  const onGroup = (value) => {
+    go(anaPath(state, { group: value }), { replace: true });
+    showFirst();
+  };
 
   // マウスを重ねた形の名前と数を出す
   const onPointerMove = (event) => {
@@ -526,8 +539,11 @@ export default function AnalysisView({ state }) {
           <MapLegend state={state} move={move} go={go} />
         </section>
         <div className="dash-main">
-          <Scope state={state} rows={rows} parent={parent} />
-          <Groups state={state} onFamily={onFamily} onGroup={onGroup} />
+          {/* 学校名・種類・分野は、帯を送っても上に残す（せまい画面では分野のボタンだけ） */}
+          <div className="ana-pin">
+            <Scope state={state} rows={rows} parent={parent} />
+            <Groups state={state} onFamily={onFamily} onGroup={onGroup} />
+          </div>
           {barRows.length && anaHiddenNote(state) ? <p className="ana-note">{anaHiddenNote(state)}</p> : null}
           {barRows.length ? groups.map((group, index) => (
             <section className="card ana" aria-labelledby={`a-${index}`} key={group.name}>
