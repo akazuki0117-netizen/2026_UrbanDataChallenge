@@ -5,7 +5,7 @@ import { NATIONAL_RULES } from "../data/rulesNational.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
 import { GEO_CITIES } from "../data/cities.js";
 import { GEO_PREFS } from "../data/geo.js";
-import { DATA_ITEMS, NO_DATA, eduBin } from "./edu.js";
+import { DATA_ITEMS, EDU_OF_CODE, NO_DATA, eduBin } from "./edu.js";
 
 export const LIST_URL = "https://www.pref.chiba.lg.jp/kyouiku/jisei/seitoshidou/kousoku/ichiran.html";
 export const ANA_CHIBA = 12;
@@ -180,7 +180,13 @@ function cityCodeByName(pref, name) {
 function byPlace(a, b) {
   return a.pref - b.pref || a.no.localeCompare(b.no, "ja");
 }
-export const SCHOOLS = RECORDS.sort(byPlace).map((row) => {
+// 千葉以外の学校の基本情報を足す。所在地は、校則のデータにある方を使う
+const HOKKAIDO_EDU = new Map(HOKKAIDO_DATA.map((row) => [row.code, { ...row.edu, mixed: /定時制|通信制/.test(row.edu.A08) ? "B" : "" }]));
+function withEdu(row) {
+  const edu = row.pref === ANA_CHIBA ? null : EDU_OF_CODE.get(row.code) || HOKKAIDO_EDU.get(row.code);
+  return edu ? { ...row, edu: { ...edu, A04: row.edu.A04 || edu.A04, A10: row.edu.A10 || edu.A10 } } : row;
+}
+export const SCHOOLS = RECORDS.sort(byPlace).map(withEdu).map((row) => {
   const values = {};
   RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
   // 学校の基本情報は区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
@@ -195,24 +201,46 @@ export const SCHOOLS = RECORDS.sort(byPlace).map((row) => {
 export const RULE_PREFS = [...new Set(SCHOOLS.map((row) => row.pref))]
   .map((code) => ({ code, name: GEO_PREFS[code - 1][1], count: SCHOOLS.filter((row) => row.pref === code).length }));
 export const RULE_SCOPE = `${RULE_PREFS.length}県（${RULE_PREFS.map((pref) => pref.name.replace("県", "")).join("・")}）の県立高校（全日制）`;
-// 生徒数・入試・進路の値がある県の学校。学校の基本情報の分布は、この中だけで数える
-export const EDU_SCHOOLS = SCHOOLS.filter((row) => row.pref === ANA_CHIBA);
-export function itemSchools(item) {
-  return item.data ? EDU_SCHOOLS : SCHOOLS;
-}
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
-
-// 北海道立高校の学校の基本情報。校則はまだ無いので、学校の基本情報の項目だけ値を持つ（学校の画面は schoolPageById で作る）
-export const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
-  const values = {};
-  DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
-  return { ...row, values };
-});
-
-// 学校の画面。校則のある学校はそのまま、ほかの学校は全国の台帳（と北海道の学校の基本情報）から作る。
-// id は台帳と同じ「n + 学校コード」。北海道の「h + 学校コード」でも開ける
 const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
-const HOKKAIDO_BY_CODE = new Map(HOKKAIDO_ROWS.map((row) => [row.code, row]));
+
+// 校則を載せていない学校のうち、学校の基本情報があるもの。学校の基本情報の項目だけ値を持つ（学校の画面は schoolPageById で作る）
+const PLAIN_EDU_ROWS = HOKKAIDO_DATA.map((row) => ({ ...row, edu: { ...row.edu, mixed: /定時制|通信制/.test(row.edu.A08) ? "B" : "" } }))
+  .concat([...EDU_OF_CODE].filter(([code]) => LEDGER_BY_CODE.has(code)).map(([code, edu]) => {
+    const { pref, city, x, y, name } = LEDGER_BY_CODE.get(code);
+    return { id: "h" + code, code, pref, city, x, y, name, fullName: name.replace(/高校/, "高等学校"), edu };
+  }))
+  .filter((row) => !SCHOOL_BY_CODE.has(row.code))
+  .map((row) => {
+    const values = {};
+    DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
+    return { ...row, plain: true, values };
+  });
+// 学校の基本情報（生徒数・入試・進路）がある学校。分布・中央値・校数は、県の中だけで数える
+export const EDU_ROWS = SCHOOLS.filter((row) => DATA_ITEMS.some((item) => row.values[item.id] !== NO_DATA)).concat(PLAIN_EDU_ROWS);
+const EDU_BY_PREF = new Map();
+EDU_ROWS.forEach((row) => EDU_BY_PREF.set(row.pref, (EDU_BY_PREF.get(row.pref) || []).concat(row)));
+export function eduSchools(pref) {
+  return EDU_BY_PREF.get(pref) || [];
+}
+// その項目の値がある県。itemId で調べる
+const EDU_PREFS_OF = new Map(DATA_ITEMS.map((item) => [item.id, [...EDU_BY_PREF.keys()].sort((a, b) => a - b)
+  .filter((pref) => eduSchools(pref).some((row) => row.values[item.id] !== NO_DATA))]));
+export function eduPrefsOf(itemId) {
+  return EDU_PREFS_OF.get(itemId) || [];
+}
+// 「県内」「都内」など
+export function insideName(pref) {
+  return { 1: "道内", 13: "都内", 26: "府内", 27: "府内" }[pref] || "県内";
+}
+export function itemSchools(item, pref = ANA_CHIBA) {
+  return item.data ? eduSchools(pref) : SCHOOLS;
+}
+export { PLAIN_EDU_ROWS };
+
+// 学校の画面。校則のある学校はそのまま、ほかの学校は全国の台帳と、あれば学校の基本情報から作る。
+// id は台帳と同じ「n + 学校コード」。学校の基本情報の行の「h + 学校コード」でも開ける
+const EDU_BY_CODE = new Map(PLAIN_EDU_ROWS.map((row) => [row.code, row]));
 const PLAIN_CACHE = new Map();
 export function schoolPageById(id) {
   if (!id) return null;
@@ -223,7 +251,7 @@ export function schoolPageById(id) {
   if (SCHOOL_BY_CODE.has(code)) return SCHOOL_BY_CODE.get(code);
   if (PLAIN_CACHE.has(code)) return PLAIN_CACHE.get(code);
   const ledger = LEDGER_BY_CODE.get(code);
-  const data = HOKKAIDO_BY_CODE.get(code);
+  const data = EDU_BY_CODE.get(code);
   if (!ledger && !data) return null;
   const base = ledger || data;
   const page = {
@@ -325,7 +353,7 @@ export function regionOf(pref) {
 export const FIND_ROWS = SCHOOLS.concat(
   LEDGER_ROWS.filter((row) => !SCHOOL_BY_CODE.has(row.code))
     .map((row) => {
-      const data = HOKKAIDO_BY_CODE.get(row.code);
+      const data = EDU_BY_CODE.get(row.code);
       return {
         id: row.id, code: row.code, plain: true, est: row.est, pref: row.pref, city: row.city, no: "", docTitle: "",
         name: row.name, fullName: row.name.replace(/高校/, "高等学校"),

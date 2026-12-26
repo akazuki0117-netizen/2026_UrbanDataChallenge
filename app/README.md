@@ -11,7 +11,7 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 | `design-drafts/` | 設計書 |
 | [`planning/`](planning/README.md) | プロダクトバックログ・バーンダウン |
 | `ui-import/` | デザインのモック |
-| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプトと、千葉以外の校則を作業表から作る `build-national-rules.py` |
+| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプトと、千葉以外の校則を作業表から作る `build-national-rules.py`、学校の基本情報を県の表から作る `build-national-edu.py` |
 
 ## つくり
 
@@ -24,6 +24,8 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 `src/data/` は mock6 の `geo.js`・`cities.js`・`schools.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_schools.py`・`build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
 
 千葉以外の校則（`src/data/rulesNational.js`）は、`analysis/dataset/processed/kousoku_national/worksheet_*.csv` から `python -I -X utf8 app/scripts/build-national-rules.py` で作る。載せるのは、教育委員会から「差し支えない」と回答があった県だけ（2026-12-26 時点で栃木・埼玉・岐阜・静岡・三重・和歌山の335校）。県は `analysis/dataset/national-kousoku-data/prefecture_permission.csv` の「公開OK」から取る。回答が来たら、[作り直し方](../analysis/dataset/national-kousoku-data/README.md) の順に動かし、`src/lib/permission.js` も直す。値は人の確認前の AI の下書き。画面には出さず、「質問する」の回答と CSV の「値の作り方」に「人の確認前」とだけ書く。
+
+千葉・北海道以外の学校の基本情報（`src/data/eduNational.js`）は、`analysis/dataset/national-hs-edu/` の各県の表から `python -I -X utf8 app/scripts/build-national-edu.py` で作る（2026-12-26 時点で44県2,667校）。掲載を断られた県と、定時制・通信制だけの学校は入れない。時点と数え方が県で違うので、分布・中央値・「同じ区分の学校数」は、その県の中だけで数える。入試と進路は、全国の分析に出さない。出典と時点は、学校・分布・比較の画面と CSV に出す。
 
 学校番号（No）は「都道府県コード-3桁」（例：12-001）。千葉の3桁は県の校則一覧の番号、ほかの県は学校コードの順。
 

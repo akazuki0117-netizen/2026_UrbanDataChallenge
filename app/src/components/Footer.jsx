@@ -9,6 +9,7 @@ const SOURCES = [
   { pref: 12, href: LIST_URL, label: "千葉県の校則一覧" },
   { label: "千葉以外：各校が公開している校則の文書（学校の画面に掲載先）" },
   { label: "千葉県教育委員会（教育便覧、学校名簿、通学区域、志願者確定数、地域協議会の基礎資料）を整理" },
+  { label: "千葉・北海道以外の学校の基本情報：各都道府県教育委員会などの公表値を整理（学校の画面に出典）" },
   { href: "https://nlftp.mlit.go.jp/ksj/", label: "国土数値情報（行政区域データ）を加工" },
   { href: "https://msearch.gsi.go.jp/", label: "国土地理院（学校の位置）" },
   { href: "https://www.mext.go.jp/b_menu/toukei/mext_01087.html", label: "文部科学省 学校コード（2025年5月1日時点）を加工" },

@@ -1,11 +1,11 @@
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
- * 項目の種類は2つ。校則は許諾を得た県など（model.js の RULE_PREFS）、学校の基本情報は千葉県立・北海道立高校。どちらも無い場所の地図には、全国の台帳の学校を色なしで出す。
+ * 項目の種類は2つ。校則は許諾を得た県など（model.js の RULE_PREFS）、学校の基本情報は値のある学校（model.js の EDU_ROWS）。どちらも無い場所の地図には、全国の台帳の学校を色なしで出す。
  * どの都道府県も、市区町村 → 学校まで入れる。校則の値がある学校の画面は、校則を載せている県だけ。 */
 import { GEO_PREFS } from "../data/geo.js";
 import { GEO_CITIES, GEO_AREAS } from "../data/cities.js";
-import { DATA_ITEMS } from "./edu.js";
+import { DATA_ITEMS, eduLocal } from "./edu.js";
 import {
-  ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, shortName
+  ANA_CHIBA, EDU_ROWS, LEDGER_ROWS, PLAIN_EDU_ROWS, RULE_ITEMS, SCHOOLS, eduPrefsOf, isKnown, shortName
 } from "./model.js";
 
 export { ANA_CHIBA, GEO_PREFS };
@@ -27,12 +27,10 @@ export const ANA_GROUP_ICONS = {
 };
 export const ANA_SCHOOL_SHAPE = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4";
 
-const DATA_ROWS = EDU_SCHOOLS.concat(HOKKAIDO_ROWS);
-
 // 項目の種類。分析の画面では、どれか1つの帯を出す。rows はその種類の値を持つ学校
 export const ANA_FAMILIES = [
   { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS },
-  { id: "data", label: "学校の基本情報", items: DATA_ITEMS, rows: DATA_ROWS }
+  { id: "data", label: "学校の基本情報", items: DATA_ITEMS, rows: EDU_ROWS }
 ];
 
 export function anaFamily(state) {
@@ -71,11 +69,11 @@ export function anaShownCities(state) {
   return state.area ? cities.filter(([code]) => anaCityArea(code) === anaArea(state.area)) : cities;
 }
 
-// 地図で選べる学校：千葉県立高校、北海道立高校、全国の台帳。id の頭で見分ける（001 / h… / n…）
+// 地図で選べる学校：校則のある学校、学校の基本情報だけがある学校、全国の台帳。id の頭で見分ける（001・D… / h… / n…）
 let anaRowIndex = null;
 export function anaRowById(id) {
   if (!id) return null;
-  if (!anaRowIndex) anaRowIndex = new Map(SCHOOLS.concat(HOKKAIDO_ROWS, LEDGER_ROWS).map((row) => [row.id, row]));
+  if (!anaRowIndex) anaRowIndex = new Map(SCHOOLS.concat(PLAIN_EDU_ROWS, LEDGER_ROWS).map((row) => [row.id, row]));
   return anaRowIndex.get(id) || null;
 }
 
@@ -110,9 +108,20 @@ export function anaValues(item, rows) {
   return item.values.filter(isKnown).concat(extra, tail);
 }
 
-// 名前の項目（学区）は都道府県ごとに値が違うので、全国の段では出さない
+// 学校の基本情報：全国の段では、県をまたいで比べない項目（学区・入試・進路）を出さない。県の段では、値がある項目だけを出す
 export function anaShownItems(state) {
-  return anaFamily(state).items.filter((item) => state.pref || !(item.data && item.data.kind === "text"));
+  return anaFamily(state).items.filter((item) => !item.data || (state.pref ? eduPrefsOf(item.id).includes(state.pref) || !eduAny(state.pref) : !eduLocal(item.data)));
+}
+function eduAny(pref) {
+  return EDU_ROWS.some((row) => row.pref === pref);
+}
+// 出していない項目の説明
+export function anaHiddenNote(state) {
+  if (anaFamily(state).id !== "data") return "";
+  if (!state.pref) return "学区・入試・進路は、時点や数え方が県で違うため、都道府県を選ぶと出ます。";
+  const shown = anaShownItems(state);
+  const hidden = DATA_ITEMS.filter((item) => !shown.includes(item));
+  return hidden.length ? `${anaPrefName(state.pref)}でまだ集めていない項目：${hidden.map((item) => item.label).join("・")}` : "";
 }
 
 export function parseAnalysis(parts) {

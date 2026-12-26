@@ -2,10 +2,10 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import {
-  EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
+  EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduLocal, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
 } from "../lib/edu.js";
-import { ANA_CHIBA, EDU_SCHOOLS, RULE_ITEMS, SCHOOLS, findPrefName, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
-import { comparePath, trailHome } from "../lib/route.js";
+import { RULE_ITEMS, SCHOOLS, UNKNOWN, countOf, differItems, differs, eduPrefsOf, eduSchools, findGroups, findPrefName, pct, schoolById, shortName } from "../lib/model.js";
+import { comparePath, distPath, trailHome } from "../lib/route.js";
 import { CSV_ICON, Crumbs, EduShort, Icon, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
@@ -183,18 +183,18 @@ function EduCell({ item, row, open }) {
       <td>
         <span className="sr-only">{row.name}：</span>
         <span className="val val-none">{NO_DATA}</span>
-        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : row.pref === ANA_CHIBA ? "県の資料に値がない" : "千葉県だけのデータ"}</span></span> : null}
+        {open || other ? <span className="cmp-more"><span>{other ? "元のデータは定時制の値だけ" : item.id === "A04" || eduPrefsOf(item.id).includes(row.pref) ? "資料に値がない" : `${findPrefName(row.pref)}はまだ集めていません`}</span></span> : null}
       </td>
     );
   }
-  const peers = item.id === "A04" ? SCHOOLS : EDU_SCHOOLS;
+  const peers = item.id === "A04" ? SCHOOLS : eduSchools(row.pref);
   let more = null;
   if (open && item.bins) {
-    const median = eduMedian(item, eduYear(item, row));
-    more = <span className="cmp-more"><span>千葉県の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row)}の` : ""}{median.n}校）</span></span>;
+    const median = eduMedian(item, eduYear(item, row), peers);
+    more = <span className="cmp-more"><span>{findPrefName(row.pref)}の中央値：{eduNumber(item, median.value)}（{item.year ? `${eduYear(item, row) || "時点不明"}の` : ""}{median.n}校）</span></span>;
   } else if (open) {
     const same = peers.filter((other) => eduHas(item, other) && other.edu[item.id] === row.edu[item.id]).length;
-    more = <span className="cmp-more"><span>{item.id === "A04" ? "全体" : "千葉県"}：{same} / {peers.length}校</span></span>;
+    more = <span className="cmp-more"><span>{item.id === "A04" ? "全体" : findPrefName(row.pref)}：{same} / {peers.length}校</span></span>;
   }
   return (
     <td>
@@ -221,10 +221,12 @@ function EduTable({ rows }) {
                 const key = "edu-" + item.id;
                 const open = compareOpen.has(key);
                 const years = new Set(rows.filter((row) => eduHas(item, row)).map((row) => eduYear(item, row)));
+                const prefs = [...new Set(rows.filter((row) => eduHas(item, row)).map((row) => row.pref))];
                 const notes = [
+                  prefs.length > 1 && item.kind !== "text" && eduLocal(item) ? "県によって数え方が違います" : "",
                   years.size > 1 ? "学校によって時点が違います" : "",
                   open && item.note ? item.note : "",
-                  open ? `出典：${eduSource(item)}` : ""
+                  ...(open && item.id !== "A04" ? prefs.map((pref) => `出典：${eduSource(item, pref)}`) : [])
                 ].filter(Boolean);
                 return (
                   <tr className={`cmp-row${open ? " is-open" : ""}`} id={`cmp-r-${key}`} key={key}>
@@ -232,7 +234,7 @@ function EduTable({ rows }) {
                       <button type="button" className="cmp-item" aria-expanded={open ? "true" : "false"} onClick={() => toggleCompareRow(key)}><span>{item.label}</span></button>
                       {notes.map((note) => <span className="edu-note" key={note}>{note}</span>)}
                       {open && eduItemOf(item) ? (
-                        <button type="button" className="t-link edu-note" onClick={() => go("dist/" + item.id)}>{item.label}の分布を見る<span aria-hidden="true"> ›</span></button>
+                        <button type="button" className="t-link edu-note" onClick={() => go(distPath(item.id, "", 1, prefs[0]))}>{item.label}の分布を見る<span aria-hidden="true"> ›</span></button>
                       ) : null}
                     </th>
                     {rows.map((row) => <EduCell key={row.id} item={item} row={row} open={open} />)}

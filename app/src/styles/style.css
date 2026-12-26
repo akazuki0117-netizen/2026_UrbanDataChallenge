@@ -1720,3 +1720,10 @@ body:has(.chat.is-open) .to-top { display: none; }
 }
 .sitemap-groups h3 { margin: 0; }
 .foot-col a[aria-current="page"] { font-weight: 800; }
+
+/* 学校の基本情報：都道府県の選択、まだ集めていない項目、出典 */
+.dist-pref { display: grid; gap: 4px; }
+.dist-pref .input { max-width: 320px; }
+.ana-note { margin: 0; color: var(--sub); font-size: 13px; line-height: 1.6; }
+.edu-foot { line-height: 1.6; }
+.edu-src { display: block; }

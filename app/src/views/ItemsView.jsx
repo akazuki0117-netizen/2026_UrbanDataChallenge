@@ -33,7 +33,7 @@ export default function ItemsView({ state }) {
           <Fragment key={group.name}>
             {index === 0 ? <p className="fam-h">校則<span>{RULE_ITEMS.length}項目</span></p> : null}
             {index > 0 && !isRule(group.items[0]) && isRule(GROUPS[index - 1].items[0])
-              ? <p className="fam-h">学校の基本情報<span>{DATA_ITEMS.length}項目・千葉県教育委員会の公表値</span></p>
+              ? <p className="fam-h">学校の基本情報<span>{DATA_ITEMS.length}項目・都道府県教育委員会などの公表値</span></p>
               : null}
             <section className={`item-group${group.name === current ? " is-current" : ""}`} data-group={group.name} hidden={!inGroup}>
               <h2>{group.name} <span className="h-count">{group.items.length}</span></h2>

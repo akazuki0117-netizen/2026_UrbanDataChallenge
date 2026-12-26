@@ -1,34 +1,39 @@
 /* 学校：1校の学校の基本情報と校則18項目を、同じ形で見る。参照先（根拠の場所）を添える。反応のボタンは分布の画面だけに置く。
  * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校の基本情報で画面を作る */
 import { useStore } from "../store.jsx";
-import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf } from "../lib/edu.js";
-import { ANA_CHIBA, EDU_SCHOOLS, HOKKAIDO_ROWS, RULE_ITEMS, findGroups, isKnown, revisedText, schoolPageById } from "../lib/model.js";
+import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduSource } from "../lib/edu.js";
+import { ANA_CHIBA, RULE_ITEMS, eduPrefsOf, eduSchools, findGroups, insideName, isKnown, revisedText, schoolPageById } from "../lib/model.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { linkNote } from "../lib/permission.js";
-import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
+import { distPath, trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
-// peers：区分が同じ学校を数える範囲。linked：項目名から分布の画面へ行けるか（分布は千葉県立高校だけ）
-function EduSchoolCard({ row, peers = EDU_SCHOOLS, area = "県内", linked = true }) {
+// 区分が同じ学校は、同じ県の中で数える。その県でまだ集めていない項目は、表に出さず下にまとめて書く
+function EduSchoolCard({ row }) {
   const { go } = useStore();
+  const peers = eduSchools(row.pref);
+  const area = insideName(row.pref);
+  const inPref = (item) => row.pref === ANA_CHIBA || (item.id === "A04" ? Boolean(row.edu.A04) : eduPrefsOf(item.id).includes(row.pref));
+  const missing = EDU_SHOWN.filter((item) => !inPref(item));
+  const sources = row.pref === ANA_CHIBA ? [] : [...new Set(EDU_SHOWN.filter((item) => eduItemOf(item) && eduHas(item, row)).map((item) => eduSource(item, row.pref)).filter(Boolean))];
   return (
     <section className="card rules" aria-labelledby="g-edu">
       <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
       <table className="rule-table edu-table">
         <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">値</th><th scope="col" className="r-where">{area}で同じ区分</th></tr></thead>
-        {EDU_GROUP_NAMES.map((name) => (
+        {EDU_GROUP_NAMES.filter((name) => EDU_SHOWN.some((item) => item.group === name && inPref(item))).map((name) => (
           <tbody key={name}>
             <tr className="edu-ghead"><th scope="rowgroup" colSpan={3}>{name}</th></tr>
-            {EDU_SHOWN.filter((item) => item.group === name).map((item) => {
+            {EDU_SHOWN.filter((item) => item.group === name && inPref(item)).map((item) => {
               const listed = eduItemOf(item);
               const bin = eduBin(item, row);
               const same = peers.filter((other) => eduBin(item, other) === bin).length;
               return (
                 <tr key={item.id}>
                   <th scope="row" className="r-item">
-                    {listed && linked ? <button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button> : item.label}
+                    {listed ? <button type="button" className="t-link" onClick={() => go(distPath(item.id, "", 1, row.pref))}>{item.label}</button> : item.label}
                   </th>
                   <td className="r-val">{eduHas(item, row) ? <EduShort item={item} row={row} /> : <span className="val val-none">{NO_DATA}</span>}</td>
                   <td className="r-where">
@@ -40,6 +45,8 @@ function EduSchoolCard({ row, peers = EDU_SCHOOLS, area = "県内", linked = tru
           </tbody>
         ))}
       </table>
+      {missing.length ? <p className="edu-lead edu-foot">まだ集めていない項目：{missing.map((item) => item.label).join("・")}</p> : null}
+      {sources.length ? <p className="edu-lead edu-foot">出典：{sources.map((text) => <span className="edu-src" key={text}>{text}</span>)}</p> : null}
     </section>
   );
 }
@@ -54,7 +61,7 @@ function Where({ text }) {
 function schoolTrail(row, schoolEntry) {
   const from = schoolEntry && schoolEntry.id === row.id ? schoolEntry : null;
   const trail = from && from.kind === "dist"
-    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "", page: from.page })
+    ? trailDist({ itemId: from.itemId, openValue: from.openValue || "", page: from.page, pref: from.pref })
     : from && from.kind === "find"
       ? trailFind(from.path)
       : from && from.kind === "compare"
@@ -76,7 +83,7 @@ function BackButton({ back }) {
   ) : null;
 }
 
-// 校則も千葉県の学校の基本情報も無い学校。全国の台帳の値と、あれば北海道の学校の基本情報を出す
+// 校則を載せていない学校。全国の台帳の値と、あれば学校の基本情報を出す
 function PlainSchoolView({ row }) {
   const { go, schoolEntry } = useStore();
   const { trail, back } = schoolTrail(row, schoolEntry);
@@ -111,11 +118,11 @@ function PlainSchoolView({ row }) {
         </aside>
         <div className="school-main">
           {row.data ? (
-            <EduSchoolCard row={row.data} peers={HOKKAIDO_ROWS} area="道内" linked={false} />
+            <EduSchoolCard row={row.data} />
           ) : (
             <section className="card rules" aria-labelledby="g-edu">
               <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
-              <p className="edu-lead">この学校の基本情報は、{outOfScope ? "" : "まだ"}集めていません。</p>
+              <p className="edu-lead">この学校の基本情報は、{outOfScope ? "集めていません" : "このサイトにありません"}。</p>
             </section>
           )}
           <section className="card rules" aria-labelledby="g-rules">
@@ -191,10 +198,10 @@ function RuleSchoolView({ row }) {
           </nav>
         </aside>
         <div className="school-main">
-          {row.pref === ANA_CHIBA ? <EduSchoolCard row={row} /> : (
+          {eduSchools(row.pref).includes(row) ? <EduSchoolCard row={row} /> : (
             <section className="card rules" aria-labelledby="g-edu">
               <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
-              <p className="edu-lead">この学校の基本情報は、まだ集めていません。</p>
+              <p className="edu-lead">この学校の基本情報は、このサイトにありません。</p>
             </section>
           )}
           {RULE_GROUPS.map((group, index) => (

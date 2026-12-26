@@ -1,26 +1,27 @@
 /* 分布：1つの項目の値ごとの学校数を帯で出す。帯か値を押すと、その値の学校を出す */
 import { useStore } from "../store.jsx";
-import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
-import { EDU_SCHOOLS, RULE_ITEMS, RULE_PREFS, cityName, findPrefName, isRule, itemById, itemSchools, pct, segTone } from "../lib/model.js";
+import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduLead, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
+import { ANA_CHIBA, RULE_ITEMS, RULE_PREFS, eduPrefsOf, eduSchools, findCity, findPrefName, isKnown, isRule, itemById, itemSchools, pct, segTone } from "../lib/model.js";
+import { anaValues } from "../lib/analysis.js";
 import { distPath, trailDist } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 import { ReactionCard } from "../components/Reactions.jsx";
 
 // 1校を1つの点にして、数値の位置に並べる。点の色は区分の色。同じ位置の点は上に積む。
 // 時点が違う学校は、時点ごとに段を分ける（混ぜて比べない）
-function EduStrip({ item, openValue }) {
+function EduStrip({ item, pref, openValue }) {
   const { openSchool } = useStore();
   const edu = item.data;
   if (!edu.bins) return null;
-  const all = EDU_SCHOOLS.filter((row) => eduHas(edu, row));
+  const all = eduSchools(pref).filter((row) => eduHas(edu, row));
   const nums = all.map((row) => Number(row.edu[edu.id]));
   const lo = Math.min(...nums);
   const hi = Math.max(...nums);
   const x = (n) => (hi > lo ? ((n - lo) / (hi - lo)) * 100 : 50);
   const labels = eduBinLabels(edu);
-  const years = edu.year ? eduYears(edu) : [""];
+  const years = edu.year ? eduYears(edu, all) : [""];
   const summary = years.map((year) => {
-    const median = eduMedian(edu, year);
+    const median = eduMedian(edu, year, all);
     return `${year ? `${year}の` : ""}${median.n}校の中央値は${eduNumber(edu, median.value)}`;
   }).join("、");
   return (
@@ -30,7 +31,7 @@ function EduStrip({ item, openValue }) {
       <div className="strip" aria-hidden="true">
         {years.map((year) => {
           const list = all.filter((row) => eduYear(edu, row) === year)
-            .sort((a, b) => Number(a.edu[edu.id]) - Number(b.edu[edu.id]) || a.no.localeCompare(b.no));
+            .sort((a, b) => Number(a.edu[edu.id]) - Number(b.edu[edu.id]) || a.code.localeCompare(b.code));
           const stack = {};
           let top = 0;
           const dots = list.map((row) => {
@@ -53,7 +54,7 @@ function EduStrip({ item, openValue }) {
               ></button>
             );
           });
-          const median = eduMedian(edu, year);
+          const median = eduMedian(edu, year, all);
           return (
             <div className="strip-row" key={year}>
               {year ? <p className="strip-year">{year}（{list.length}校）</p> : null}
@@ -66,7 +67,7 @@ function EduStrip({ item, openValue }) {
         })}
         <div className="strip-axis"><span>{eduNumber(edu, lo)}</span><span>{eduNumber(edu, hi)}</span></div>
       </div>
-      <p className="strip-source">出典：{eduSource(edu)}</p>
+      <p className="strip-source">出典：{eduSource(edu, pref)}</p>
     </section>
   );
 }
@@ -74,18 +75,20 @@ function EduStrip({ item, openValue }) {
 export default function DistView({ state }) {
   const { go } = useStore();
   const item = itemById(state.itemId);
-  const schools = itemSchools(item);
+  const { pref } = state;
+  const schools = itemSchools(item, pref);
+  const path = (value, page) => distPath(state.itemId, value, page, pref);
   const total = schools.length;
-  const parts = item.values.map((value, index) => ({
+  const parts = (item.data ? anaValues(item, schools) : item.values).map((value, index) => ({
     value,
     tone: segTone(value, index, item),
     rows: schools.filter((row) => row.values[item.id] === value)
-  }));
+  })).filter((part) => !item.data || part.rows.length || (isKnown(part.value) && item.data.bins));
   const openPart = parts.find((part) => part.value === state.openValue && part.rows.length);
   const pick = (value) => {
-    go(distPath(state.itemId, state.openValue === value ? "" : value), { replace: true });
+    go(path(state.openValue === value ? "" : value), { replace: true });
   };
-  const { pageRows, listRef, pager } = usePages(openPart ? openPart.rows : [], state.page, (page) => distPath(state.itemId, state.openValue, page));
+  const { pageRows, listRef, pager } = usePages(openPart ? openPart.rows : [], state.page, (page) => path(state.openValue, page));
   // 前後の項目は、校則なら校則、学校の基本情報なら学校の基本情報の中で動く
   const family = isRule(item) ? RULE_ITEMS : DATA_ITEMS;
   const index = family.findIndex((row) => row.id === item.id);
@@ -94,9 +97,17 @@ export default function DistView({ state }) {
   return (
     <>
       <Crumbs items={trailDist(state)} />
-      <PageHead eyebrow={item.group} title={item.label} lead={item.hint} />
+      <PageHead eyebrow={item.group} title={item.label} lead={item.data ? eduLead(item.data, pref, schools) : item.hint} />
+      {item.data ? (
+        <div className="card dist-pref">
+          <label htmlFor="dist-pref" className="field-label">都道府県</label>
+          <select id="dist-pref" className="input select" value={pref} onChange={(event) => go(distPath(state.itemId, "", 1, Number(event.target.value)), { replace: true })}>
+            {eduPrefsOf(item.id).map((code) => <option key={code} value={code}>{findPrefName(code)}（{eduSchools(code).length}校）</option>)}
+          </select>
+        </div>
+      ) : null}
       <div className="card dist-chart">
-        <p className="dist-total">{item.data ? "千葉県立高校" : `${RULE_PREFS.length}県の県立高校`}{total}校の内訳</p>
+        <p className="dist-total">{item.data ? pref === ANA_CHIBA ? "千葉県立高校" : `${findPrefName(pref)}の公立高校` : `${RULE_PREFS.length}県の県立高校`}{total}校の内訳</p>
         <div className="dist-bar" role="group" aria-label={`${item.label}の内訳`}>
           {parts.filter((part) => part.rows.length).map((part) => {
             const n = part.rows.length;
@@ -135,20 +146,20 @@ export default function DistView({ state }) {
             {pageRows.map((row) => (
               <li className="school-row" key={row.id}>
                 <p>
-                  <span className="no">{findPrefName(row.pref)}・{cityName(row.city)}・{row.course}</span><br /><strong>{row.name}</strong>
+                  <span className="no">{[findPrefName(row.pref), row.city && findCity(row.city) ? findCity(row.city).name : "", row.course].filter(Boolean).join("・")}</span><br /><strong>{row.name}</strong>
                   {item.data && item.data.bins ? <><br /><EduShort item={item.data} row={row} /></> : null}
                 </p>
-                <SchoolRowButtons row={row} />
+                <SchoolRowButtons row={row} comparable={!row.plain} />
               </li>
             ))}
           </ul>
           <Pagination {...pager} />
         </section>
       ) : null}
-      {isRule(item) ? <ReactionCard item={item} /> : <EduStrip item={item} openValue={openPart ? openPart.value : ""} />}
+      {isRule(item) ? <ReactionCard item={item} /> : <EduStrip item={item} pref={pref} openValue={openPart ? openPart.value : ""} />}
       <nav className="pager" aria-label="ほかの項目">
-        {prev ? <button type="button" className="btn sub" onClick={() => go("dist/" + prev.id)}><span aria-hidden="true">‹ </span>{prev.label}</button> : <span></span>}
-        {next ? <button type="button" className="btn sub" onClick={() => go("dist/" + next.id)}>{next.label}<span aria-hidden="true"> ›</span></button> : <span></span>}
+        {prev ? <button type="button" className="btn sub" onClick={() => go(distPath(prev.id, "", 1, pref))}><span aria-hidden="true">‹ </span>{prev.label}</button> : <span></span>}
+        {next ? <button type="button" className="btn sub" onClick={() => go(distPath(next.id, "", 1, pref))}>{next.label}<span aria-hidden="true"> ›</span></button> : <span></span>}
       </nav>
     </>
   );

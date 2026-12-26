@@ -1,5 +1,5 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { CITY_FILTER, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, findCity, findPrefName, itemById, regionOf, schoolById, schoolPageById } from "./model.js";
+import { ANA_CHIBA, CITY_FILTER, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, eduPrefsOf, findCity, findPrefName, itemById, regionOf, schoolById, schoolPageById } from "./model.js";
 import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
 // 「探す」で一度に選べる、項目の値の数の上限（場所と学校名は数えない）
@@ -14,7 +14,11 @@ export function parseHash(hash) {
   if (head === "sitemap") return { view: "sitemap" };
   if (head === "items") return { view: "items", group: parts[1] || "" };
   if (head === "dist" && itemById(parts[1])) {
-    return { view: "dist", itemId: parts[1], openValue: parts[2] || "", page: parsePage(parts.slice(3)) };
+    // 学校の基本情報の分布は、県ごと（pref=23）。無いときは千葉県
+    const picked = Number((parts.find((part) => part.startsWith("pref=")) || "").slice(5));
+    const pref = eduPrefsOf(parts[1]).includes(picked) ? picked : ANA_CHIBA;
+    const rest = parts.slice(2).filter((part) => !part.startsWith("pref="));
+    return { view: "dist", itemId: parts[1], pref, openValue: rest[0] || "", page: parsePage(rest.slice(1)) };
   }
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
@@ -104,8 +108,9 @@ export function comparePath(ids) {
   return ids.length ? "compare/" + ids.join(",") : "compare";
 }
 
-export function distPath(itemId, value = "", page = 1) {
-  return "dist/" + itemId + (value ? "/" + encodeURIComponent(value) + (page > 1 ? "/p=" + page : "") : "");
+// pref は学校の基本情報の項目だけ。値の無い県や千葉県のときは書かない
+export function distPath(itemId, value = "", page = 1, pref = ANA_CHIBA) {
+  return "dist/" + itemId + (pref !== ANA_CHIBA && eduPrefsOf(itemId).includes(pref) ? "/pref=" + pref : "") + (value ? "/" + encodeURIComponent(value) + (page > 1 ? "/p=" + page : "") : "");
 }
 
 // 同じ画面のままか（同じなら、スクロールとフォーカスをそのまま残す）
@@ -131,8 +136,8 @@ export function trailItems() {
 
 export function trailDist(state) {
   const item = itemById(state.itemId);
-  const trail = trailItems().concat({ label: item.label, path: "dist/" + item.id });
-  if (state.openValue) trail.push({ label: state.openValue, path: distPath(item.id, state.openValue, state.page) });
+  const trail = trailItems().concat({ label: item.label, path: distPath(item.id, "", 1, state.pref) });
+  if (state.openValue) trail.push({ label: state.openValue, path: distPath(item.id, state.openValue, state.page, state.pref) });
   return trail;
 }
 

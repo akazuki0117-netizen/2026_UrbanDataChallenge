@@ -142,7 +142,7 @@ export function StoreProvider({ children }) {
   // 学校の画面を開く。どこから来たかを覚えて、パンくずと「戻る」に使う
   const openSchool = useCallback((id, fromMenu) => {
     let entry;
-    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "", page: route.page };
+    if (!fromMenu && route.view === "dist") entry = { id, kind: "dist", itemId: route.itemId, openValue: route.openValue || "", page: route.page, pref: route.pref };
     else if (!fromMenu && route.view === "find") entry = { id, kind: "find", path: findPath(route.filters, route.q, route.page) };
     else if (!fromMenu && route.view === "analysis") entry = { id, kind: "analysis", path: anaPath(route) };
     else entry = { id, kind: "compare", path: comparePath(!fromMenu && route.view === "compare" && route.ids.length ? route.ids : compareIds) };
