@@ -14,6 +14,7 @@ import SchoolView from "./views/SchoolView.jsx";
 import CompareView from "./views/CompareView.jsx";
 import DataView from "./views/DataView.jsx";
 import { DisclaimerView, PrivacyView } from "./views/PolicyView.jsx";
+import SourcesView from "./views/SourcesView.jsx";
 import AnalysisView from "./views/AnalysisView.jsx";
 
 const VIEWS = {
@@ -25,6 +26,7 @@ const VIEWS = {
   compare: CompareView,
   analysis: AnalysisView,
   data: DataView,
+  sources: SourcesView,
   privacy: PrivacyView,
   disclaimer: DisclaimerView
 };
