@@ -103,7 +103,7 @@ export const local = JSON.parse(readFileSync(new URL("../../amplify.local.json",
 
 // API を直接呼ぶときの公開キー。値は書かず、動いている画面が使っているものを読む（画面と同じ権限で試すことになる）
 async function readKey() {
-  const code = await (await fetch((process.env.E2E_BASE_URL || "http://localhost:5173") + "/src/api/client.js")).text();
+  const code = await (await fetch((process.env.E2E_BASE_URL || "http://localhost:5173") + "/src/api/client.ts")).text();
   const found = code.match(/hpk_[\w.-]+/);
   if (!found) throw new Error("画面のサーバーに公開キーがありません（aws amplifygen3 local run で起動してください）");
   return found[0];
@@ -113,6 +113,20 @@ export const HEADERS = { apikey: await readKey(), "Content-Type": "application/j
 export async function open(page, path = "find") {
   await page.goto("/#/" + path);
   await page.locator("#root h1").first().waitFor({ state: "attached", timeout: 15_000 });
+}
+
+// 学校の一覧の学校名を、最後のページまで読む（1ページに20校）
+export async function allNames(page) {
+  await page.locator(".t-name button").first().waitFor();
+  const names = [];
+  for (;;) {
+    names.push(...await page.locator(".t-name button").allInnerTexts());
+    const next = page.getByRole("button", { name: "次へ" });
+    if (!await next.count() || await next.isDisabled()) return names;
+    const first = await page.locator(".t-name button").first().innerText();
+    await next.click();
+    await expect(page.locator(".t-name button").first()).not.toHaveText(first);
+  }
 }
 
 // 学校の画面の表を、項目名 → 値 で読む

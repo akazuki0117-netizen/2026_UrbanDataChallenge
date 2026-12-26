@@ -1,8 +1,8 @@
 /* 決まりへの反応の API（テーブル rule_reactions・rule_reaction_counts と関数2つ）。増やした件数は、必ず元に戻す */
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { RULE_ITEMS } from "../../src/lib/model.js";
-import { reactable, valueId } from "../../src/lib/reactions.js";
+import { RULE_ITEMS } from "../../src/lib/model.ts";
+import { reactable, valueId } from "../../src/lib/reactions.ts";
 import { HEADERS, local, open } from "./helpers.js";
 
 const headers = HEADERS;
@@ -22,10 +22,10 @@ const react = async (request, voter, id, reaction) => {
 };
 const counts = (row) => [row.keep_count, row.revisit_count];
 
-test("R01 画面で反応できる48の決まりと、行がちょうど同じ", async ({ request }) => {
+test("R01 画面で反応できる66の決まりと、行がちょうど同じ", async ({ request }) => {
   const want = RULE_ITEMS.flatMap((item) => item.values.filter(reactable).map((value) => [valueId(item.id, value), item.id, value]));
   const got = (await get(request)).map((row) => [row.value_id, row.item_id, row.value_label]);
-  expect(got).toHaveLength(48);
+  expect(got).toHaveLength(66);
   expect(got.sort()).toEqual(want.sort());
 });
 
@@ -38,7 +38,7 @@ test("R02 割合は件数から計算した整数で、合計が100", async ({ r
 });
 
 test("R03 項目を指定すると、その項目の決まりだけを返す", async ({ request }) => {
-  expect((await get(request, "uniform_choice")).map((row) => row.value_label).sort()).toEqual(["選べない", "選べる"].sort());
+  expect((await get(request, "uniform_choice")).map((row) => row.value_label).sort()).toEqual(["選べない", "選べる", "書いていない"].sort());
   expect(await get(request, "no_such_item")).toEqual([]);
 });
 
@@ -67,7 +67,7 @@ test("R06 不正な入力はエラーになり、件数が変わらない", asyn
   const before = await one(request, id);
   const me = randomUUID();
   for (const [voter, value, reaction] of [
-    [me, "makeup.unwritten", "keep"], [me, "no.such", "keep"], [me, null, "keep"], [me, id, "like"], [me, id, ""], [null, id, "keep"], ["me", id, "keep"]
+    [me, "makeup.unknown", "keep"], [me, "no.such", "keep"], [me, null, "keep"], [me, id, "like"], [me, id, ""], [null, id, "keep"], ["me", id, "keep"]
   ]) {
     const response = await rpc(request, "set_rule_reaction", { p_voter: voter, p_value_id: value, p_reaction: reaction });
     expect(response.status(), JSON.stringify([voter, value, reaction])).toBe(400);
@@ -270,7 +270,7 @@ test("R15 学校の画面で押すと DB に数えられ、並べる画面の人
   // ほかのテストの増減が混ざらないよう、並べる画面では、押した決まり以外を始めの件数に固定する
   const base = await get(request);
   await open(page, "school/001");
-  const group = page.locator(".react-btns").first();
+  const group = page.locator(".react-btns[aria-label$='という決まりを']").first(); // 「書いていない」は、並べる画面の人数に入れない
   const label = await group.getAttribute("aria-label");
   const item = RULE_ITEMS.find((row) => label.startsWith(row.label + "が「"));
   const id = valueId(item.id, label.match(/が「(.+)」という決まりを$/)[1]);
@@ -355,4 +355,24 @@ test("R21 学校・反応を開いて押しても、取得したデータを Con
     await expect(button(rule, KEEP)).toHaveAttribute("aria-pressed", "true");
   } finally { await undo(page, request, id); }
   expect(logs.filter((text) => !text.includes("React DevTools")), "開発モードの React の案内は除く").toEqual([]);
+});
+
+test("R22 「書いていない」にも反応でき、少ないうちは割合を出さない。「確かめられない」には押せない", async ({ page, request }) => {
+  const id = "revision_procedure.unwritten";
+  const start = await one(request, id);
+  await open(page, "dist/revision_procedure");
+  await expect(block(page, "確かめられない")).toHaveCount(0);
+  const rule = block(page, "書いていない");
+  try {
+    await button(rule, REVISIT).click();
+    await expect(button(rule, REVISIT)).toHaveAttribute("aria-pressed", "true");
+    const row = await one(request, id);
+    expect(counts(row)).toEqual([start.keep_count, start.revisit_count + 1]);
+    if (row.total < 10) await expect(rule.locator(".react-result")).toHaveText(`まだ少ない（${row.total}人）`);
+    await page.reload();
+    await expect(button(rule, REVISIT)).toHaveAttribute("aria-pressed", "true");
+    await button(rule, REVISIT).click();
+    await expect(button(rule, REVISIT)).toHaveAttribute("aria-pressed", "false");
+  } finally { await undo(page, request, id); }
+  expect(await one(request, id)).toEqual(start);
 });

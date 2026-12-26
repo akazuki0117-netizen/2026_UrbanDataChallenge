@@ -1,5 +1,5 @@
 {
-  "name": "politica",
+  "name": "kosoku",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "test:e2e": "playwright test",
     "preview": "vite preview",
-    "import-mock": "node scripts/import-mock-data.mjs"
+    "import-mock": "node --experimental-strip-types scripts/import-mock-data.ts"
   },
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",

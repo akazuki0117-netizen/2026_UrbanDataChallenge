@@ -1,6 +1,6 @@
 # app/ — 本実装
 
-Politica（ポリティカ）のアプリ本体を置く。いまは KOSOKU（[idea/kosoku/mock6](../idea/kosoku/mock6/index.html)）を React（Vite）で作り直したもの。画面・URL・文言・見た目は mock6 と同じ。
+KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/kosoku/mock6](../idea/kosoku/mock6/index.html) を React（Vite）で作り直し、そのあと機能を足している。mock6 と違うのは、並べる学校がアドレスに残ること（`#/compare/026,040`）、市区町村で絞れること（`#/find/city=12204`）、「書いていない」にも反応できること、都道府県ごとに数えること、学校・校則・反応を DB から取ること、チャットが県名・市区町村名と複数の条件・学校を読むこと。
 
 | フォルダ・ファイル | 中身 |
 |---|---|
@@ -12,18 +12,19 @@ Politica（ポリティカ）のアプリ本体を置く。いまは KOSOKU（[i
 | `design-drafts/` | 設計書 |
 | [`planning/`](planning/README.md) | プロダクトバックログ・バーンダウン |
 | `ui-import/` | デザインのモック |
-| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプト、2校の追加データとマイグレーションの SQL を作るスクリプト |
+| `scripts/` | mock6 のデータを、型を付けて `src/data/` へ写すスクリプト、2校の追加データとマイグレーションの SQL を作るスクリプト |
 
 ## つくり
 
 - 画面は静的サイト。**千葉県立・北海道立高校の学校名と「学校のデータ」（所在地・学区・生徒数・入試・進路など）と、千葉県立高校の校則**を、Amplify Gen 3 のバックエンド（PostgreSQL ＋ Data API）から取る（[docs/システム構成.md](../docs/システム構成.md)）。取れないとき（10秒で打ち切り）は、エラーの画面を出す。`src/data/` の値では代用しない。起動・ビルド・デプロイは下の「ローカルで動かす」「デプロイ」のとおり
-- 画面の移動は `#/…` のアドレス（mock6 と同じ）。選んだ条件をアドレスのまま人に送れる。探す・分布で選んだ都道府県は `p=12` のように入る（`#/dist/hair_dye/p=12`）。`p=` が無ければ全国
-- **数える範囲は都道府県ごと**。探す・分布は選んだ範囲（最初は全国）、並べる・学校の「県内」はその学校の県、チャットは質問に県名があればその県。範囲は `src/lib/model.js` の `schoolsIn(pref)`・`schoolsFor(item, pref)` で決める`vite.config.ts` の `base: './'` で、どの階層に置いても動く
+- 画面の移動は `#/…` のアドレス（mock6 と同じ）。選んだ条件も、並べた学校も、アドレスのまま人に送れる。探す・分布で選んだ都道府県は `pref=12`、一覧のページは `p=2` のように入る（`#/find/pref=12/p=2`）。`pref=` が無ければ全国
+- **数える範囲は都道府県ごと**。探す・分布は選んだ範囲（最初は全国）、並べる・学校の「県内」はその学校の県、チャットは質問に県名があればその県。範囲は `src/lib/model.ts` の `schoolsIn(pref)`・`schoolsFor(item, pref)` で決める
+- `vite.config.ts` の `base: './'` で、どの階層に置いても動く
 - 並べる学校と、自分がどの反応を押したかは localStorage、チャットの履歴と学校の画面への入り口は sessionStorage にだけ残す
 
 ## データ
 
-`src/data/` は mock6 の `geo.js`・`cities.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
+`src/data/` は mock6 の `geo.js`・`cities.js`・`national.js` を、型を付けた ES モジュール（`.ts`）にして写したもの。手で直さない。mock6 の `build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す（Node.js 22.6 以上）。行の形が変わったら `src/types.ts` も直す。
 
 北海道の学校のデータは DB から取るので、`national.js` には写さない（全国の台帳だけ）。千葉県立高校の一覧と校則も DB から取るので、mock6 の `schools.js` も写さない。
 
@@ -51,7 +52,7 @@ erDiagram
 | `school_courses` | 1校×1課程（373行） | `id` | 課程（分からなければ `null`）と、県の校則一覧の番号（無い県は `null`）。`is_main` は学校を代表する課程（校則があれば、画面にはこの課程の校則を出す）、`is_offered` は県の学校データにある課程（佐倉南の全日制だけ `false`） |
 | `school_course_stats` | 1課程（118行） | `course_id` | 全日制だけの生徒数・入試。`stats_scope` が「全日制」の県（千葉）は、画面にこちらを出す |
 | `school_rules` | 1課程（136行。千葉だけ） | `course_id` | 校則の値・根拠の場所・文書の情報。一覧ページの URL と確認日は、作業表で空欄なら `null` |
-| `rule_reaction_counts` | 1つの決まり＝項目 × 値（48行） | `value_id` | 反応できる決まりの一覧と、見本の数 |
+| `rule_reaction_counts` | 1つの決まり＝項目 × 値（66行。18項目の「書いていない」を含む。「確かめられない」は入れない） | `value_id` | 反応できる決まりの一覧と、見本の数（「書いていない」は 0 件から） |
 | `rule_reactions` | 1つのブラウザ × 1つの決まり | `value_id`・`voter_hash` | 押された反応。API からは読めない |
 
 元の CSV は [`CHIBA-HS-EDU-2026.csv`](../analysis/dataset/chiba-hs-edu/README.md)、[`chiba-high-schools-data`](../analysis/dataset/chiba-high-schools-data/README.md) の 06・12、[`kousoku_items.csv`](../analysis/dataset/chiba-kousoku-data/README.md)。はじめは CSV と同じ形の3つのテーブルに入れ、`*_normalize_schools.sql` で今の形に移した（全セルの一致を確かめてから、元のテーブルを消す）。空欄は `null`。学校のテーブルは、だれでも読めて、API からは書き込めない。
@@ -81,16 +82,16 @@ python -I -X utf8 scripts/build_national_rules_migration.py migrations/<でき�
 - 空欄は推測で埋めず `null` にする。`worker`・`reviewer`・`note` は入れない
 - 残っていることは [残課題](design-drafts/分析画面のDB接続_残課題.md) の 1
 
-| 関数（`src/api/schoolsController.js`） | 返すもの |
+| 関数（`src/api/schoolsController.ts`） | 返すもの |
 |---|---|
-| `listSchools({ prefectureCode })` | 全校の `{ id, code, fullName, short, pref, rules, edu }`。`prefectureCode`（`"01"` など）を渡すと、その県だけ。`id` は学校マスターの id。`pref` は県、`rules` は校則の値（無ければ `undefined`）。`edu` は `src/lib/edu.js` の項目 id ごとの値。画面はこれを使う |
+| `listSchools({ prefectureCode })` | 全校の `{ id, code, fullName, short, pref, rules, edu }`。`prefectureCode`（`"01"` など）を渡すと、その県だけ。`id` は学校マスターの id。`pref` は県、`rules` は校則の値（無ければ `null`）。`edu` は `src/lib/edu.ts` の項目 id ごとの値。画面はこれを使う |
 | `listSchoolNames()` | 全校の `{ id, code, fullName, short }`（学校コード順） |
 | `getSchoolName(code)` | 1校の `{ id, code, fullName, short }`。無ければ `null` |
-| `getSchoolDetail(schoolId)` | 1校の `school_rules` の1行（画面に出す課程）。無ければ `null`。`src/lib/schoolDetail.js` が画面の形にする |
+| `getSchoolDetail(schoolId)` | 1校の `school_rules` の1行（画面に出す課程）。無ければ `null`。`src/lib/schoolDetail.ts` が画面の形にする |
 
 #### 決まりへの反応（`rule_reactions`・`rule_reaction_counts`）
 
-「このままでいい」「見直したい」を、1つのブラウザ × 1つの決まりに1行で持つ。学校・名前・日時は記録しない。ブラウザは、ブラウザが作るランダムな番号で見分ける。番号は DB に残さず、決まりごとに違うハッシュにするので、DB の中で同じブラウザの反応どうしは結び付けられない。画面は `src/api/reactionsController.js` から下の関数を呼び、件数は DB が数える。localStorage（`kosoku-my-reactions`）に残すのは、自分がどれを押したかと、その番号だけ。件数を取れないときは、反応の部分だけをエラーにし、見本の数では補わない。
+「このままでいい」「見直したい」を、1つのブラウザ × 1つの決まりに1行で持つ。学校・名前・日時は記録しない。ブラウザは、ブラウザが作るランダムな番号で見分ける。番号は DB に残さず、決まりごとに違うハッシュにするので、DB の中で同じブラウザの反応どうしは結び付けられない。画面は `src/api/reactionsController.ts` から下の関数を呼び、件数は DB が数える。localStorage（`kosoku-my-reactions`）に残すのは、自分がどれを押したかと、その番号だけ。件数を取れないときは、反応の部分だけをエラーにし、見本の数では補わない。
 
 | 関数（`POST <バックエンドの URL>/rest/rpc/<名前>`） | 送るもの | 返すもの |
 |---|---|---|
@@ -108,18 +109,19 @@ CSV を作り直したときは、適用済みの SQL は直さず、`aws amplif
 
 | 場所 | 中身 |
 |---|---|
-| `api/` | バックエンドの呼び出し（接続 `client.js`、学校のデータの取得 `schoolsController.js`） |
-| `lib/` | 画面を描かない計算（DB の値から学校の一覧を作る `schoolData.js`、1校の詳細 `schoolDetail.js`・`useSchoolDetails.js`、校則の値の表記 `ruleValues.js`、項目と学校 `model.js`、学校のデータ `edu.js`、分析と地図 `analysis.js`、反応 `reactions.js`、アドレスとパンくず `route.js`、チャットの答え `chat.js`） |
-| `store.jsx` | 画面をまたぐ状態（アドレス、並べる学校、反応、読み上げの文） |
+| `api/` | バックエンドの呼び出し（接続 `client.ts`、学校のデータの取得 `schoolsController.ts`、反応の件数 `reactionsController.ts`） |
+| `lib/` | 画面を描かない計算（DB の値から学校の一覧を作る `schoolData.ts`、1校の詳細 `schoolDetail.ts`・`useSchoolDetails.ts`、校則の値の表記 `ruleValues.ts`、項目と学校 `model.ts`、学校のデータ `edu.ts`、分析と地図 `analysis.ts`、反応 `reactions.ts`、アドレスとパンくず `route.ts`、チャットの答え `chat.ts`） |
+| `types.ts` | データの行・項目・学校・アドレス・反応の型 |
+| `store.tsx` | 画面をまたぐ状態（アドレス、並べる学校、反応、読み上げの文） |
 | `views/` | 画面ごと：トップ（探す）・項目・分布・学校・並べる・分析 |
-| `components/` | ヘッダー（並べるの一覧）・フッター・チャット・反応のボタンなど |
-| `styles/` | mock6 の `style.css`・`chat.css` をそのまま |
+| `components/` | ヘッダー（並べるの一覧）・フッター・チャット・反応のボタンなど。トップと分布の学校一覧は、`common.tsx` の `usePages` で20校ずつに分ける（mock6 にはない。ページはアドレスの `p=2` に残す） |
+| `styles/` | mock6 の `style.css`・`chat.css` に、足した画面とスマホの表の指定を加えたもの |
 
 ## 技術構成
 
 | 項目 | 使うもの |
 |---|---|
-| 画面 | React 19（mock6 から移した画面のコードは JS。`tsconfig.app.json` の `allowJs` でビルドに含め、型チェックは TS のファイルだけ） ＋ TypeScript |
+| 画面 | React 19 ＋ TypeScript（`strict`。`npm run build` で `src/` のすべてを型チェックする） |
 | ビルド・開発サーバー | Vite |
 | リント | oxlint |
 | DB・API | Amplify Gen 3 のバックエンド（PostgreSQL、Data API）。SDK は `@aws-amplifygen3/backend-client-js` |

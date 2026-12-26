@@ -19,7 +19,7 @@ PREFECTURES = {
         "csv": "hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv",
         "stats_scope": "学校全体",
         "stats_source": "北海道教育委員会 Kitapath の値（たたき台）",
-        # 台帳に、同じ市のほかの学校が無いもの。コードは総務省の全国地方公共団体コード（src/data/cities.js と同じ）
+        # 台帳に、同じ市のほかの学校が無いもの。コードは総務省の全国地方公共団体コード（src/data/cities.ts と同じ）
         "city_codes": {"富良野市": "01229"},
     },
 }

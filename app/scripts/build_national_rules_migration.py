@@ -24,7 +24,7 @@ from build_prefecture_migration import DATASET, MASTER, quote  # noqa: E402
 
 WORKSHEETS = os.path.join(DATASET, "processed", "kousoku_national", "worksheet_*.csv")
 SCHEMA = os.path.join(DATASET, "chiba-kousoku-data", "kousoku_items_schema.csv")
-CITIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "cities.js")
+CITIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "cities.ts")
 
 # 載せないと決まった都道府県のコード（docs/残作業.md の Q03）。例：{"99"}
 EXCLUDE_PREFECTURES = set()
@@ -64,10 +64,10 @@ def check(row, allowed):
 
 
 class Cities:
-    """市区町村のコードと名前。名前は地図の cities.js から。政令市の区は、所在地の「◯◯市◯◯区」を使う"""
+    """市区町村のコードと名前。名前は地図の cities.ts から。政令市の区は、所在地の「◯◯市◯◯区」を使う"""
 
     def __init__(self, master):
-        body = re.search(r"const GEO_CITIES = (\[.*?\n\]);", open(CITIES, encoding="utf-8").read(), re.S).group(1)
+        body = re.search(r"const GEO_CITIES(?:: [^=]+)? = (\[.*?\n\]);", open(CITIES, encoding="utf-8").read(), re.S).group(1)
         self.names = {row[0]: row[1] for row in json.loads(re.sub(r",\s*\]", "]", body))}
         self.wards = {}
         for r in master:
