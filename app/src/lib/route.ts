@@ -1,8 +1,9 @@
 /* 画面のアドレス（#/…）。mock6 と同じ形にする（選んだ条件をアドレスのまま人に送れる） */
-import { CITY_FILTER, ITEMS, cityName, itemById, schoolById, schoolPageById } from "./model.js";
-import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
+import { CITY_FILTER, ITEMS, cityName, itemById, schoolById, schoolPageById } from "./model.ts";
+import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.ts";
+import type { AnaState, Crumb, DistRoute, Filters, Route } from "../types.ts";
 
-export function parseHash(hash) {
+export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodePart);
   const head = parts[0] || "home";
   if (head === "items") return { view: "items", group: parts[1] || "" };
@@ -10,7 +11,8 @@ export function parseHash(hash) {
     return { view: "dist", itemId: parts[1], openValue: parts[2] || "", page: parsePage(parts.slice(3)) };
   }
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
-  if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
+  const school = head === "school" ? schoolPageById(parts[1]) : null;
+  if (school) return { view: "school", schoolId: school.id };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") {
     // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
@@ -22,8 +24,8 @@ export function parseHash(hash) {
   return { view: "find", filters: {}, q: "", page: 1, missing: head !== "home" };
 }
 
-function parseFilters(parts) {
-  const filters = {};
+function parseFilters(parts: string[]): Filters {
+  const filters: Filters = {};
   parts.forEach((part) => {
     const eq = part.indexOf("=");
     if (eq < 1) return;
@@ -41,75 +43,77 @@ function parseFilters(parts) {
   return filters;
 }
 
-function parseQuery(parts) {
+function parseQuery(parts: string[]): string {
   const found = parts.find((part) => part.startsWith("q="));
   return found ? found.slice(2).trim() : "";
 }
 
 // 一覧のページ（p=2 など）。ないときや数でないときは1ページ目
-function parsePage(parts) {
+function parsePage(parts: string[]): number {
   const found = parts.find((part) => /^p=[1-9]\d*$/.test(part));
   return found ? Number(found.slice(2)) : 1;
 }
 
-export function findPath(filters, q = "", page = 1) {
+export function findPath(filters: Filters, q = "", page = 1): string {
   const parts = ITEMS.map((item) => {
     const values = filters[item.id];
     if (!values || !values.length) return "";
     return item.id + "=" + values.map((value) => encodeURIComponent(value)).join(",");
   }).filter(Boolean);
-  if (filters[CITY_FILTER] && filters[CITY_FILTER].length) parts.unshift(`${CITY_FILTER}=${filters[CITY_FILTER].join(",")}`);
+  const cities = filters[CITY_FILTER];
+  if (cities && cities.length) parts.unshift(`${CITY_FILTER}=${cities.join(",")}`);
   if (q) parts.unshift("q=" + encodeURIComponent(q));
   if (page > 1) parts.push("p=" + page);
   return parts.length ? "find/" + parts.join("/") : "find";
 }
 
-export function comparePath(ids) {
+export function comparePath(ids: string[]): string {
   return ids.length ? "compare/" + ids.join(",") : "compare";
 }
 
-export function distPath(itemId, value = "", page = 1) {
+export function distPath(itemId: string, value = "", page = 1): string {
   return "dist/" + itemId + (value ? "/" + encodeURIComponent(value) + (page > 1 ? "/p=" + page : "") : "");
 }
 
 // 同じ画面のままか（同じなら、スクロールとフォーカスをそのまま残す）
-export function viewKey(state) {
+export function viewKey(state: Route): string {
   if (state.view === "dist") return "dist/" + state.itemId;
   if (state.view === "school") return "school/" + state.schoolId;
   if (state.view === "items") return "items/" + state.group;
   return state.view;
 }
 
-export const TITLES = { items: "項目", dist: "分布", analysis: "分析", find: "トップ", school: "学校", compare: "並べる" };
+export const TITLES: Record<Route["view"], string> = { items: "項目", dist: "分布", analysis: "分析", find: "トップ", school: "学校", compare: "並べる" };
 
 // ---- パンくずリスト --------------------------------------------------------------
 
-export function trailHome() {
+export function trailHome(): Crumb[] {
   return [{ label: "トップ", path: "" }];
 }
 
-export function trailItems() {
+export function trailItems(): Crumb[] {
   return trailHome().concat({ label: "項目", path: "items" });
 }
 
-export function trailDist(state) {
+export function trailDist(state: Omit<DistRoute, "view">): Crumb[] {
   const item = itemById(state.itemId);
+  if (!item) return trailItems();
   const trail = trailItems().concat({ label: item.label, path: "dist/" + item.id });
   if (state.openValue) trail.push({ label: state.openValue, path: distPath(item.id, state.openValue, state.page) });
   return trail;
 }
 
 // 「探す」がトップなので1段だけ。学校の画面からは、選んだ条件のまま戻れる
-export function trailFind(path) {
+export function trailFind(path: string): Crumb[] {
   return [{ label: "トップ", path: path || "" }];
 }
 
-export function trailAnalysis(state) {
+export function trailAnalysis(state: AnaState): Crumb[] {
   return trailHome().concat(anaLevels(state).map((level, index) => ({ label: index ? level.name : "分析", path: level.path })));
 }
 
 // 学校の画面のパンくず。市区町村を押すと、その学校を選んだままの地図へ戻る
-export function trailAnalysisBack(path) {
+export function trailAnalysisBack(path: string): Crumb[] {
   const state = parseAnalysisPath(path);
   const trail = trailAnalysis({ ...state, schoolId: "" });
   trail[trail.length - 1].path = path;

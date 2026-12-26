@@ -1,11 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { StoreProvider } from "./store.jsx";
-import App from "./App.jsx";
+import { StoreProvider } from "./store.tsx";
+import App from "./App.tsx";
 import "./styles/style.css";
 import "./styles/chat.css";
 
-createRoot(document.getElementById("root")).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("index.html に #root がありません");
+
+createRoot(root).render(
   <StrictMode>
     <StoreProvider>
       <App />

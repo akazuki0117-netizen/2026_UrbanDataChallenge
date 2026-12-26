@@ -1,20 +1,21 @@
 /* 項目：校則と学校のデータの項目を、ジャンルごとに並べる。ことばで絞れる */
 import { Fragment, useState } from "react";
-import { useStore } from "../store.jsx";
-import { DATA_ITEMS } from "../lib/edu.js";
-import { ITEMS, RULE_ITEMS, findGroups, foldText, isKnown, isRule } from "../lib/model.js";
-import { trailItems } from "../lib/route.js";
-import { Crumbs, PageHead } from "../components/common.jsx";
+import { useStore } from "../store.tsx";
+import { DATA_ITEMS } from "../lib/edu.ts";
+import { ITEMS, RULE_ITEMS, findGroups, foldText, isKnown, isRule } from "../lib/model.ts";
+import { trailItems } from "../lib/route.ts";
+import { Crumbs, PageHead } from "../components/common.tsx";
+import type { Item, ItemsRoute } from "../types.ts";
 
 const GROUPS = findGroups();
 const TEXTS = new Map(ITEMS.map((item) => [item.id, foldText([item.group, item.label, item.hint].concat(item.values).join(" "))]));
 
-export default function ItemsView({ state }) {
+export default function ItemsView({ state }: { state: ItemsRoute }) {
   const { go } = useStore();
   const [query, setQuery] = useState("");
   const current = GROUPS.some((group) => group.name === state.group) ? state.group : "";
   const words = foldText(query).split(/\s+/).filter(Boolean);
-  const hit = (item) => words.every((word) => TEXTS.get(item.id).includes(word));
+  const hit = (item: Item) => words.every((word) => (TEXTS.get(item.id) ?? "").includes(word));
   const shown = ITEMS.filter(hit).length;
   const trail = trailItems();
   if (current) trail.push({ label: current, path: "" });

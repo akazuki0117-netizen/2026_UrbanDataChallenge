@@ -1,9 +1,11 @@
 /* 決まりへの反応のボタンと結果。押した記録はこのブラウザにだけ残る。人数と割合は、集まるまで出さない */
-import { useStore } from "../store.jsx";
-import { REACTION_KINDS, reactable, reactionCounts, reactionText } from "../lib/reactions.js";
-import { ValChip } from "./common.jsx";
+import { useStore } from "../store.tsx";
+import { REACTION_KINDS, reactable, reactionCounts, reactionText } from "../lib/reactions.ts";
+import { ValChip } from "./common.tsx";
+import type { ReactionCounts } from "../lib/reactions.ts";
+import type { Item } from "../types.ts";
 
-export function ReactionButtons({ item, value }) {
+export function ReactionButtons({ item, value }: { item: Item; value: string }) {
   const { reactions, toggleReaction } = useStore();
   const counts = reactionCounts(item.id, value, reactions);
   return (
@@ -28,7 +30,7 @@ export function ReactionNote() {
   return <p className="react-note">反応はまだ集めていないので、人数と割合は出していません。押した記録は、このブラウザにだけ残ります。</p>;
 }
 
-function ReactionResult({ counts }) {
+function ReactionResult({ counts }: { counts: ReactionCounts }) {
   const keep = 100 - counts.share;
   return (
     <div className="react-result" role="img" aria-label={reactionText(counts)}>
@@ -45,7 +47,7 @@ function ReactionResult({ counts }) {
   );
 }
 
-function ReactionBlock({ item, value }) {
+function ReactionBlock({ item, value }: { item: Item; value: string }) {
   const { reactions } = useStore();
   const counts = reactionCounts(item.id, value, reactions);
   return (
@@ -59,7 +61,7 @@ function ReactionBlock({ item, value }) {
   );
 }
 
-export function ReactionCard({ item }) {
+export function ReactionCard({ item }: { item: Item }) {
   return (
     <section className="card react-card" aria-labelledby="react-h">
       <h2 id="react-h">決まりへの反応</h2>
