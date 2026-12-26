@@ -11,6 +11,7 @@
 出力：analysis/dataset/national-hs-edu/
 - 36_TOKUSHIMA / 37_KAGAWA / 38_EHIME / 39_KOCHI -HS-EDU-2026.csv（1行目が項目コード、2行目が項目名、3行目からデータ）
 - 項目一覧_四国.csv（県ごとの時点と出典）
+  愛媛の生徒数と進路は学校ごとに時点と出典が違うので、processed/shikoku/ehime_sources.csv に書いてある
 
 決まり：
 - 対象は台帳の公立高校すべて（分校を含む）。データが無い項目は空欄
@@ -53,6 +54,9 @@ TK = "徳島県教育委員会『令和8年度徳島県公立学校関係デー�
 KG = "香川県教育委員会『学校数、児童・生徒数、教職員数（学校一覧）』（高等学校）"
 STUDENT = {"36": ("2026-05-01", TK), "37": ("2026-05-01", KG), "39": ("2026-04-08", "高知県教育委員会『県立学校の生徒数』")}
 STAFF = {k: STUDENT[k] for k in ("36", "37")}
+EH = "各校の公式サイト（processed/shikoku/ehime_sources.csv）"
+STUDENT["38"] = ("学校で違う（2025年度〜2026-12-08）", EH)
+SEX = {**STAFF, "38": STUDENT["38"]}
 EXAM = {
     "36": ("2026年度入試", "徳島県教育委員会『一般選抜出願状況（志願変更後）』『育成型選抜 合格者数』"),
     "37": ("2026年度入試", "香川県教育委員会『令和8年度公立高等学校一般選抜出願状況』（志願変更締切後）"),
@@ -62,8 +66,9 @@ EXAM = {
 GRAD = {
     "36": ("2025-03", "徳島県教育委員会『令和8年度 生徒募集案内』の進路実績"),
     "39": ("2024-03", "高知県教育委員会『令和6年度 高知県立高等学校 学校概要』の進路状況"),
+    "38": ("学校で違う（2025-03 か 2026-03）", EH),
 }
-GRAD4 = {"39": GRAD["39"]}
+GRAD4 = {k: GRAD[k] for k in ("38", "39")}
 COURSE = {"36": STUDENT["36"], "37": STUDENT["37"], "38": EXAM["38"], "39": STUDENT["39"]}
 
 
@@ -119,9 +124,9 @@ def main():
         "A13": (lambda r: "学校の点" if r["latitude"] else "", everyone("2023年度", P29 + "（学校の位置の点）")),
         "A14": (lambda r: AREA.get(r["school_name"], ""), {"36": ("2026年度入試", "徳島県教育委員会『徳島県公立高等学校普通科の通学区域』（全日制普通科）")}),
         "B01": (lambda r: s(r, "students"), STUDENT),
-        "B02": (lambda r: s(r, "male"), STAFF),
-        "B03": (lambda r: s(r, "female"), STAFF),
-        "B04": (lambda r: ratio(s(r, "female"), s(r, "students")), STAFF),
+        "B02": (lambda r: s(r, "male"), SEX),
+        "B03": (lambda r: s(r, "female"), SEX),
+        "B04": (lambda r: ratio(s(r, "female"), s(r, "students")), SEX),
         "B05": (lambda r: s(r, "teachers"), STAFF),
         "B06": (lambda r: ratio(s(r, "female_teachers"), s(r, "teachers")), STAFF),
         "B07": (lambda r: s(r, "staff"), STAFF),
