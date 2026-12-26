@@ -4,23 +4,29 @@ import { viewKey, TITLES } from "./lib/route.js";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import Chat from "./components/Chat.jsx";
+import TermsDialog from "./components/TermsDialog.jsx";
 import ToTop from "./components/ToTop.jsx";
+import HomeView from "./views/HomeView.jsx";
 import FindView from "./views/FindView.jsx";
 import ItemsView from "./views/ItemsView.jsx";
 import DistView from "./views/DistView.jsx";
 import SchoolView from "./views/SchoolView.jsx";
 import CompareView from "./views/CompareView.jsx";
 import DataView from "./views/DataView.jsx";
+import { DisclaimerView, PrivacyView } from "./views/PolicyView.jsx";
 import AnalysisView from "./views/AnalysisView.jsx";
 
 const VIEWS = {
+  home: HomeView,
   find: FindView,
   items: ItemsView,
   dist: DistView,
   school: SchoolView,
   compare: CompareView,
   analysis: AnalysisView,
-  data: DataView
+  data: DataView,
+  privacy: PrivacyView,
+  disclaimer: DisclaimerView
 };
 
 export default function App() {
@@ -60,16 +66,17 @@ export default function App() {
     return () => clearTimeout(id);
   }, [status, setStatus]);
 
-  // ロゴは、条件を選んだ「探す」の画面からでも、まっさらなトップの先頭へ戻る
-  const goHome = () => {
-    go("");
+  // ロゴはトップ、「検索」のタブは条件の無い検索の画面へ。すでにその画面にいても、先頭へ戻る
+  const goTop = (path) => {
+    go(path);
     window.scrollTo(0, 0);
     if (mainRef.current) mainRef.current.focus({ preventScroll: true });
   };
 
   return (
     <>
-      <Header onHome={goHome} />
+      <Header onHome={() => goTop("")} onFind={() => goTop("find")} />
+      <TermsDialog />
       <div className="shell">
         <main id="app" tabIndex={-1} ref={mainRef}>
           <View key={key} state={route} />

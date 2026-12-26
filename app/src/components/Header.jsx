@@ -1,4 +1,4 @@
-/* ヘッダー：ロゴ、トップ・分析・項目・データのタブ、並べるの一覧 */
+/* ヘッダー：ロゴ（トップへ）、検索・分析・項目・データのタブ、並べるの一覧 */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
@@ -6,7 +6,7 @@ import { comparePath } from "../lib/route.js";
 import { CSV_ICON, Icon } from "./common.jsx";
 
 const LOGO = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20v-4h3v4";
-const TOP = "M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5";
+const SEARCH = "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3 20.5 20.5";
 const MAP = "m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5";
 const LIST = "M9 6h12M9 12h12M9 18h12M3.5 6h1.5M3.5 12h1.5M3.5 18h1.5";
 const TRAY = "M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z";
@@ -54,7 +54,7 @@ function CompareMenu({ menuRef, onClose }) {
   );
 }
 
-export default function Header({ onHome }) {
+export default function Header({ onHome, onFind }) {
   const { route, go, compareIds, menuOpen, setMenuOpen, pulse } = useStore();
   const barRef = useRef(null);
   const menuRef = useRef(null);
@@ -116,12 +116,12 @@ export default function Header({ onHome }) {
   const current = (on) => (on ? "page" : undefined);
   return (
     <header className="bar" ref={barRef}>
-      <button type="button" className="logo" id="go-home" aria-label="KOSOKU トップ" onClick={onHome}>
-        <Icon d={LOGO} /><span>KOSOKU</span>
+      <button type="button" className="logo" id="go-home" aria-label="KOSOKU Beta版 トップ" aria-current={current(view === "home")} onClick={onHome}>
+        <Icon d={LOGO} /><span className="logo-text">KOSOKU<span className="logo-beta">Beta版</span></span>
       </button>
       <nav className="nav" aria-label="画面">
-        <button type="button" className="nav-tab" id="go-top" aria-current={current(view === "find")} onClick={onHome}>
-          <Icon d={TOP} /><span>トップ</span>
+        <button type="button" className="nav-tab" id="go-find" aria-current={current(view === "find")} onClick={onFind}>
+          <Icon d={SEARCH} /><span>検索</span>
         </button>
         <button type="button" className="nav-tab" id="go-analysis" aria-current={current(view === "analysis")} onClick={() => go("analysis")}>
           <Icon d={MAP} /><span>分析</span>

@@ -18,6 +18,7 @@ export function parseHash(hash) {
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
   if (head === "data") return { view: "data" };
+  if (head === "privacy" || head === "disclaimer") return { view: head };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") {
     // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
@@ -25,8 +26,8 @@ export function parseHash(hash) {
     const ids = wanted.filter((id) => schoolById(id)).slice(0, 3);
     return { view: "compare", ids, missing: ids.length < Math.min(wanted.length, 3) };
   }
-  // トップは「探す」の画面。条件のない状態で開く。無い学校や項目のアドレスのときは、そのことも知らせる
-  return { view: "find", filters: {}, q: "", page: 1, missing: head !== "home" };
+  // トップはサイトの紹介。無い学校や項目のアドレスのときもトップを出し、そのことを知らせる
+  return { view: "home", missing: head !== "home" };
 }
 
 function parseFilters(parts) {
@@ -114,7 +115,7 @@ export function viewKey(state) {
   return state.view;
 }
 
-export const TITLES = { items: "項目", dist: "分布", analysis: "分析", find: "トップ", school: "学校", compare: "並べる", data: "データ" };
+export const TITLES = { items: "項目", dist: "分布", analysis: "分析", home: "トップ", find: "検索", school: "学校", compare: "並べる", data: "データ", privacy: "プライバシーポリシー", disclaimer: "免責事項" };
 
 // ---- パンくずリスト --------------------------------------------------------------
 
@@ -133,9 +134,9 @@ export function trailDist(state) {
   return trail;
 }
 
-// 「探す」がトップなので1段だけ。学校の画面からは、選んだ条件のまま戻れる
+// 検索の画面。学校の画面からは、選んだ条件のまま戻れる
 export function trailFind(path) {
-  return [{ label: "トップ", path: path || "" }];
+  return trailHome().concat({ label: "検索", path: path || "find" });
 }
 
 export function trailAnalysis(state) {

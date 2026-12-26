@@ -1,7 +1,8 @@
-/* トップ（探す）：全国のすべての高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
+/* 検索：全国のすべての高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
  * 校則の値があるのは、校則を載せている県（RULE_PREFS）だけ。選んだ条件はアドレスに残す。
  * 一覧は都道府県ごとに分ける。都道府県も学校名も絞っていないときは畳んでおき、絞ったあとは20校ずつのページにする */
 import { Fragment, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useStore } from "../store.jsx";
 import {
   CITY_FILTER, FIND_PREFS, FIND_ROWS, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, SCHOOLS,
@@ -104,9 +105,9 @@ export default function FindView({ state }) {
   const [draft, setDraft] = useState(q);
   // 並べ替え・開いた都道府県・選んだ学校は、ほかの画面から戻っても残す（読み直すと消える）
   const [sort, setSort] = useState(memo.sort || "no");
-  const [openPrefs, setOpenPrefs] = useState(memo.openPrefs || (() => new Set()));
+  const [openPref, setOpenPref] = useState(memo.openPref || 0);
   const [picked, setPicked] = useState(memo.picked || (() => new Set()));
-  useEffect(() => { Object.assign(findMemo.current, { sort, openPrefs, picked }); }, [findMemo, sort, openPrefs, picked]);
+  useEffect(() => { Object.assign(findMemo.current, { sort, openPref, picked }); }, [findMemo, sort, openPref, picked]);
 
   const rows = findSchoolRows(filters, q);
   const groups = groupRows(rows, sort);
@@ -170,10 +171,12 @@ export default function FindView({ state }) {
   };
 
   const onSort = (kind) => setSort(kind === "revised" ? (sort === "new" ? "old" : "new") : kind);
-  const togglePref = (pref) => {
-    const next = new Set(openPrefs);
-    if (!next.delete(pref)) next.add(pref);
-    setOpenPrefs(next);
+  // 開いておく都道府県は1つだけ。一覧が閉じて高さが変わっても、押した見出しが画面の同じ高さに残るようにスクロールを合わせる
+  // （見出しは上に残る指定（sticky）なので、変わったあとの位置は tbody で測る）
+  const togglePref = (pref, button) => {
+    const top = button.closest("th").getBoundingClientRect().top;
+    flushSync(() => setOpenPref(openPref === pref ? 0 : pref));
+    window.scrollBy({ top: button.closest("tbody").getBoundingClientRect().top - top, behavior: "instant" });
   };
   const onPick = (ids, on) => {
     const next = new Set(picked);
@@ -199,8 +202,7 @@ export default function FindView({ state }) {
   return (
     <>
       <Crumbs items={trailFind(findPath(filters, q, page))} />
-      <h1 className="sr-only">トップ</h1>
-      {state.missing ? <p className="card" role="alert">このアドレスの画面は見つかりませんでした。トップを表示しています。</p> : null}
+      <h1 className="sr-only">検索</h1>
       <section className="card find-setup" aria-labelledby="find-h">
         <h2 id="find-h" className="csv-h find-h">学校検索</h2>
         <div className="find-place is-three">
@@ -303,7 +305,7 @@ export default function FindView({ state }) {
             {shownGroups.map((group, index) => {
               const regionName = regionOf(group.pref);
               const count = regionCount.get(regionName);
-              const open = !foldable || openPrefs.has(group.pref);
+              const open = !foldable || openPref === group.pref;
               const draft = group.rows.some((row) => row.draft);
               const ruled = group.rows.filter((row) => !row.plain).length;
               const note = `${n(group.rows.length)}校・${ruled === group.rows.length ? "校則データあり" : ruled ? `うち${ruled}校に校則データあり` : "校則データなし"}${draft ? "（AI の下書き）" : ""}`;
@@ -318,7 +320,7 @@ export default function FindView({ state }) {
                       <th scope="rowgroup" colSpan={columns}>
                         <PickBox rows={group.rows} label={`${name}の、校則のある学校をすべて選ぶ`} picked={picked} onPick={onPick} />
                         {foldable ? (
-                          <button type="button" className="pref-toggle" aria-expanded={open ? "true" : "false"} onClick={() => togglePref(group.pref)}>
+                          <button type="button" className="pref-toggle" aria-expanded={open ? "true" : "false"} onClick={(event) => togglePref(group.pref, event.currentTarget)}>
                             <span className="pref-caret" aria-hidden="true"></span>{name}<span>{note}</span>
                           </button>
                         ) : <>{name}<span>{note}</span></>}

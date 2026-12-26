@@ -1,4 +1,4 @@
-/* 「質問する」の上のボタン。トップでは学校検索へ、ほかの画面ではページの先頭へ戻る。少し下まで読んだときだけ出す */
+/* 「質問する」の上のボタン。検索の画面では条件の欄へ、ほかの画面ではページの先頭へ戻る。少し下まで読んだときだけ出す */
 import { useEffect, useState } from "react";
 
 const target = () => document.querySelector(".find-setup");

@@ -165,7 +165,7 @@ export function isRule(item) {
   return !item.data;
 }
 
-// 全国の台帳（national.js）。校則・学校の基本情報が無い都道府県の学校も、トップの検索・分析の地図・学校の画面で使う
+// 全国の台帳（national.js）。校則・学校の基本情報が無い都道府県の学校も、検索・分析の地図・学校の画面で使う
 export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, est, isPublic: est === "公立", values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
@@ -303,7 +303,7 @@ export function matchingSchools(filters, q = "") {
   return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : id === PREF_FILTER ? String(row.pref) : row.values[id])));
 }
 
-// トップの検索の対象：全国の台帳のすべての高校（国立・私立も含む）。校則を集める対象は公立だけなので、国立・私立は est で分かるようにする。
+// 検索の対象：全国の台帳のすべての高校（国立・私立も含む）。校則を集める対象は公立だけなので、国立・私立は est で分かるようにする。
 // 校則のある学校を先に、ほかは学校コードの順に並べる（画面では都道府県ごとに分ける）。
 // 校則の無い学校（plain）は校則の値を持たないので、校則の条件を付けると外れる（「確かめられない」にも入れない）
 export const PREF_FILTER = "pref";

@@ -2,7 +2,7 @@ import { LIST_URL } from "../lib/model.js";
 import { linkNote } from "../lib/permission.js";
 
 // 誤りの連絡先
-const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallenge/issues";
+export const ISSUES_URL = "https://github.com/akazuki0117-netizen/2026_UrbanDataChallenge/issues";
 
 // pref のある行は教育委員会のページ。許諾を得た県だけリンクにする
 const SOURCES = [
@@ -35,10 +35,13 @@ export default function Footer() {
         <nav className="foot-col" aria-label="画面">
           <p className="foot-h">画面</p>
           <a href="#/">トップ</a>
+          <a href="#/find">検索</a>
           <a href="#/analysis">分析</a>
           <a href="#/items">項目</a>
           <a href="#/data">データ</a>
           <a href="#/compare">並べる</a>
+          <a href="#/privacy">プライバシーポリシー</a>
+          <a href="#/disclaimer">免責事項</a>
         </nav>
         <div className="foot-col">
           <p className="foot-h">出典</p>

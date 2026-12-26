@@ -63,7 +63,7 @@ function schoolTrail(row, schoolEntry) {
           ? trailAnalysisBack(from.path)
           : trailHome();
   trail.push({ label: row.name, path: "" });
-  const back = trail.length > 2 || (from && from.kind === "find") ? trail[trail.length - 2] : null;
+  const back = trail.length > 2 ? trail[trail.length - 2] : null;
   return { trail, back };
 }
 

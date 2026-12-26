@@ -117,10 +117,17 @@ export function StoreProvider({ children }) {
     setPulse((n) => n + 1);
   }, []);
 
-  const downloadCsv = useCallback((rows, name) => {
-    csvSave(rows, name);
-    setStatus(`${rows.length}校の CSV をダウンロードしました`);
-  }, []);
+  // ダウンロードは、利用規約（TermsDialog）に同意してから始める。画面を移ったら取りやめる
+  const [pendingCsv, setPendingCsv] = useState(null);
+  const downloadCsv = useCallback((rows, name) => setPendingCsv({ rows, name }), []);
+  const cancelCsv = useCallback(() => setPendingCsv(null), []);
+  const confirmCsv = useCallback(() => {
+    if (!pendingCsv) return;
+    csvSave(pendingCsv.rows, pendingCsv.name);
+    setStatus(`${pendingCsv.rows.length}校の CSV をダウンロードしました`);
+    setPendingCsv(null);
+  }, [pendingCsv]);
+  useEffect(() => setPendingCsv(null), [hash]);
 
   const toggleReaction = useCallback((id, kind) => {
     const next = { ...reactions };
@@ -155,7 +162,8 @@ export function StoreProvider({ children }) {
 
   const value = {
     hash, route, go, announce, status, setStatus,
-    compareIds, toggleCompare, replaceCompare, pulse, downloadCsv,
+    compareIds, toggleCompare, replaceCompare, pulse,
+    downloadCsv, pendingCsv, confirmCsv, cancelCsv,
     menuOpen, setMenuOpen,
     reactions, toggleReaction,
     schoolEntry, openSchool,
