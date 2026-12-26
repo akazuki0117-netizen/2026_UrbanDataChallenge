@@ -838,41 +838,6 @@ h3 { font-size: 17px; margin: 0; }
 .react-n { color: var(--sub); }
 
 
-/* 並べる：反応の全体 */
-.agg-card { display: grid; gap: 14px; }
-.agg-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
-.agg-legend { font-size: 14px; font-weight: 700; }
-.agg-block { display: grid; gap: 12px; }
-.agg-row { display: grid; grid-template-columns: 8em minmax(0, 1fr) 9em; align-items: center; gap: 14px; }
-.agg-name { font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.agg-n { color: var(--sub); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.agg-bar { position: relative; display: flex; height: 52px; border-radius: 6px; overflow: hidden; background: var(--gray-soft); }
-.agg-bar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--card); opacity: 0.8; }
-.agg-seg {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  padding: 0 14px;
-  background: var(--react);
-  color: var(--on-main);
-  font-size: 18px;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  border-right: 2px solid var(--card);
-}
-.agg-seg:last-child { border-right: 0; justify-content: flex-end; }
-.agg-bar.is-empty { align-items: center; padding: 0 8px; color: var(--sub); font-size: 12px; }
-.agg-bar.is-empty::after { display: none; }
-@media (max-width: 720px) {
-  .agg-row { grid-template-columns: 6em minmax(0, 1fr); gap: 2px 8px; }
-  .agg-n { grid-column: 2; text-align: left; font-size: 12px; }
-  .agg-word { display: none; }
-  .agg-bar { height: 40px; }
-  .agg-seg { padding: 0 10px; font-size: 15px; }
-  .agg-name { font-size: 15px; }
-}
-
 /* ---- 参考：school.teraren.com を受けた追加 ---- */
 .page-head { margin: 0 0 16px; }
 .page-head h1 { margin: 2px 0 6px; }
