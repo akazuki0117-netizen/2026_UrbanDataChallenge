@@ -11,6 +11,6 @@ export default defineConfig({
     'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(process.env.AMPLIFY_BACKEND_URL ?? ''),
     'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? ''),
   },
-  // データ（全国の学校・市区町村の形）を JS に入れているので大きい
+  // 市区町村の形を JS に入れているので大きい
   build: { chunkSizeWarningLimit: 2000 },
 })

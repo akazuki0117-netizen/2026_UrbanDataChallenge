@@ -1,8 +1,8 @@
 /* 決まりへの反応の API（テーブル rule_reactions・rule_reaction_counts と関数2つ）。増やした件数は、必ず元に戻す */
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { RULE_ITEMS } from "../../src/lib/model.ts";
-import { reactable, valueId } from "../../src/lib/reactions.ts";
+import { RULE_ITEMS } from "../../src/lib/model.js";
+import { reactable, valueId } from "../../src/lib/reactions.js";
 import { HEADERS, local, open } from "./helpers.js";
 
 const headers = HEADERS;
@@ -210,24 +210,19 @@ const BROKEN = {
   "件数が null": async (route) => { const response = await route.fetch(); await route.fulfill({ response, json: (await response.json()).map((row) => ({ ...row, keep_count: null })) }); }
 };
 for (const [name, handler] of Object.entries(BROKEN)) {
-  test(`R12 件数を取れない（${name}）：人数と割合を出さず、学校と校則は見せる`, async ({ page }) => {
+  test(`R12 件数を取れない（${name}）：人数と割合を出さず、分布は見せる。「もう一度読み込む」で直る`, async ({ page }) => {
     await page.route(LIST, handler);
-    await page.addInitScript(([key, saved]) => {
-      localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]');
-      localStorage.setItem(key, saved); // 押した記録があっても、割合を出さない
-    }, [KEY, mine({ "hair_dye.ban": "keep" })]);
-    for (const [path, normal] of [["dist/hair_dye", ".react-card .react"], ["school/nD112210000011", ".rule-table"], ["compare", ".agg-card"]]) {
-      await page.goto("about:blank");
-      await open(page, path);
-      await expect(page.locator(".react-notice")).toContainText("反応の数を読み込めませんでした", { timeout: 15_000 });
-      await expect(page.locator(normal).first()).toBeVisible();
-      await expect(page.locator(".react-result, .agg-row")).toHaveCount(0);
-      expect(await page.locator(".react-btn:enabled").count()).toBe(0);
-    }
+    await page.addInitScript(([key, saved]) => localStorage.setItem(key, saved), [KEY, mine({ "hair_dye.ban": "keep" })]); // 押した記録があっても、割合を出さない
+    await open(page, "dist/hair_dye");
+    await expect(page.locator(".react-notice")).toContainText("反応の数を読み込めませんでした", { timeout: 15_000 });
+    await expect(page.locator(".dist-key").first()).toBeVisible();
+    await expect(page.locator(".react-result")).toHaveCount(0);
+    expect(await page.locator(".react-btn").count()).toBeGreaterThan(0);
+    expect(await page.locator(".react-btn:enabled").count()).toBe(0);
     await page.unroute(LIST);
     await page.getByRole("button", { name: "もう一度読み込む" }).click();
-    await expect(page.locator(".agg-row")).toHaveCount(2);
     await expect(page.locator(".react-notice")).toHaveCount(0);
+    await expect(button(block(page, "禁止"), KEEP)).toBeEnabled();
   });
 }
 
@@ -236,17 +231,9 @@ test("R13 画面の数は API の値：応答を書き換えると、表示も�
     const response = await route.fetch();
     await route.fulfill({ response, json: (await response.json()).map((row) => ({ ...row, keep_count: 900, revisit_count: 100, total: 1000, keep_pct: 90, revisit_pct: 10 })) });
   });
-  await page.addInitScript(([key, saved]) => {
-    localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]');
-    localStorage.setItem(key, saved);
-  }, [KEY, mine({ "makeup.ban": "keep" })]);
+  await page.addInitScript(([key, saved]) => localStorage.setItem(key, saved), [KEY, mine({ "makeup.ban": "keep" })]);
   await open(page, "dist/makeup");
   await expect(block(page, "禁止").locator(".react-legend")).toHaveText(`${KEEP} 90%${REVISIT} 10%1000人`);
-  await page.goto("about:blank");
-  await open(page, "compare");
-  const text = await page.locator(".agg-row").first().getAttribute("aria-label");
-  const [, rules, total] = text.match(/90%・見直したい 10%（(\d+)項目・(\d+)人）/);
-  expect(Number(total)).toBe(Number(rules) * 1000);
 });
 
 test("R14 以前の localStorage の記録は使わず、OFF から始まる", async ({ page, request }) => {
@@ -260,36 +247,16 @@ test("R14 以前の localStorage の記録は使わず、OFF から始まる", a
   expect(await one(request, id)).toEqual(start);
 });
 
-test("R15 学校の画面で押すと DB に数えられ、並べる画面の人数も1人増える", async ({ page, request }) => {
-  await page.addInitScript(() => localStorage.setItem("kosoku-compare", '["nD112210000011","nD112210000020"]'));
-  const total = async () => {
-    await page.goto("about:blank");
-    await open(page, "compare");
-    return Number((await page.locator(".agg-row").first().getAttribute("aria-label")).match(/・(\d+)人）/)[1]);
-  };
-  // ほかのテストの増減が混ざらないよう、並べる画面では、押した決まり以外を始めの件数に固定する
-  const base = await get(request);
-  await open(page, "school/nD112210000011");
-  const group = page.locator(".react-btns[aria-label$='という決まりを']").first(); // 「書いていない」は、並べる画面の人数に入れない
-  const label = await group.getAttribute("aria-label");
-  const item = RULE_ITEMS.find((row) => label.startsWith(row.label + "が「"));
-  const id = valueId(item.id, label.match(/が「(.+)」という決まりを$/)[1]);
-  await page.route(LIST, async (route) => {
-    const response = await route.fetch();
-    const rows = await response.json();
-    await route.fulfill({ response, json: rows.map((row) => row.value_id === id ? row : base.find((other) => other.value_id === row.value_id)) });
-  });
-  const start = await one(request, id);
-  const before = await total();
-  await page.goto("about:blank");
-  await open(page, "school/nD112210000011");
-  try {
-    await button(group, KEEP).click();
-    await expect(button(group, KEEP)).toHaveAttribute("aria-pressed", "true");
-    expect(counts(await one(request, id))).toEqual([start.keep_count + 1, start.revisit_count]);
-    expect(await total()).toBe(before + 1);
-  } finally { await undo(page, request, id); }
-  expect(await one(request, id)).toEqual(start);
+test("R15 反応は校則へのものなので、学校・並べるの画面には、ボタンも割合も出さず、件数も取らない", async ({ page }) => {
+  let asked = 0;
+  await page.route(LIST, async (route) => { asked++; await route.continue(); });
+  await page.addInitScript(([key, saved]) => localStorage.setItem(key, saved), [KEY, mine({ "hair_dye.ban": "keep" })]);
+  for (const path of ["school/001", "compare/001,002"]) {
+    await open(page, path);
+    await expect(page.locator(".rule-table, .cmp-table").first()).toBeVisible();
+    await expect(page.locator(".react-btn, .react-result, .react-notice"), path).toHaveCount(0);
+  }
+  expect(asked).toBe(0);
 });
 
 test("R16 画面を開くたびに、最新の件数を取り直す", async ({ page }) => {
@@ -346,7 +313,7 @@ test("R21 学校・反応を開いて押しても、取得したデータを Con
   const id = "black_dye.no";
   const logs = [];
   page.on("console", (message) => { if (["log", "info", "table", "dir"].includes(message.type())) logs.push(message.text()); });
-  await open(page, "school/nD112210000011");
+  await open(page, "school/001");
   await expect(page.locator(".rule-table:not(.edu-table)").first()).toBeVisible();
   await open(page, "dist/black_dye");
   const rule = block(page, "なし");
@@ -357,7 +324,7 @@ test("R21 学校・反応を開いて押しても、取得したデータを Con
   expect(logs.filter((text) => !text.includes("React DevTools")), "開発モードの React の案内は除く").toEqual([]);
 });
 
-test("R22 「書いていない」にも反応でき、少ないうちは割合を出さない。「確かめられない」には押せない", async ({ page, request }) => {
+test("R22 「書いていない」にも反応でき、1人目から人数と割合を出す。「確かめられない」には押せない", async ({ page, request }) => {
   const id = "revision_procedure.unwritten";
   const start = await one(request, id);
   await open(page, "dist/revision_procedure");
@@ -368,7 +335,7 @@ test("R22 「書いていない」にも反応でき、少ないうちは割合�
     await expect(button(rule, REVISIT)).toHaveAttribute("aria-pressed", "true");
     const row = await one(request, id);
     expect(counts(row)).toEqual([start.keep_count, start.revisit_count + 1]);
-    if (row.total < 10) await expect(rule.locator(".react-result")).toHaveText(`まだ少ない（${row.total}人）`);
+    await expect(rule.locator(".react-legend")).toHaveText(shown(row));
     await page.reload();
     await expect(button(rule, REVISIT)).toHaveAttribute("aria-pressed", "true");
     await button(rule, REVISIT).click();

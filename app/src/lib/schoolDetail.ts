@@ -1,15 +1,16 @@
 /* 1校の詳細（校則18項目の値・根拠の場所・文書の情報）。DB の school_rules の1行を、学校の画面の形にする。
  * 形がおかしければ throw（手元のデータでは補わない） */
-import { RULE_ITEMS } from "./model.ts";
+import { RULE_ITEMS } from "./model.js";
 import { NO_DOC, ruleValue } from "./ruleValues.ts";
 import type { DetailRow } from "../api/schoolsController.ts";
 import type { SchoolDetail } from "../types.ts";
 
 // "2:p.1・p.4"（番号なしは1番目の文書）→ 文書が2つ以上なら "文書1 p.4／文書2 p.1"
 function placeText(raw: string, docCount: number): string {
-  if (docCount < 2) return raw;
+  const parts = raw.split(/[・,、]/).map((part) => part.trim()).filter(Boolean);
+  if (docCount < 2) return parts.map((part) => part.replace(/^\d+:/, "")).join("・");
   const byDoc = new Map<number, string[]>();
-  raw.split("・").forEach((part) => {
+  parts.forEach((part) => {
     const [, no = "1", place = part] = part.match(/^(?:(\d+):)?(.*)$/) || [];
     byDoc.set(Number(no), (byDoc.get(Number(no)) || []).concat(place));
   });

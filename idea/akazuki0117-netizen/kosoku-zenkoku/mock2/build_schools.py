@@ -9,10 +9,12 @@
   - 千葉以外：analysis/dataset/processed/kousoku_national/worksheet_*.csv（担当ごとの作業表。AI の下書き・人の確認前）
           analysis/dataset/national-school-master/school_master.csv（学校の位置・市区町村コード・所在地）
           analysis/dataset/hokkaido-hs-edu/HOKKAIDO-HS-EDU-2026.csv（北海道の学校のデータ。千葉と同じ項目コード）
+          analysis/dataset/national-kousoku-data/prefecture_permission.csv（都道府県ごとの公開の可否。先に national_kousoku_data.py で作る）
 出力：idea/akazuki0117-netizen/kosoku-zenkoku/mock2/schools.js（手で直さない。元のデータを直して作り直す）
 
 全日制（課程が空の行を含む）だけを入れる。作業表で値が入っている学校（全部・一部）だけを入れる。
 校則の本文は元のデータにも無く、ここにも入れない。
+公開の可否（permission）が NG の県は、学校の名前と場所だけを入れ、校則の値・根拠・リンクは入れない（coverage は「非掲載」）。
 学校のデータ：所在地（市区町村・住所）は全国。生徒数・入試・進路などは千葉と北海道だけ。
 """
 import csv
@@ -208,9 +210,20 @@ def edu_of(code, m, r, edu_keys, hok):
     return edu
 
 
+def add_permission(rows):
+    with open(os.path.join(DATASET, "national-kousoku-data", "prefecture_permission.csv"), encoding="utf-8-sig") as f:
+        flags = {int(r["prefecture_code"]): r["permission"] for r in csv.DictReader(f)}
+    for r in rows:
+        r["permission"] = flags[r["pref"]]
+        if r["permission"] == "NG":
+            r.update(docTitle="掲載していません", docRevised="", checkedOn="", coverage="非掲載", draft=False,
+                     listUrl="", docUrls=[], values={i: None for i in ITEMS}, evidence={})
+
+
 def main():
     chiba, version, edu_keys = chiba_rows()
     rows = sorted(chiba + national_rows(edu_keys), key=lambda r: r["no"])
+    add_permission(rows)
     prefs = sorted({(r["pref"], r["prefName"]) for r in rows})
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("// build_schools.py が作るファイル。手で直さない。\n")

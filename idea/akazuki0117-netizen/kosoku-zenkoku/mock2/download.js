@@ -27,12 +27,12 @@ function csvCell(value) {
 }
 
 function csvText(rows) {
-  const head = ["都道府県", "学校コード", "学校名", "課程", "所在地", "文書の種類", "改訂日", "確認日", "読めた範囲", "人の確認", "校則の文書", "掲載先"]
+  const head = ["都道府県", "学校コード", "学校名", "課程", "所在地", "文書の種類", "改訂日", "確認日", "読めた範囲", "人の確認", "公開の可否", "校則の文書", "掲載先"]
     .concat(RULE_ITEMS.map((item) => item.label))
     .concat(DATA_ITEMS.map((item) => item.label));
   const lines = rows.map((row) => [
     row.prefName, row.code || "", row.fullName, row.course, row.edu.A10 || row.edu.A04 || row.cityName || "",
-    row.docTitle, revisedText(row), row.checkedOn, row.coverage, row.draft ? "まだ（AI の下書き）" : "文書と照らし合わせ済み",
+    row.docTitle, revisedText(row), row.checkedOn, row.coverage, row.coverage === "非掲載" ? "" : row.draft ? "まだ（AI の下書き）" : "文書と照らし合わせ済み", row.permission,
     (row.docUrls || []).join(" "), row.listUrl
   ].concat(RULE_ITEMS.map((item) => row.values[item.id]))
     .concat(DATA_ITEMS.map((item) => eduText(item.data, row))));
@@ -151,7 +151,7 @@ function csvPanelInner() {
       <button type="button" class="btn btn-small" data-csv="all">すべて（${SCHOOLS.length.toLocaleString("ja-JP")}校）</button>
     </div>
     <div class="csv-steps">${csvRegionBlock()}${csvPrefBlock()}</div>
-    <p class="csv-note">値と元の文書の URL だけで、校則の本文は入っていません。千葉以外は AI の下書き（人の確認前）です。</p>`;
+    <p class="csv-note">公立高校だけです（私立・国立は入っていません）。値と元の文書の URL だけで、校則の本文は入っていません。千葉以外は AI の下書き（人の確認前）です。</p>`;
 }
 
 function csvPanel(rows) {
@@ -414,3 +414,39 @@ document.addEventListener("input", (event) => {
   csvSchoolQ = event.target.value.trim();
   csvApplySchoolQ();
 });
+
+// 「質問する」の上の、学校検索（ほかの画面ではページの先頭）に戻るボタン。少し下まで読んだときだけ出す
+const toTop = document.createElement("button");
+toTop.type = "button";
+toTop.className = "to-top";
+toTop.hidden = true;
+toTop.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6 5 15h14Z" fill="currentColor"/><path d="M5 19h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+document.body.appendChild(toTop);
+
+function toTopTarget() {
+  return parseHash().view === "find" ? document.querySelector(".find-setup") : null;
+}
+
+function toTopRefresh() {
+  const target = toTopTarget();
+  const label = target ? "学校検索に戻る" : "ページの先頭に戻る";
+  toTop.setAttribute("aria-label", label);
+  toTop.title = label;
+  const limit = target ? target.getBoundingClientRect().bottom + window.scrollY : 400;
+  toTop.hidden = window.scrollY < Math.max(limit, 400);
+}
+
+toTop.addEventListener("click", () => {
+  const target = toTopTarget();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (target) {
+    const y = target.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-h")) || 60) - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
+    const field = target.querySelector("input[type=search], input");
+    if (field) setTimeout(() => field.focus({ preventScroll: true }), reduce ? 0 : 400);
+  } else {
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+});
+window.addEventListener("scroll", toTopRefresh, { passive: true });
+window.addEventListener("hashchange", () => setTimeout(toTopRefresh, 0));

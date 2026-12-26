@@ -42,17 +42,19 @@ function round(numerator, denominator, digits) {
 }
 const show = (raw, digits, unit) => raw === "" ? NO_DATA : Number(raw).toLocaleString("ja-JP", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + unit;
 
-export const SCHOOLS = edu.map((row) => {
+const ruleValues = (row) => RULE_IDS.map((id) => ({ "": "確かめられない", "抽象的な表現のみ": "あいまい" })[row[id]] ?? row[id]);
+// 千葉県：サイトは全日制の校則として見せるので、全日制の校則がある学校だけ
+export const SCHOOLS = edu.filter((row) => row.E01 === "全日制").map((row) => {
   const rule = rules.find((r) => r.school_code === row.A05 && r.course === row.E01);
   const e = enrollment.find((r) => r["学校名"] === row.A06);
   const a = admission.filter((r) => r["学校名"] === row.A06);
   const sum = (key) => a.reduce((n, r) => n + Number(r[key]), 0);
-  const has = row.A08.includes("全日制"); // 全日制の無い3校は、数値をすべて「データなし」にする決まり
+  const has = row.A08.includes("全日制"); // 全日制の値が無い学校は、数値をすべて「データなし」にする決まり
   const v = (text) => has ? text : NO_DATA;
   const month = row.D01 && `${row.D01.slice(0, 4)}年${Number(row.D01.slice(5))}月卒`;
   return {
-    code: row.A05, fullName: row.A06, name: row.A07 + "高校", course: rule.course, rule,
-    id: "n" + row.A05,
+    code: row.A05, pref: 12, fullName: row.A06, name: row.A07 + "高校", course: rule.course, rule,
+    id: rule.school_no, // アドレスは県の校則一覧の番号
     items: {
       "所在地（市区町村）": row.A04,
       "学区": `第${row.A14}学区`,
@@ -67,7 +69,7 @@ export const SCHOOLS = edu.map((row) => {
       "部活動の加入率": v(show(row.D08, 1, "%"))
     },
     month: has && row.D03 ? month : "",
-    rules: RULE_IDS.map((id) => ({ "": "確かめられない", "抽象的な表現のみ": "あいまい" })[rule[id]] ?? rule[id])
+    rules: ruleValues(rule)
   };
 });
 // 北海道：校則はまだ無く、学校のデータだけ。画面に出すのは全日制のある学校
@@ -94,18 +96,21 @@ export const HOKKAIDO_ROWS = hkAll.filter((row) => row.A08.includes("全日制")
     students: number(row.B01), admission_openings: number(row.C02), graduation_month: row.D01 || null,
     university_pct: number(row.D03), vocational_school_pct: number(row.D05), employment_pct: number(row.D06)
   },
-  school_courses: row.A08.split("・").map((course) => ({ course, is_main: course === "全日制", is_offered: true, school_course_stats: null, school_rules: null }))
+  establishment: "公立", branch: "本校",
+  school_courses: row.A08.split("・").map((course) => ({ course, school_no: null, is_main: course === "全日制", is_offered: true, school_course_stats: null, school_rules: null }))
 }));
-// 他県の校則：作業表の、読めた範囲が書いてある行。1校に2行あれば、画面に出す課程（全日制 → 定時制 → 通信制の順）
-const COURSES = ["全日制", "", "定時制", "通信制"];
-export const NATIONAL = Object.values(["Maci-as", "aichi", "akazuki0117-netizen", "tmzwx4a-hub"]
-  .flatMap((name) => objects(parseCsv(`processed/kousoku_national/worksheet_${name}.csv`)))
-  .filter((row) => row.coverage_status)
-  .reduce((map, row) => {
-    const old = map[row.school_code];
-    return { ...map, [row.school_code]: old && COURSES.indexOf(old.course) < COURSES.indexOf(row.course) ? old : row };
-  }, {}))
-  .map((row) => ({ code: row.school_code, pref: Number(row.prefecture_code), name: row.school_name, rules: RULE_IDS.map((id) => ({ "": "確かめられない", "抽象的な表現のみ": "あいまい" })[row[id]] ?? row[id]) }));
+// 他県の校則：公開OKの県の、読めた範囲が書いてある行。定時制・通信制の文書から値を付けた10校は、載せない
+const NOT_FULL_TIME = [
+  "D121220100090", "D121220200053", "D122210000288", "D122210000607", "D124210050169", "D124210050294", "D124210050436", "D130210000288", "D130210000340", "D130210000377"
+];
+export const NATIONAL = objects(parseCsv("national-kousoku-data/kousoku_items.csv"))
+  .filter((row) => row.permission === "公開OK" && row.prefecture_code !== "12" && ["", "全日制"].includes(row.course) && ["全部", "一部"].includes(row.coverage_status) && !NOT_FULL_TIME.includes(row.school_code))
+  .map((row) => ({ code: row.school_code, id: row.school_code, pref: Number(row.prefecture_code), fullName: row.school_name, rules: ruleValues(row), rule: row }));
+// 公開してよい県：回答が「公開OK」の県と、千葉県
+export const PERMITTED = [...objects(parseCsv("national-kousoku-data/prefecture_permission.csv")).filter((row) => row.permission === "公開OK").map((row) => Number(row.prefecture_code)), 12].sort((a, b) => a - b);
+// 全国の台帳（国立・公立・私立のすべての高校）
+export const LEDGER = objects(parseCsv("national-school-master/school_master.csv"))
+  .map((row) => ({ code: row.school_code, pref: Number(row.prefecture_code), fullName: row.school_name, establishment: row.establishment_type, city: row.municipality_code }));
 export const schoolOf = (name) => SCHOOLS.find((s) => s.name === name);
 
 export const REST = "**/rest/schools*";
@@ -121,17 +126,20 @@ async function readKey() {
 }
 export const HEADERS = { apikey: await readKey(), "Content-Type": "application/json" };
 
-export async function open(page, path = "find") {
+export async function open(page, path = "find") { // 「#/」だけのときは、トップ（サイトの紹介）
   await page.goto("/#/" + path);
   await page.locator("#root h1").first().waitFor({ state: "attached", timeout: 15_000 });
 }
 
-// 学校の一覧の学校名を、最後のページまで読む（1ページに20校）
-export async function allNames(page) {
+// 検索結果の校数。全体は、公開の県のすべての高校
+export const findTotal = (n, all = LEDGER.filter((s) => PUBLIC_PREFS.includes(s.pref)).length) => `検索結果 ${n.toLocaleString("ja-JP")} / ${all.toLocaleString("ja-JP")}校`;
+
+// 学校の一覧の学校名を、最後のページまで読む（1ページに20校）。ruled なら、校則のある学校（選ぶ欄がある行）だけ
+export async function allNames(page, { ruled = false } = {}) {
   await page.locator(".t-name button").first().waitFor();
   const names = [];
   for (;;) {
-    names.push(...await page.locator(".t-name button").allInnerTexts());
+    names.push(...await page.locator(`.school-row${ruled ? ":has(.pick-box)" : ""} .t-name button`).allInnerTexts());
     const next = page.getByRole("button", { name: "次へ" });
     if (!await next.count() || await next.isDisabled()) return names;
     const first = await page.locator(".t-name button").first().innerText();
@@ -142,13 +150,15 @@ export async function allNames(page) {
 
 // 学校の画面の表を、項目名 → 値 で読む
 export async function readSchool(page) {
-  await page.locator(".rule-table:not(.edu-table)").first().waitFor({ timeout: 15_000 }); // 校則は、開いたあとに DB から届く
+  await page.locator(".rule-table:not(.edu-table)").first().waitFor({ timeout: 15_000 });
+  await expect(page.locator(".r-where").filter({ hasText: "読み込んでいます" })).toHaveCount(0, { timeout: 15_000 }); // 参照先とリンクは、開いたあとに DB から届く
   return page.evaluate(() => ({
     title: document.querySelector("#root h1").textContent,
     items: Object.fromEntries([...document.querySelectorAll(".edu-table tbody tr:not(.edu-ghead)")].map((tr) => [
       tr.querySelector("th").textContent.trim(), tr.querySelector(".r-val > .edu-val, .r-val > .val-none").textContent])),
     marks: [...document.querySelectorAll(".edu-table .edu-mark")].map((el) => el.textContent),
     rules: [...document.querySelectorAll(".rule-table:not(.edu-table) tbody .r-val")].map((td) => td.textContent),
+    where: [...document.querySelectorAll(".rule-table:not(.edu-table) tbody .r-where")].map((td) => td.textContent),
     info: Object.fromEntries([...document.querySelectorAll(".info > div")].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent])),
     links: [...document.querySelectorAll(".info a")].map((el) => el.getAttribute("href"))
   }));
@@ -157,10 +167,10 @@ export async function readSchool(page) {
 // 公開の県のコード（公開フラグ is_public が 1 の県だけが、公開キーで読める）
 export const PUBLIC_PREFS = (await (await fetch(`${local.endpoint}/rest/prefectures?select=prefecture_code&order=prefecture_code`, { headers: HEADERS })).json()).map((row) => Number(row.prefecture_code));
 export const hasHokkaido = PUBLIC_PREFS.includes(1);
-// 他県の校則のうち、公開の県のもの。DB に入っていなければ空（データの凍結までは、入れた環境と入れていない環境がある）
-const loaded = new Set((await (await fetch(`${local.endpoint}/rest/schools?select=prefecture_code,school_courses!inner(school_rules!inner(course_id))&prefecture_code=neq.12`, { headers: HEADERS })).json()).map((row) => Number(row.prefecture_code)));
-export const PUBLIC_NATIONAL = NATIONAL.filter((s) => loaded.has(s.pref));
-export const hasNational = PUBLIC_NATIONAL.length > 0;
+// 他県の校則のうち、公開の県のもの
+export const PUBLIC_NATIONAL = NATIONAL.filter((s) => PUBLIC_PREFS.includes(s.pref));
+export const ALL = [...SCHOOLS, ...PUBLIC_NATIONAL]; // 画面に校則を出す全校
+export const RULE_PREF_COUNT = new Set(ALL.map((s) => s.pref)).size;
 
 // 一覧の応答を、いくつかの県だけにする（1回の応答に収まり、書き換えたときに総数を合わせやすい）
 export function onlyPrefs(route, codes) {
@@ -169,7 +179,7 @@ export function onlyPrefs(route, codes) {
   return route.fetch({ url: url.href });
 }
 
-// 一覧の応答の行が、校則のある学校（千葉県）か
+// 一覧の応答の行が、校則のある学校か
 export const hasRules = (row) => row.school_courses.some((item) => item.is_main && item.school_rules);
 
 // API の応答を書き換えて返す

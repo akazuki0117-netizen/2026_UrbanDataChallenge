@@ -1,15 +1,17 @@
-"""全国の校則の作業表4つから、他県の学校と校則を足す SQL を作る。
+"""全国の校則の作業表から、千葉以外の県の校則を足し、その県を公開にする SQL を作る。
 
-  python -I -X utf8 app/scripts/build_national_rules_migration.py <出力する .sql> [--skip-invalid]
+  python -I -X utf8 app/scripts/build_national_rules_migration.py <出力する .sql>
 
-入力：analysis/dataset/processed/kousoku_national/worksheet_*.csv（coverage_status が入っている行だけ）、全国学校台帳
-- 学校コードでつなぐ。すでに DB にある学校（北海道立高校など）には、校則だけを足す
-- 空欄は推測で埋めず null にする。worker・reviewer・note は入れない
-- 項目定義に無い値、doc_url に無い番号の文書を指す根拠があれば、一覧を出して止まる。
-  --skip-invalid を付けると、その学校だけを除いて作る
-- 同じ SQL をもう一度流しても、行は増えず、校則が新しい値に置きかわる
+載せるのは、公開の可否が「公開OK」の県だけ（analysis/dataset/national-kousoku-data/prefecture_permission.csv）。
+回答が来たら、その CSV と src/lib/permission.js の GRANTED を直してから、新しいマイグレーションを作る。2つが食い違うと止まる。
 
-提出用は、データの凍結のあとに `aws amplifygen3 local migration create --description "insert national kousoku"` で作ったファイルへ出す。
+入力：analysis/dataset/processed/kousoku_national/worksheet_*.csv（作業表）、全国学校台帳
+- 学校は、先に台帳のマイグレーション（build_ledger_migration.py）で入れておく。学校コードでつなぐ
+- サイトは全日制の校則として見せるので、定時制・通信制の行と、NOT_FULL_TIME の学校は入れない
+- 文書を読めなかった学校（coverage_status が全部・一部でない）は入れない
+- 校則の値の空欄は推測で埋めず null にする。worker・reviewer・note は入れない（reviewer の有無だけを is_draft にする）
+- 項目定義に無い値、doc_url に無い番号の文書を指す根拠があれば、一覧を出して止まる
+- 同じ学校をもう一度流すと、校則が新しい値に置きかわる
 """
 import csv
 import glob
@@ -17,17 +19,30 @@ import json
 import os
 import re
 import sys
-from collections import defaultdict
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_prefecture_migration import DATASET, MASTER, quote  # noqa: E402
 
 WORKSHEETS = os.path.join(DATASET, "processed", "kousoku_national", "worksheet_*.csv")
 SCHEMA = os.path.join(DATASET, "chiba-kousoku-data", "kousoku_items_schema.csv")
-CITIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "cities.ts")
+CITIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "cities.js")
+PERMISSION = os.path.join(DATASET, "national-kousoku-data", "prefecture_permission.csv")
+PERMISSION_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "lib", "permission.js")
 
-# 載せないと決まった都道府県のコード（docs/残作業.md の Q03）。例：{"99"}
-EXCLUDE_PREFECTURES = set()
+# 値を付けた文書が定時制・通信制のもの。サイトは全日制の校則として見せるので載せない（作業表の note で確かめた）
+NOT_FULL_TIME = {
+    "D121220100090",  # 岐阜商業（定時制の文書）
+    "D121220200053",  # 大垣商業（定時制の文書）
+    "D122210000288",  # 三島長陵
+    "D122210000607",  # 静岡中央
+    "D124210050169",  # 北星
+    "D124210050294",  # みえ夢学園
+    "D124210050436",  # 伊勢まなび
+    "D130210000288",  # 新宮（定時制の値）
+    "D130210000340",  # 伊都中央（定時制の値）
+    "D130210000377",  # 南紀
+}
 
 RULES = [
     "list_url", "doc_url", "doc_title", "doc_format", "doc_revised", "checked_on", "coverage_status", "coverage_note", "link_direct",
@@ -35,7 +50,6 @@ RULES = [
     "hair_dye", "black_dye", "hairstyle", "underwear_color", "socks_shoes", "cold_wear", "uniform_choice", "makeup", "accessories",
     "smartphone", "part_time_job", "motorbike", "club_required", "off_campus", "off_campus_kinds", "political_activity", "gender_split", "evidence",
 ]
-SCHOOLS = ["school_code", "school_name", "city_code", "prefecture_code", "postal_code", "address", "latitude", "longitude", "location_accuracy"]
 
 
 def read(path):
@@ -64,7 +78,7 @@ def check(row, allowed):
 
 
 class Cities:
-    """市区町村のコードと名前。名前は地図の cities.ts から。政令市の区は、所在地の「◯◯市◯◯区」を使う"""
+    """市区町村のコードと名前。名前は地図の cities.js から。政令市の区は、所在地の「◯◯市◯◯区」を使う"""
 
     def __init__(self, master):
         body = re.search(r"const GEO_CITIES(?:: [^=]+)? = (\[.*?\n\]);", open(CITIES, encoding="utf-8").read(), re.S).group(1)
@@ -104,79 +118,73 @@ class Cities:
         return code, self.names.get(code) or ward or (island.group().split("郡")[-1] if island else None)
 
 
+def publish_prefs():
+    prefs = {r["prefecture_code"]: r["prefecture_name"] for r in read(PERMISSION) if r["permission"] == "公開OK"}
+    with open(PERMISSION_JS, encoding="utf-8") as f:
+        granted = {f"{int(n):02d}" for n in re.search(r"GRANTED = new Set\(\[(.*?)\]\)", f.read())[1].split(",")}
+    if granted != set(prefs):
+        raise SystemExit(f"NG permission.js の GRANTED と公開OKの県が違う：{sorted(granted ^ set(prefs))}")
+    return prefs
+
+
 def main():
-    args = [a for a in sys.argv[1:] if a != "--skip-invalid"]
-    if len(args) != 1:
+    if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     allowed = {r["column"]: set(r["values"].split("/")) for r in read(SCHEMA) if r["values"] and r["column"] in RULES}
-    master_rows = read(os.path.join(DATASET, MASTER))
-    master = {r["school_code"]: r for r in master_rows}
-    cities = Cities(master_rows)
-
-    by_school, invalid = defaultdict(list), {}
+    prefs = publish_prefs()
+    master = {r["school_code"] for r in read(os.path.join(DATASET, MASTER))}
+    sheet = {}
     for path in sorted(glob.glob(WORKSHEETS)):
         for row in read(path):
-            if not row["coverage_status"] or row["prefecture_code"] in EXCLUDE_PREFECTURES:
-                continue
-            row = {k: (v or "").strip() for k, v in row.items()}
-            row["doc_url"] = ";".join(u.strip() for u in row["doc_url"].split(";") if u.strip())
-            bad = check(row, allowed)
-            if row["school_code"] not in master:
-                bad.append("全国学校台帳に無い学校コード")
-            if bad:
-                invalid.setdefault((row["school_code"], row["prefecture_name"], row["school_name"]), []).extend(bad)
-            by_school[row["school_code"]].append(row)
-    for code, rows in by_school.items():
-        courses = [r["course"] for r in rows]
-        if len(set(courses)) != len(courses) or (len(rows) > 1 and "" in courses):
-            invalid.setdefault((code, rows[0]["prefecture_name"], rows[0]["school_name"]), []).append(f"同じ学校の行を課程で分けられない：{courses}")
-    for (code, pref, name), bad in invalid.items():
-        print(f"NG {code} {pref} {name}：{len(bad)}か所。{'、'.join(bad[:3])}")
-    if invalid and "--skip-invalid" not in sys.argv:
-        raise SystemExit(f"{len(invalid)}校にまちがいがあります。作業表を直してください")
-    for code, _, _ in invalid:
-        del by_school[code]
+            if row["prefecture_code"] in prefs and row["course"] in ("", "全日制"):
+                sheet.setdefault(row["school_code"], {k: (v or "").strip() for k, v in row.items()})
 
-    prefectures, city_rows, schools, courses, rules = {}, {}, [], [], []
-    order = {"全日制": 0, "": 0, "定時制": 1, "通信制": 2}
-    for code in sorted(by_school):
-        m, rows = master[code], sorted(by_school[code], key=lambda r: order[r["course"]])
-        city, name = cities.find(m)
-        if not city or not name:
-            raise SystemExit(f"{m['school_name']} の市区町村が決まりません：{m['address']}")
-        prefectures[m["prefecture_code"]] = m["prefecture_name"]
-        city_rows[city] = (m["prefecture_code"], name)
-        schools.append([text(v) for v in (code, m["school_name"], city, m["prefecture_code"], m["postal_code"], m["address"])]
-                       + [m["latitude"] or "null", m["longitude"] or "null", text("学校の点" if m["latitude"] else "")])
-        for i, row in enumerate(rows):
-            courses.append([quote(code), f"{text(row['course'])}::text", str(i == 0).lower()])
-            rules.append([quote(code), f"{text(row['course'])}::text"] + [f"{text(row[c])}::{'date' if c == 'checked_on' else 'text'}" for c in RULES])
+    no, rows, invalid = Counter(), [], []
+    for code, row in sorted(sheet.items()):
+        no[row["prefecture_code"]] += 1  # 値の有無によらず県の中で数えるので、学校が増えても番号は変わらない
+        if row["coverage_status"] not in ("全部", "一部") or code in NOT_FULL_TIME:
+            continue
+        urls = [u.strip() for u in row["doc_url"].split(";") if u.strip().startswith("http")]
+        row["doc_url"] = ";".join(urls)
+        row["list_url"] = row["list_url"] or row["hp_url"] or (urls[0] if urls else "")
+        row["doc_revised"] = row["doc_revised"] or "書いていない"
+        bad = check(row, allowed) + ([] if code in master else ["全国学校台帳に無い学校コード"])
+        if bad:
+            invalid.append(f"NG {code} {row['prefecture_name']} {row['school_name']}：{len(bad)}か所。{'、'.join(bad[:3])}")
+        short = row["short_name"] or re.sub(r"^.+?[都道府県]立|高等学校$", "", row["school_name"])
+        rows.append((code, short, f"{row['prefecture_code']}-{no[row['prefecture_code']]:03d}", row))
+    if invalid:
+        raise SystemExit("\n".join(invalid) + f"\n{len(invalid)}校にまちがいがあります。作業表を直してください")
 
     values = lambda rows: ",\n".join(f"  ({', '.join(r)})" for r in rows)  # noqa: E731
+    codes = ", ".join(quote(p) for p in sorted(prefs))
     sql = "\n\n".join([
-        f"-- 全国の校則 {len(schools)}校・{len(prefectures)}都道府県（analysis/dataset/processed/kousoku_national の作業表）。人が確認する前の下書きを含む\n"
+        f"-- 全国の校則 {len(rows)}校・{len(prefs)}県（{'・'.join(prefs[p] for p in sorted(prefs))}）。analysis/dataset/processed/kousoku_national の作業表\n"
+        "-- 教育委員会から「差し支えない」と回答があった県だけ。人が確認する前の下書きを含む\n"
         "-- scripts/build_national_rules_migration.py が作った。適用したあとは直さない",
-        "insert into public.prefectures (prefecture_code, name) values\n"
-        + values([quote(c), quote(n)] for c, n in sorted(prefectures.items())) + "\non conflict (prefecture_code) do nothing;",
-        "insert into public.cities (city_code, prefecture_code, name) values\n"
-        + values([quote(c), quote(p), quote(n)] for c, (p, n) in sorted(city_rows.items())) + "\non conflict (city_code) do nothing;",
-        f"insert into public.schools ({', '.join(SCHOOLS)}) values\n" + values(schools) + "\non conflict (school_code) do nothing;",
-        "-- 課程がまだ無い学校だけ。課程が分からない学校は null\n"
-        "insert into public.school_courses (school_id, course, is_main, is_offered)\nselect s.id, t.course, t.is_main, true from (values\n"
-        + values(courses) + "\n) as t (school_code, course, is_main)\njoin public.schools s using (school_code)\n"
-        "where not exists (select 1 from public.school_courses c where c.school_id = s.id);",
-        "-- 課程が分からない校則は、その学校を代表する課程に付ける\n"
-        f"insert into public.school_rules (course_id, {', '.join(RULES)})\nselect c.id, {', '.join('t.' + c for c in RULES)} from (values\n"
-        + values(rules) + f"\n) as t (school_code, course, {', '.join(RULES)})\njoin public.schools s using (school_code)\n"
-        "join public.school_courses c on c.school_id = s.id and (c.course = t.course or (t.course is null and c.is_main))\n"
-        "on conflict (course_id) do update set " + ", ".join(f"{c} = excluded.{c}" for c in RULES) + ";",
+        "alter table public.school_rules add column if not exists is_draft boolean not null default false;\n"
+        "comment on column public.school_rules.is_draft is 'true は、人の確認がまだの AI の下書き';\n"
+        "comment on column public.school_courses.school_no is '画面に出す学校の番号。千葉県は県の校則一覧の番号（001・定01・通017）、ほかの県は 県コード-作業表の順。無ければ null';",
+        "update public.schools s set short_name = t.short_name from (values\n"
+        + values([quote(c), quote(short)] for c, short, _, _ in rows) + "\n) as t (school_code, short_name)\nwhere s.school_code = t.school_code;",
+        "insert into public.school_courses (school_id, course, school_no, is_main, is_offered)\nselect s.id, '全日制', t.school_no, true, true from (values\n"
+        + values([quote(c), quote(n)] for c, _, n, _ in rows) + "\n) as t (school_code, school_no)\njoin public.schools s using (school_code)\n"
+        "on conflict (school_id, course) do update set school_no = excluded.school_no;",
+        f"insert into public.school_rules (course_id, {', '.join(RULES)}, is_draft)\nselect c.id, {', '.join('t.' + c for c in RULES)}, t.is_draft from (values\n"
+        + values([quote(c)] + [f"{text(row[k])}::{'date' if k == 'checked_on' else 'text'}" for k in RULES] + [str(not row["reviewer"]).lower()] for c, _, _, row in rows)
+        + f"\n) as t (school_code, {', '.join(RULES)}, is_draft)\njoin public.schools s using (school_code)\n"
+        "join public.school_courses c on c.school_id = s.id and c.course = '全日制'\n"
+        "on conflict (course_id) do update set " + ", ".join(f"{c} = excluded.{c}" for c in RULES + ["is_draft"]) + ";",
+        "-- 校則を載せる県を公開にする（千葉県は公開済み）。ほかの県は 0 のまま\n"
+        f"update public.prefectures set is_public = 1 where prefecture_code in ({codes});",
         "do $$\nbegin\n"
-        f"  if (select count(*) from public.school_rules r join public.school_courses c on c.id = r.course_id join public.schools s on s.id = c.school_id where s.prefecture_code <> '12') <> {len(rules)} then\n"
+        "  if (select count(*) from public.school_rules r join public.school_courses c on c.id = r.course_id join public.schools s on s.id = c.school_id\n"
+        f"      where s.prefecture_code in ({codes})) <> {len(rows)} then\n"
         "    raise exception '校則の行の数が作業表と合いません';\n  end if;\nend;\n$$;",
     ]) + "\n"
-    with open(args[0], "w", encoding="utf-8", newline="\n") as f:
+    with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
         f.write(sql)
-    print(f"{len(schools)}校・{len(rules)}行・{len(prefectures)}都道府県 → {args[0]}（除いた学校 {len(invalid)}）")
+    print(f"{len(rows)}校 → {sys.argv[1]}：{dict(Counter(prefs[r['prefecture_code']] for *_, r in rows))}")
 
 
 if __name__ == "__main__":

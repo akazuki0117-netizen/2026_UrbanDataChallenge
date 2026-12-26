@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "test:e2e": "playwright test",
     "preview": "vite preview",
-    "import-mock": "node --experimental-strip-types scripts/import-mock-data.ts"
+    "import-mock": "node scripts/import-mock-data.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",

@@ -55,7 +55,7 @@ const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
 const ANA_FAMILIES = [
   { id: "", label: "校則", items: () => RULE_ITEMS, rows: () => SCHOOLS, covers: "校則は、千葉県立高校（全日制）の値と、千葉以外の公立高校（全日制）の AI の下書き（人の確認前）です。" },
   { id: "data", label: "学校のデータ", items: () => DATA_ITEMS, rows: () => anaDataRows(), covers: "学校のデータは、千葉県立高校と北海道立高校（全日制）です。県によって時点と数え方が違います。" },
-  { id: "ledger", label: "全国の台帳", items: () => LEDGER_ITEMS, rows: () => LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）です。` }
+  { id: "ledger", label: "全国の台帳", items: () => LEDGER_ITEMS, rows: () => LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）です。この種類だけ私立・国立も含みます（校則と学校のデータは公立高校だけ）。` }
 ];
 
 let anaDataCache = null;

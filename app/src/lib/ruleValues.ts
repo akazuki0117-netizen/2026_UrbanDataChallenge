@@ -1,4 +1,4 @@
-/* 校則の値の、DB の表記 → 画面の表記。model.ts が読み込む前に使うので、model.ts を import しない */
+/* 校則の値の、DB の表記 → 画面の表記。model.js が読み込む前に使うので、model.js を import しない */
 export const UNKNOWN = "確かめられない"; // DB では null。「書いていない」とは別
 
 // DB は元の CSV のままの表記。画面では「あいまい」と出す
