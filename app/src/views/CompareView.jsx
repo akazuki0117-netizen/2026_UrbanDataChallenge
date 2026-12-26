@@ -1,57 +1,14 @@
-/* 並べる：最大3校を、学校を列、項目を行にして並べる。上に反応の全体、横に見どころ、下に学校の基本情報 */
+/* 並べる：最大3校を、学校を列、項目を行にして並べる。横に見どころ、下に学校の基本情報 */
 import { useEffect } from "react";
 import { useStore } from "../store.jsx";
 import {
   EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduMedian, eduNumber, eduOtherCourse, eduSource, eduYear
 } from "../lib/edu.js";
 import { ANA_CHIBA, EDU_SCHOOLS, RULE_ITEMS, SCHOOLS, findPrefName, UNKNOWN, countOf, differItems, differs, findGroups, pct, schoolById, shortName } from "../lib/model.js";
-import { schoolReaction } from "../lib/reactions.js";
 import { comparePath, trailHome } from "../lib/route.js";
 import { CSV_ICON, Crumbs, EduShort, Icon, PageHead, SchoolNameButton, SecHead, ToneChip, jumpTo } from "../components/common.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
-
-function AggBar({ row }) {
-  const { reactions } = useStore();
-  const agg = schoolReaction(row, RULE_ITEMS, reactions);
-  const text = agg.total
-    ? `${row.name}（見本の数）：このままでいい ${agg.keep}%・見直したい ${agg.revisit}%（${agg.rules}項目・${agg.total}人）`
-    : `${row.name}：反応の対象になる校則なし`;
-  const seg = (kind, value, label) => (value ? (
-    <span className={`agg-seg is-${kind}`} style={{ flex: `${value} ${value} 0` }} title={text}>
-      {value >= 10 ? <span>{value >= 32 ? <span className="agg-word">{label} </span> : null}{value}%</span> : null}
-    </span>
-  ) : null);
-  return (
-    <div className="agg-row" role="img" aria-label={text}>
-      <span className="agg-name" aria-hidden="true">{shortName(row)}</span>
-      {agg.total
-        ? <div className="agg-bar" aria-hidden="true">{seg("keep", agg.keep, "このままでいい")}{seg("revisit", agg.revisit, "見直したい")}</div>
-        : <div className="agg-bar is-empty" aria-hidden="true"><span>対象なし</span></div>}
-      <span className="agg-n" aria-hidden="true">{agg.rules}項目・{agg.total.toLocaleString("ja-JP")}人</span>
-    </div>
-  );
-}
-
-// 人数と割合は見本。実在の学校への評価に見えないよう、見出しに見本と書く
-function ReactionCompare({ rows }) {
-  return (
-    <section aria-labelledby="sec-1">
-      <SecHead title="反応の全体（見本）" id="sec-1" />
-      <div className="card agg-card">
-        <div className="agg-head">
-          <p className="react-legend agg-legend">
-            <span className="is-keep"><i className="swatch" aria-hidden="true"></i>このままでいい</span>
-            <span className="is-revisit"><i className="swatch" aria-hidden="true"></i>見直したい</span>
-          </p>
-        </div>
-        <div className="agg-block">
-          {rows.map((row) => <AggBar key={row.id} row={row} />)}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 // 表の行へ移り、その行の開閉ボタンにフォーカスを置く
 function jumpToRow(id) {
@@ -330,7 +287,6 @@ export default function CompareView({ state }) {
       <div className="cmp-top">
         <button type="button" className="btn btn-small sub cmp-csv" onClick={() => downloadCsv(rows, `並べた${rows.length}校`)}><Icon d={CSV_ICON} /><span>並べた{rows.length}校をダウンロード（CSV）</span></button>
       </div>
-      <ReactionCompare rows={rows} />
       <div className="cmp-split">
         <CompareFacts rows={rows} />
         <CompareTable rows={rows} />
