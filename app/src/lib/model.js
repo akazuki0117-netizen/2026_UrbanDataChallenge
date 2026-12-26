@@ -170,8 +170,8 @@ export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, nam
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
 // 校則のある学校。千葉は schools.js（build_schools.py が校則データから作る）、ほかの県は rulesNational.js（scripts/build-national-rules.py が作業表から作る）。
-// draft は、人の確認がまだの AI の下書き
-const RECORDS = SCHOOL_DATA.map((row) => ({ ...row, pref: ANA_CHIBA, draft: false }))
+// draft は、人の確認がまだの AI の下書き。no（画面の No）は、どの県も「都道府県コード-3桁」にそろえる。千葉の3桁は、県の校則一覧の番号
+const RECORDS = SCHOOL_DATA.map((row) => ({ ...row, no: `${ANA_CHIBA}-${row.no}`, pref: ANA_CHIBA, draft: false }))
   .concat(NATIONAL_RULES.map((row) => ({ ...row, short: row.short || row.name.replace(/高校$/, "") })));
 function cityCodeByName(pref, name) {
   const found = GEO_CITIES.find(([code, label]) => Number(code.slice(0, 2)) === pref && name.endsWith(label));
@@ -283,8 +283,9 @@ export function keywordHit(row, q) {
   if (!q) return true;
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const text = foldText(`${row.no} ${row.name} ${row.fullName} ${row.docTitle}`);
-  // 3桁までの数は、千葉県の学校番号として探す（「001」で、ほかの県の「11-001」を出さない）
-  return words.every((word) => (/^\d{1,3}$/.test(word) && row.draft ? false : text.includes(word)));
+  // 3桁までの数は、番号の「-」のうしろで探す（「11」で、埼玉県の学校が全部出ないように）
+  const tail = row.no.slice(row.no.indexOf("-") + 1);
+  return words.every((word) => (/^\d{1,3}$/.test(word) ? tail.includes(word) : text.includes(word)));
 }
 
 // 市区町村の条件は、項目（ITEMS）ではなく学校の場所で見る。filters には city として、市区町村コードを入れる

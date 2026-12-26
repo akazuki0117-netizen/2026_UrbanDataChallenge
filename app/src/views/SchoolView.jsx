@@ -156,7 +156,7 @@ function RuleSchoolView({ row }) {
   return (
     <>
       <Crumbs items={trail} />
-      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}${row.draft ? "・AI の下書き（人の確認前）" : ""}`} title={row.fullName} />
+      <PageHead eyebrow={`${anaPrefName(row.pref)}・${row.no}・${row.course}`} title={row.fullName} />
       <div className="school-layout">
         <aside className="school-side">
           <section className="card">

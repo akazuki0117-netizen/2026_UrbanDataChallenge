@@ -138,16 +138,20 @@ function findPlaces(q) {
   return { prefs, cities, rest };
 }
 
-// 質問の中の学校番号。「加入率が100以上」「定員が120」のような数を番号と取り違えないよう、次の形だけを番号と読む：
+// 質問の中の学校番号。「12-001」の形はそのまま読む。3桁だけのときは、千葉県の番号とみなす。
+// 「加入率が100以上」「定員が120」のような数を番号と取り違えないよう、次の形だけを番号と読む：
 // 0で始まる3桁（001）、「No.」「学校番号」付き、質問の先頭の番号とその並び（「100のスマホ」「026と100を比べて」）
 const NO_HEAD = /^(?:no\.?)?\d{3}(?:[と、,・や](?:no\.?)?\d{3})*(?=$|の(?!学校|高校)|を)/;
-function schoolNos(q) {
+function schoolNos(text) {
+  const full = [...text.matchAll(/(?<!\d)(\d{2}-\d{3})(?!\d)/g)].map((m) => m[1]);
+  const q = text.replace(/(?<!\d)\d{2}-\d{3}(?!\d)/g, "　");
   const head = q.match(NO_HEAD);
-  return [
+  const short = [
     ...[...q.matchAll(/(?:^|[^\d.])(0\d{2})(?![\d.%人校倍年月])/g)].map((m) => m[1]),
     ...[...q.matchAll(/(?:no\.?|学校番号)(\d{3})(?!\d)/g)].map((m) => m[1]),
     ...(head ? head[0].match(/\d{3}/g) : [])
   ];
+  return full.concat(short.map((no) => `${ANA_CHIBA}-${no}`));
 }
 
 // 長い名前から見る（「市川東」を「市川」に、「柏の葉」を「柏」に取り違えない）。1文字の学校名は「柏高校」「柏のスマホ」の形だけ拾う。
@@ -155,7 +159,7 @@ function schoolNos(q) {
 function findSchools(q, places) {
   let rest = places;
   const nos = schoolNos(q);
-  const hits = SCHOOLS.filter((row) => nos.includes(row.no)).map((row) => ({ row, at: q.indexOf(row.no) }));
+  const hits = SCHOOLS.filter((row) => nos.includes(row.no)).map((row) => ({ row, at: q.includes(row.no) ? q.indexOf(row.no) : q.indexOf(row.no.slice(3)) }));
   // 同じ名前の学校が複数の県にあるときは、すべて返す
   const byShort = new Map();
   SCHOOLS.forEach((row) => byShort.set(norm(row.short), (byShort.get(norm(row.short)) || []).concat(row)));
@@ -460,7 +464,7 @@ const TOPICS = [
     answer: () => ({
       lines: [
         `${RULE_SCOPE}${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（千葉県は校則データ ${SCHOOL_DATA_VERSION}。いちばん新しい確認日 ${CHECKED_ON}）。`,
-        "値は AI の下書きです。千葉県の分は公開文書と照らし合わせていますが、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せていません。",
+        "千葉県の値は公開文書と照らし合わせていますが、人がすべてを読み直してはいません。ほかの県の値は、人の確認がまだです。正しくは各校の文書で確かめてください。校則の本文は載せていません。",
         linkNote(ANA_CHIBA) ? `千葉県の校則一覧と各校の文書へのリンクは、${linkNote(ANA_CHIBA)}です。` : "千葉県の各校の文書へは、学校の画面からリンクしています。",
         "ほかの県の文書へは、学校の画面からリンクしています。",
         "生徒数・入試・進路などの学校の基本情報は、千葉県教育委員会の公表値（教育便覧、志願者確定数、地域協議会の基礎資料など）を整理したものです。項目ごとの出典と時点は、分布の画面に書いています。",

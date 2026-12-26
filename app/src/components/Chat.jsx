@@ -151,12 +151,11 @@ export default function Chat() {
           close();
         }}>
         <header className="chat-head">
-          <h2 id="chat-title">
-            <button type="button" className="chat-title" aria-label="案内をもう一度出す" onClick={() => {
-              guideJump.current = true;
-              setLog((current) => current.concat({ role: "guide" }));
-            }}>KOSOKU に聞く</button>
-          </h2>
+          <h2 id="chat-title">KOSOKU に聞く</h2>
+          <button type="button" className="chat-guide-btn" onClick={() => {
+            guideJump.current = true;
+            setLog((current) => current.concat({ role: "guide" }));
+          }}>案内を出す</button>
           <button type="button" className="chat-close" aria-label="閉じる" onClick={close}>×</button>
         </header>
         <div className="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-busy={busy ? "true" : "false"} ref={logRef}>

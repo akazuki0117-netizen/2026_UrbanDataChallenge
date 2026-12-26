@@ -16,7 +16,7 @@ export function csvText(rows) {
     const note = linkNote(row.pref);
     return [
       findPrefName(row.pref), row.code, row.fullName, row.course, row.edu.A10 || row.edu.A04 || "",
-      row.docTitle, revisedText(row), row.checkedOn, row.coverage, row.draft ? "AI の下書き（人の確認前）" : "AI の下書きを文書と照合（人がすべてを読み直してはいない）",
+      row.docTitle, revisedText(row), row.checkedOn, row.coverage, row.draft ? "人の確認前" : "文書と照合（人がすべてを読み直してはいない）",
       note || row.docUrls.join(" "), note || row.listUrl
     ].concat(RULE_ITEMS.map((item) => row.values[item.id]), DATA_ITEMS.map((item) => eduText(item.data, row)));
   });
