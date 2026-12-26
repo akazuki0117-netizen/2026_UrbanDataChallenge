@@ -1,23 +1,22 @@
 /* 分布：1つの項目の値ごとの学校数を帯で出す。帯か値を押すと、その値の学校を出す */
-import { useStore } from "../store.tsx";
-import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.ts";
-import { RULE_ITEMS, SCHOOLS, isRule, itemById, pct, segTone } from "../lib/model.ts";
-import { distPath, trailDist } from "../lib/route.ts";
-import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.tsx";
-import { ReactionCard } from "../components/Reactions.tsx";
-import type { DistRoute, Item } from "../types.ts";
+import { useStore } from "../store.jsx";
+import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
+import { EDU_SCHOOLS, RULE_ITEMS, RULE_PREFS, cityName, findPrefName, isRule, itemById, itemSchools, pct, segTone } from "../lib/model.js";
+import { distPath, trailDist } from "../lib/route.js";
+import { Crumbs, EduShort, PageHead, Pagination, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
+import { ReactionCard } from "../components/Reactions.jsx";
 
 // 1校を1つの点にして、数値の位置に並べる。点の色は区分の色。同じ位置の点は上に積む。
 // 時点が違う学校は、時点ごとに段を分ける（混ぜて比べない）
-function EduStrip({ item, openValue }: { item: Item; openValue: string }) {
+function EduStrip({ item, openValue }) {
   const { openSchool } = useStore();
   const edu = item.data;
-  if (!edu || !edu.bins) return null;
-  const all = SCHOOLS.filter((row) => eduHas(edu, row));
+  if (!edu.bins) return null;
+  const all = EDU_SCHOOLS.filter((row) => eduHas(edu, row));
   const nums = all.map((row) => Number(row.edu[edu.id]));
   const lo = Math.min(...nums);
   const hi = Math.max(...nums);
-  const x = (n: number) => (hi > lo ? ((n - lo) / (hi - lo)) * 100 : 50);
+  const x = (n) => (hi > lo ? ((n - lo) / (hi - lo)) * 100 : 50);
   const labels = eduBinLabels(edu);
   const years = edu.year ? eduYears(edu) : [""];
   const summary = years.map((year) => {
@@ -27,12 +26,12 @@ function EduStrip({ item, openValue }: { item: Item; openValue: string }) {
   return (
     <section className="card strip-card" aria-labelledby="strip-h">
       <h2 id="strip-h">数値の並び</h2>
-      <p className="strip-lead">1つの点が1校です。点を押すと学校を開きます。{summary}です。</p>
+      <p className="strip-lead">{summary}</p>
       <div className="strip" aria-hidden="true">
         {years.map((year) => {
           const list = all.filter((row) => eduYear(edu, row) === year)
             .sort((a, b) => Number(a.edu[edu.id]) - Number(b.edu[edu.id]) || a.no.localeCompare(b.no));
-          const stack: Record<number, number> = {};
+          const stack = {};
           let top = 0;
           const dots = list.map((row) => {
             const at = x(Number(row.edu[edu.id]));
@@ -72,27 +71,22 @@ function EduStrip({ item, openValue }: { item: Item; openValue: string }) {
   );
 }
 
-export default function DistView({ state }: { state: DistRoute }) {
-  const item = itemById(state.itemId);
-  return item ? <ItemDist item={item} state={state} /> : null;
-}
-
-function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
+export default function DistView({ state }) {
   const { go } = useStore();
-  const total = SCHOOLS.length;
+  const item = itemById(state.itemId);
+  const schools = itemSchools(item);
+  const total = schools.length;
   const parts = item.values.map((value, index) => ({
     value,
     tone: segTone(value, index, item),
-    rows: SCHOOLS.filter((row) => row.values[item.id] === value)
-      .slice()
-      .sort((a, b) => a.no.localeCompare(b.no, "ja"))
+    rows: schools.filter((row) => row.values[item.id] === value)
   }));
   const openPart = parts.find((part) => part.value === state.openValue && part.rows.length);
-  const pick = (value: string) => {
+  const pick = (value) => {
     go(distPath(state.itemId, state.openValue === value ? "" : value), { replace: true });
   };
   const { pageRows, listRef, pager } = usePages(openPart ? openPart.rows : [], state.page, (page) => distPath(state.itemId, state.openValue, page));
-  // 前後の項目は、校則なら校則、学校のデータなら学校のデータの中で動く
+  // 前後の項目は、校則なら校則、学校の基本情報なら学校の基本情報の中で動く
   const family = isRule(item) ? RULE_ITEMS : DATA_ITEMS;
   const index = family.findIndex((row) => row.id === item.id);
   const prev = family[index - 1];
@@ -102,7 +96,7 @@ function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
       <Crumbs items={trailDist(state)} />
       <PageHead eyebrow={item.group} title={item.label} lead={item.hint} />
       <div className="card dist-chart">
-        <p className="dist-total">千葉県立高校{total}校の内訳</p>
+        <p className="dist-total">{item.data ? "千葉県立高校" : `${RULE_PREFS.length}県の県立高校`}{total}校の内訳</p>
         <div className="dist-bar" role="group" aria-label={`${item.label}の内訳`}>
           {parts.filter((part) => part.rows.length).map((part) => {
             const n = part.rows.length;
@@ -141,7 +135,7 @@ function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
             {pageRows.map((row) => (
               <li className="school-row" key={row.id}>
                 <p>
-                  <span className="no">{row.no}・{row.course}</span><br /><strong>{row.name}</strong>
+                  <span className="no">{findPrefName(row.pref)}・{cityName(row.city)}・{row.course}</span><br /><strong>{row.name}</strong>
                   {item.data && item.data.bins ? <><br /><EduShort item={item.data} row={row} /></> : null}
                 </p>
                 <SchoolRowButtons row={row} />
@@ -150,7 +144,7 @@ function ItemDist({ item, state }: { item: Item; state: DistRoute }) {
           </ul>
           <Pagination {...pager} />
         </section>
-      ) : <p className="dist-guide">帯か下の値を押すと、その値の学校を表示します。</p>}
+      ) : null}
       {isRule(item) ? <ReactionCard item={item} /> : <EduStrip item={item} openValue={openPart ? openPart.value : ""} />}
       <nav className="pager" aria-label="ほかの項目">
         {prev ? <button type="button" className="btn sub" onClick={() => go("dist/" + prev.id)}><span aria-hidden="true">‹ </span>{prev.label}</button> : <span></span>}

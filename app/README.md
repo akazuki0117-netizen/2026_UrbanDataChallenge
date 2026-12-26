@@ -1,6 +1,6 @@
 # app/ — 本実装
 
-KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/kosoku/mock6](../idea/kosoku/mock6/index.html) を React（Vite）で作り直し、そのあと機能を足している。mock6 と違うのは、並べる学校がアドレスに残ること（`#/compare/026,040`）、市区町村で絞れること（`#/find/city=12204`）、「書いていない」にも反応できること、反応の見本の数を「並べる」の比較だけに出すこと、チャットが県名・市区町村名と複数の条件・学校を読むこと。
+KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/kosoku/mock6](../idea/kosoku/mock6/index.html) を React（Vite）で作り直し、そのあと機能を足している。mock6 と違うのは、並べる学校がアドレスに残ること（`#/compare/026,040`）、トップがサイトの紹介（LP、`#/`）で、検索の画面（`#/find`）で全国のすべての高校（国立・私立を含む）を都道府県・市区町村・学校名で探せること（`#/find/pref=12/city=12204`。校則の値があるのは、下の「データ」の7県だけ）、画面の作りを [全国版の mock2](../idea/akazuki0117-netizen/kosoku-zenkoku/README.md) に寄せたこと（地方・都道府県の見出しと畳み、並べ替え、チェックして比較、データの画面の CSV）、「書いていない」にも反応できること、反応の見本の数を出さないこと、チャットが県名・市区町村名と複数の条件・学校を読むこと。
 
 | フォルダ・ファイル | 中身 |
 |---|---|
@@ -11,7 +11,7 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 | `design-drafts/` | 設計書 |
 | [`planning/`](planning/README.md) | プロダクトバックログ・バーンダウン |
 | `ui-import/` | デザインのモック |
-| `scripts/` | mock6 のデータを、型を付けて `src/data/` へ写すスクリプト |
+| `scripts/` | mock6 のデータを `src/data/` へ写すスクリプトと、千葉以外の校則を作業表から作る `build-national-rules.py` |
 
 ## つくり
 
@@ -21,24 +21,25 @@ KOSOKU（仮の名前。前は Politica）のアプリ本体を置く。[idea/ko
 
 ## データ
 
-`src/data/` は mock6 の `geo.js`・`cities.js`・`schools.js`・`national.js` を、型を付けた ES モジュール（`.ts`）にして写したもの。手で直さない。mock6 の `build_schools.py`・`build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す（Node.js 22.6 以上）。行の形が変わったら `src/types.ts` も直す。
+`src/data/` は mock6 の `geo.js`・`cities.js`・`schools.js`・`national.js` を ES モジュールにして写したもの。手で直さない。mock6 の `build_schools.py`・`build_national.py` でデータを作り直したら、`npm run import-mock` で写し直す。
+
+千葉以外の校則（`src/data/rulesNational.js`）は、`analysis/dataset/processed/kousoku_national/worksheet_*.csv` から `python -I -X utf8 app/scripts/build-national-rules.py` で作る。載せるのは、教育委員会から「差し支えない」と回答があった県だけ（2026-12-26 時点で栃木・埼玉・岐阜・静岡・三重・和歌山の291校）。回答が来たら、スクリプトの `PUBLISH` と `src/lib/permission.js` の両方に県を足して作り直す。値は人の確認前の AI の下書きで、画面と CSV にもそう出す。
 
 ## src/ の中
 
 | 場所 | 中身 |
 |---|---|
-| `lib/` | 画面を描かない計算（項目と学校 `model.ts`、学校のデータ `edu.ts`、分析と地図 `analysis.ts`、反応 `reactions.ts`、アドレスとパンくず `route.ts`、チャットの答え `chat.ts`） |
-| `types.ts` | データの行・項目・学校・アドレス・反応の型 |
-| `store.tsx` | 画面をまたぐ状態（アドレス、並べる学校、反応、読み上げの文） |
-| `views/` | 画面ごと：トップ（探す）・項目・分布・学校・並べる・分析 |
-| `components/` | ヘッダー（並べるの一覧）・フッター・チャット・反応のボタンなど。トップと分布の学校一覧は、`common.tsx` の `usePages` で20校ずつに分ける（mock6 にはない。ページはアドレスの `p=2` に残す） |
+| `lib/` | 画面を描かない計算（項目と学校 `model.js`、学校の基本情報 `edu.js`、分析と地図 `analysis.js`、反応 `reactions.js`、アドレスとパンくず `route.js`、チャットの答え `chat.js`）と、トップに出すお知らせ `news.js`（新しいものを上に足す） |
+| `store.jsx` | 画面をまたぐ状態（アドレス、並べる学校、反応、読み上げの文） |
+| `views/` | 画面ごと：トップ（紹介。`HomeView.jsx`。分析と一覧の見本は `components/HomePreviews.jsx`）・検索・項目・分布・学校・並べる・分析・データ |
+| `components/` | ヘッダー（並べるの一覧）・フッター・チャット・反応のボタンなど。検索と分布の学校一覧は、`common.jsx` の `usePages` で20校ずつに分ける（mock6 にはない。ページはアドレスの `p=2` に残す） |
 | `styles/` | mock6 の `style.css`・`chat.css` に、足した画面とスマホの表の指定を加えたもの |
 
 ## 技術構成
 
 | 項目 | 使うもの |
 |---|---|
-| 画面 | React 19 ＋ TypeScript（`strict`。`npm run build` で `src/` のすべてを型チェックする） |
+| 画面 | React 19（mock6 から移した画面のコードは JS。`tsconfig.app.json` の `allowJs` でビルドに含め、型チェックは TS のファイルだけ） ＋ TypeScript |
 | ビルド・開発サーバー | Vite |
 | リント | oxlint |
 | ホスティング | AWS Amplify Gen 3（東京リージョン、Amplify のアプリ名 `cocatrix`。チーム名から） |

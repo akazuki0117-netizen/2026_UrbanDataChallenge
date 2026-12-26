@@ -7,7 +7,9 @@
     "types": ["vite/client"],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
-    "strict": true,
+    /* 画面のコードは JS（mock6 から移したもの）。型チェックは TS のファイルだけにする */
+    "allowJs": true,
+    "checkJs": false,
 
     /* Bundler mode */
     "moduleResolution": "bundler",

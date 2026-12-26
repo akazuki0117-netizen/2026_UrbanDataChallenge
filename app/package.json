@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "import-mock": "node --experimental-strip-types scripts/import-mock-data.ts"
+    "import-mock": "node scripts/import-mock-data.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

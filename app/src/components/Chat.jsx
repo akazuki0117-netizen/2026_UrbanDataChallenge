@@ -1,31 +1,23 @@
 /* 右下のチャット。答えは lib/chat.js が、この画面にあるデータから作る（質問は外へ送らない）。
  * 履歴と開いているかどうかは、このタブの中だけ（sessionStorage）に残す */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { QUICK, answer } from "../lib/chat.ts";
-import type { ChatLink } from "../lib/chat.ts";
-
-type ChatMessage =
-  | { role: "guide" }
-  | { role: "user"; text: string }
-  | { role: "bot"; lines: string[]; links?: ChatLink[] };
+import { QUICK, answer } from "../lib/chat.js";
 
 const LOG_KEY = "kosoku-chat-log";
 const OPEN_KEY = "kosoku-chat-open";
 const WAIT_MS = 400;
 
-// 残っていた履歴の1件が、いまの形か
-function messageOk(raw: unknown): raw is ChatMessage {
-  if (!raw || typeof raw !== "object") return false;
-  const m = raw as { role?: unknown; text?: unknown; lines?: unknown; links?: unknown };
+function messageOk(m) {
+  if (!m || typeof m !== "object") return false;
   if (m.role === "guide") return true;
   if (m.role === "user") return typeof m.text === "string";
   return m.role === "bot" && Array.isArray(m.lines) && (!m.links || Array.isArray(m.links));
 }
 
-function loadLog(): ChatMessage[] {
-  let list: ChatMessage[] = [{ role: "guide" }];
+function loadLog() {
+  let list = [{ role: "guide" }];
   try {
-    const raw: unknown = JSON.parse(sessionStorage.getItem(LOG_KEY) || "null");
+    const raw = JSON.parse(sessionStorage.getItem(LOG_KEY) || "null");
     if (Array.isArray(raw) && raw.length && raw.every(messageOk)) list = raw;
   } catch (error) {
     /* 読めなければ案内から始める */
@@ -39,7 +31,7 @@ function loadLog(): ChatMessage[] {
   return list;
 }
 
-function loadOpen(): boolean {
+function loadOpen() {
   try {
     return sessionStorage.getItem(OPEN_KEY) === "1";
   } catch (error) {
@@ -47,7 +39,7 @@ function loadOpen(): boolean {
   }
 }
 
-function store(key: string, value: string): void {
+function store(key, value) {
   try {
     sessionStorage.setItem(key, value);
   } catch (error) {
@@ -55,11 +47,9 @@ function store(key: string, value: string): void {
   }
 }
 
-function Guide({ busy, onQuick }: { busy: boolean; onQuick: (text: string) => void }) {
+function Guide({ busy, onQuick }) {
   return (
     <div className="chat-msg is-bot chat-guide">
-      <p>校則の項目や学校について、この画面のデータからお答えします。</p>
-      <p>項目名（地毛証明、スマホなど）や学校名を、下の欄に入れてください。よくある質問は、ここから選べます。</p>
       <div className="chat-quick">
         {QUICK.map((text) => <button type="button" key={text} disabled={busy} onClick={() => onQuick(text)}>{text}</button>)}
       </div>
@@ -67,13 +57,7 @@ function Guide({ busy, onQuick }: { busy: boolean; onQuick: (text: string) => vo
   );
 }
 
-interface MessageProps {
-  m: ChatMessage;
-  busy: boolean;
-  onQuick: (text: string) => void;
-  onGo: () => void;
-}
-function Message({ m, busy, onQuick, onGo }: MessageProps) {
+function Message({ m, busy, onQuick, onGo }) {
   if (m.role === "guide") return <Guide busy={busy} onQuick={onQuick} />;
   if (m.role === "user") return <p className="chat-msg is-user"><span className="sr-only">あなた：</span>{m.text}</p>;
   const links = m.links || [];
@@ -99,9 +83,9 @@ export default function Chat() {
   const [open, setOpen] = useState(loadOpen);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
-  const logRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const launcherRef = useRef<HTMLButtonElement>(null);
+  const logRef = useRef(null);
+  const inputRef = useRef(null);
+  const launcherRef = useRef(null);
   const waitRef = useRef(0);
   const guideJump = useRef(false);
 
@@ -129,7 +113,7 @@ export default function Chat() {
     }
   }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setPanel = (next: boolean, focusInput?: boolean) => {
+  const setPanel = (next, focusInput) => {
     setOpen(next);
     if (next && focusInput) requestAnimationFrame(() => inputRef.current && inputRef.current.focus());
   };
@@ -139,13 +123,13 @@ export default function Chat() {
     if (launcherRef.current) launcherRef.current.focus();
   };
 
-  const ask = (raw: string) => {
+  const ask = (raw) => {
     const q = raw.trim();
     if (!q || busy) return;
     setLog((current) => current.concat({ role: "user", text: q }));
     setBusy(true);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    waitRef.current = window.setTimeout(() => {
+    waitRef.current = setTimeout(() => {
       waitRef.current = 0;
       const a = answer(q);
       setLog((current) => current.concat({ role: "bot", lines: a.lines, links: a.links }));
