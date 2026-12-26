@@ -26,7 +26,7 @@ function EduStrip({ item, openValue }) {
   return (
     <section className="card strip-card" aria-labelledby="strip-h">
       <h2 id="strip-h">数値の並び</h2>
-      <p className="strip-lead">1つの点が1校です。点を押すと学校を開きます。{summary}です。</p>
+      <p className="strip-lead">{summary}</p>
       <div className="strip" aria-hidden="true">
         {years.map((year) => {
           const list = all.filter((row) => eduYear(edu, row) === year)
@@ -87,7 +87,7 @@ export default function DistView({ state }) {
     go(distPath(state.itemId, state.openValue === value ? "" : value), { replace: true });
   };
   const { pageRows, listRef, pager } = usePages(openPart ? openPart.rows : [], state.page, (page) => distPath(state.itemId, state.openValue, page));
-  // 前後の項目は、校則なら校則、学校のデータなら学校のデータの中で動く
+  // 前後の項目は、校則なら校則、学校の基本情報なら学校の基本情報の中で動く
   const family = isRule(item) ? RULE_ITEMS : DATA_ITEMS;
   const index = family.findIndex((row) => row.id === item.id);
   const prev = family[index - 1];
@@ -145,7 +145,7 @@ export default function DistView({ state }) {
           </ul>
           <Pagination {...pager} />
         </section>
-      ) : <p className="dist-guide">帯か下の値を押すと、その値の学校を表示します。</p>}
+      ) : null}
       {isRule(item) ? <ReactionCard item={item} /> : <EduStrip item={item} openValue={openPart ? openPart.value : ""} />}
       <nav className="pager" aria-label="ほかの項目">
         {prev ? <button type="button" className="btn sub" onClick={() => go("dist/" + prev.id)}><span aria-hidden="true">‹ </span>{prev.label}</button> : <span></span>}

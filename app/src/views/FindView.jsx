@@ -7,7 +7,7 @@ import {
   CITY_FILTER, FIND_PREFS, FIND_ROWS, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, SCHOOLS,
   findCitiesOf, findCity, findGroups, findPrefName, findSchoolRows, isRule, itemById, regionOf, revisedText
 } from "../lib/model.js";
-import { comparePath, findPath, trailFind } from "../lib/route.js";
+import { FIND_LIMIT, comparePath, countPicks, findPath, trailFind } from "../lib/route.js";
 import { CsvButton, Crumbs, EduShort, Pagination, SchoolNameButton, SchoolRowButtons, ValChip, usePages } from "../components/common.jsx";
 
 const n = (count) => count.toLocaleString("ja-JP");
@@ -124,6 +124,7 @@ export default function FindView({ state }) {
 
   const focus = itemById(focusId) || ITEMS.find((item) => filters[item.id]) || ITEMS[0];
   const active = ITEMS.filter((item) => filters[item.id]);
+  const full = countPicks(filters) >= FIND_LIMIT;
   const region = (filters[REGION_FILTER] || [])[0] || "";
   const prefs = filters[PREF_FILTER] || [];
   const cities = filters[CITY_FILTER] || [];
@@ -155,12 +156,13 @@ export default function FindView({ state }) {
       first.current = false;
       return;
     }
-    announce(`${rows.length} / ${FIND_ROWS.length}校${!foldable && pageCount > 1 ? `、${page} / ${pageCount}ページ` : ""}`);
+    announce(`${rows.length} / ${FIND_ROWS.length}校${!foldable && pageCount > 1 ? `、${page} / ${pageCount}ページ` : ""}${full ? `、条件は上限の${FIND_LIMIT}個です` : ""}`);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleFilter = (itemId, value) => {
     pickFocus(itemId);
     const current = filters[itemId] || [];
+    if (full && !current.includes(value)) return;
     const values = itemById(itemId).values.filter((row) => (row === value ? !current.includes(row) : current.includes(row)));
     const next = without(filters, itemId);
     if (values.length) next[itemId] = values;
@@ -257,14 +259,13 @@ export default function FindView({ state }) {
             {active.length || placed || q ? <button type="button" className="find-clear" onClick={() => { setDraft(""); go("find", { replace: true }); }}>すべて外す</button> : null}
           </div>
         </div>
-        <p className="find-item-hint">全国のすべての高校（国立・私立を含む）を探せます。校則を集める対象は公立だけです。校則の値があるのは、千葉県立高校（全日制）{SCHOOLS.length}校だけです。校則の項目を選ぶと、この中から探します。</p>
         <div className="find-item">
           <label htmlFor="find-item" className="field-label">項目</label>
           <select id="find-item" className="input select" value={focus.id} onChange={(event) => pickFocus(event.target.value)}>
             {findGroups().map((group) => {
               const count = group.items.filter((item) => filters[item.id]).length;
               return (
-                <optgroup key={group.name} label={`${isRule(group.items[0]) ? "" : "学校のデータ："}${group.name}${count ? `（条件${count}つ）` : ""}`}>
+                <optgroup key={group.name} label={`${isRule(group.items[0]) ? "" : "学校の基本情報："}${group.name}${count ? `（条件${count}つ）` : ""}`}>
                   {group.items.map((item) => {
                     const c = (filters[item.id] || []).length;
                     return <option key={item.id} value={item.id}>{item.label}{c ? `（${c}つ選択中）` : ""}</option>;
@@ -273,15 +274,18 @@ export default function FindView({ state }) {
               );
             })}
           </select>
-          <p className="find-item-hint">{focus.group}｜{focus.hint}</p>
         </div>
         <div className="choices values" role="group" aria-label={`${focus.label}の値`}>
-          {focus.values.map((value) => (
-            <button type="button" className="choice" key={value} aria-pressed={(filters[focus.id] || []).includes(value) ? "true" : "false"} onClick={() => toggleFilter(focus.id, value)}>
-              {value}
-            </button>
-          ))}
+          {focus.values.map((value) => {
+            const on = (filters[focus.id] || []).includes(value);
+            return (
+              <button type="button" className="choice" key={value} aria-pressed={on ? "true" : "false"} disabled={full && !on} onClick={() => toggleFilter(focus.id, value)}>
+                {value}
+              </button>
+            );
+          })}
         </div>
+        {full ? <p className="find-item-hint">選べる条件は{FIND_LIMIT}個までです。ほかの条件を選ぶには、どれかを外してください。</p> : null}
       </section>
       {rows.length ? (
         <div className="table-wrap find-list paged" role="region" aria-label="学校の一覧" tabIndex={-1} ref={listRef}>

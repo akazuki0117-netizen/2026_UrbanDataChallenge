@@ -1,28 +1,23 @@
-/* 学校：1校の学校のデータと校則18項目を、同じ形で見る。根拠の場所と、決まりへの反応のボタンを添える。
- * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校のデータで画面を作る */
+/* 学校：1校の学校の基本情報と校則18項目を、同じ形で見る。参照先（根拠の場所）を添える。反応のボタンは分布の画面だけに置く。
+ * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校の基本情報で画面を作る */
 import { useStore } from "../store.jsx";
-import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduOtherCourse } from "../lib/edu.js";
-import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, revisedText, schoolPageById } from "../lib/model.js";
+import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf } from "../lib/edu.js";
+import { HOKKAIDO_ROWS, RULE_ITEMS, SCHOOLS, findGroups, isKnown, revisedText, schoolPageById } from "../lib/model.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { linkNote } from "../lib/permission.js";
-import { reactable } from "../lib/reactions.js";
 import { trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
 import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/common.jsx";
-import { ReactionButtons, ReactionNote } from "../components/Reactions.jsx";
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
 // peers：区分が同じ学校を数える範囲。linked：項目名から分布の画面へ行けるか（分布は千葉県立高校だけ）
-function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, source }) {
+function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true }) {
   const { go } = useStore();
   return (
     <section className="card rules" aria-labelledby="g-edu">
-      <h2 id="g-edu" className="jump-target">学校のデータ</h2>
-      {eduOtherCourse({}, row)
-        ? <p className="edu-lead">この学校の生徒数・入試・進路の公表値は定時制のものだけなので、{NO_DATA}にしています。</p>
-        : null}
+      <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
       <table className="rule-table edu-table">
-        <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">この学校の値</th><th scope="col" className="r-where">{area}で同じ区分</th></tr></thead>
+        <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">値</th><th scope="col" className="r-where">{area}で同じ区分</th></tr></thead>
         {EDU_GROUP_NAMES.map((name) => (
           <tbody key={name}>
             <tr className="edu-ghead"><th scope="rowgroup" colSpan={3}>{name}</th></tr>
@@ -45,7 +40,6 @@ function EduSchoolCard({ row, peers = SCHOOLS, area = "県内", linked = true, s
           </tbody>
         ))}
       </table>
-      <p className="edu-lead">{source || "千葉県教育委員会の公表値をもとにしています。項目名を押すと、県内の分布と出典を見られます。"}</p>
     </section>
   );
 }
@@ -82,7 +76,7 @@ function BackButton({ back }) {
   ) : null;
 }
 
-// 校則も千葉県の学校のデータも無い学校。全国の台帳の値と、あれば北海道の学校のデータを出す
+// 校則も千葉県の学校の基本情報も無い学校。全国の台帳の値と、あれば北海道の学校の基本情報を出す
 function PlainSchoolView({ row }) {
   const { go, schoolEntry } = useStore();
   const { trail, back } = schoolTrail(row, schoolEntry);
@@ -90,7 +84,7 @@ function PlainSchoolView({ row }) {
   const ledger = row.ledger;
   const outOfScope = Boolean(ledger) && !ledger.isPublic; // 校則を集める対象は公立だけ
   const place = row.data && row.data.edu.A10;
-  const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: row.data ? "data" : "ledger", group: "", on: null });
+  const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: row.data ? "data" : "", group: "", on: null });
   return (
     <>
       <Crumbs items={trail} />
@@ -111,18 +105,17 @@ function PlainSchoolView({ row }) {
             </div>
           </section>
           <nav className="jump" aria-label="グループ">
-            <button type="button" className="choice" onClick={() => jumpTo("g-edu")}>学校のデータ</button>
+            <button type="button" className="choice" onClick={() => jumpTo("g-edu")}>学校の基本情報</button>
             <button type="button" className="choice" onClick={() => jumpTo("g-rules")}>校則</button>
           </nav>
         </aside>
         <div className="school-main">
           {row.data ? (
-            <EduSchoolCard row={row.data} peers={HOKKAIDO_ROWS} area="道内" linked={false}
-              source="北海道教育委員会 Kitapath の値（たたき台）をもとにしています。県によって時点と数え方が違います。" />
+            <EduSchoolCard row={row.data} peers={HOKKAIDO_ROWS} area="道内" linked={false} />
           ) : (
             <section className="card rules" aria-labelledby="g-edu">
-              <h2 id="g-edu" className="jump-target">学校のデータ</h2>
-              <p className="edu-lead">この学校の学校のデータ（生徒数・入試・進路など）は、{outOfScope ? "" : "まだ"}集めていません。学校のデータは、千葉県立高校と北海道立高校（全日制）だけです。</p>
+              <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
+              <p className="edu-lead">この学校の基本情報は、{outOfScope ? "" : "まだ"}集めていません。</p>
             </section>
           )}
           <section className="card rules" aria-labelledby="g-rules">
@@ -130,10 +123,9 @@ function PlainSchoolView({ row }) {
             <p className="edu-lead">
               {outOfScope
                 ? "この学校の校則は掲載しておりません。"
-                : `この学校の校則は、まだ集めていません。校則の${RULE_ITEMS.length}項目は、千葉県立高校（全日制）だけです。`}
+                : "この学校の校則は、まだ集めていません。"}
             </p>
           </section>
-          <p className="edu-lead">学校の名前と種類は、文部科学省『学校コード一覧』をもとにしています。</p>
           <BackButton back={back} />
         </div>
       </div>
@@ -192,7 +184,7 @@ function RuleSchoolView({ row }) {
             </div>
           </section>
           <nav className="jump" aria-label="グループ">
-            <button type="button" className="choice" onClick={() => jumpTo("g-edu")}>学校のデータ</button>
+            <button type="button" className="choice" onClick={() => jumpTo("g-edu")}>学校の基本情報</button>
             {RULE_GROUPS.map((group, index) => (
               <button type="button" className="choice" key={group.name} onClick={() => jumpTo(`g-${index}`)}>{group.name}</button>
             ))}
@@ -200,23 +192,21 @@ function RuleSchoolView({ row }) {
         </aside>
         <div className="school-main">
           <EduSchoolCard row={row} />
-          <ReactionNote />
           {RULE_GROUPS.map((group, index) => (
             <section className="card rules" aria-labelledby={`g-${index}`} key={group.name}>
               <h2 id={`g-${index}`} className="jump-target">{group.name} <span className="h-count">{group.items.length}</span></h2>
               <table className="rule-table">
-                <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">この学校の値</th><th scope="col" className="r-where">根拠の場所</th><th scope="col" className="r-react">この決まりへの反応</th></tr></thead>
+                <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">値</th><th scope="col" className="r-where">参照先</th></tr></thead>
                 <tbody>
                   {group.items.map((item) => {
                     const value = row.values[item.id];
-                    const none = !reactable(value);
+                    const none = !isKnown(value);
                     const blank = none || value === "書いていない"; // 根拠の場所が無い値
                     return (
                       <tr className={none ? "is-none" : undefined} key={item.id}>
                         <th scope="row" className="r-item"><button type="button" className="t-link" onClick={() => go("dist/" + item.id)}>{item.label}</button></th>
                         <td className="r-val"><ToneChip value={value} /></td>
                         <td className={`r-where${blank ? " is-blank" : ""}`}>{blank ? "—" : <Where text={row.evidence[item.id] || "記録なし"} />}</td>
-                        <td className="r-react">{none ? <span className="r-none">—</span> : <ReactionButtons item={item} value={value} />}</td>
                       </tr>
                     );
                   })}

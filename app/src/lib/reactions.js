@@ -1,4 +1,4 @@
-/* 決まりへの反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
+/* 校則への反応：学校ではなく「項目 × 値」（value_id）につける。学校ごとには足し上げない。
  * いまは反応を集めるサーバーが無いので、件数は0から始まり、数えるのは自分が押した分だけ。ただし「並べる」の上部の比較だけは、見本の数で出す。
  * 集める仕組みができたら、value_id ごとの件数を reactionCounts で足す。少ないうち（REACTION_MIN 未満）は、人数も割合も出さない */
 import { ITEMS, SCHOOLS, isKnown, isRule } from "./model.js";
@@ -115,7 +115,7 @@ function reactionSeed(itemId, value) {
   return { keep: total - revisit, revisit };
 }
 
-// 反応の全体：並べた学校ごとに、書いてある決まり（値）への反応を足し、割合にする。「並べる」の上部だけで使う。
+// 反応の全体：並べた学校ごとに、書いてある校則（値）への反応を足し、割合にする。「並べる」の上部だけで使う。
 // 集める仕組みができるまでは、見本の数に自分が押した分を足す
 export function schoolReaction(row, items, myReactions) {
   const sum = { keep: 0, revisit: 0, rules: 0 };

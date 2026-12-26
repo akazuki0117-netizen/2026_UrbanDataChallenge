@@ -1,4 +1,4 @@
-/* 項目：校則と学校のデータの項目を、ジャンルごとに並べる。ことばで絞れる */
+/* 項目：校則と学校の基本情報の項目を、ジャンルごとに並べる。ことばで絞れる */
 import { Fragment, useState } from "react";
 import { useStore } from "../store.jsx";
 import { DATA_ITEMS } from "../lib/edu.js";
@@ -33,7 +33,7 @@ export default function ItemsView({ state }) {
           <Fragment key={group.name}>
             {index === 0 ? <p className="fam-h">校則<span>{RULE_ITEMS.length}項目</span></p> : null}
             {index > 0 && !isRule(group.items[0]) && isRule(GROUPS[index - 1].items[0])
-              ? <p className="fam-h">学校のデータ<span>{DATA_ITEMS.length}項目・千葉県教育委員会の公表値</span></p>
+              ? <p className="fam-h">学校の基本情報<span>{DATA_ITEMS.length}項目・千葉県教育委員会の公表値</span></p>
               : null}
             <section className={`item-group${group.name === current ? " is-current" : ""}`} data-group={group.name} hidden={!inGroup}>
               <h2>{group.name} <span className="h-count">{group.items.length}</span></h2>

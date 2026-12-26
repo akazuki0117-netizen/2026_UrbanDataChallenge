@@ -1,6 +1,6 @@
 /* 右下のチャットの答え。質問は外へ送らず、この画面にあるデータ（ITEMS・SCHOOLS）から答える。
  * 答えるのは、項目の分布、学校の値と根拠の場所、画面の使い方だけ。校則の良し悪し、順位、おすすめは答えない。
- * 学校のデータ（生徒数・倍率・進路など）も、区分ごとの学校数と、学校ごとの値で答える。数値の大きい順の一覧は出さない。 */
+ * 学校の基本情報（生徒数・倍率・進路など）も、区分ごとの学校数と、学校ごとの値で答える。数値の大きい順の一覧は出さない。 */
 import { SCHOOL_DATA_VERSION } from "../data/schools.js";
 import { DATA_ITEMS, eduHas, eduMarks, eduOtherCourse, eduSource, eduText } from "./edu.js";
 import { GEO_CITIES } from "../data/cities.js";
@@ -40,7 +40,7 @@ const ALIASES = {
   part_time_job: ["アルバイト", "バイト"],
   motorbike: ["バイク", "原付", "二輪", "免許"],
   club_required: ["部活動の全員", "全員加入", "部活に入らなければ"],
-  // 学校のデータ（edu.js）
+  // 学校の基本情報（edu.js）
   A14: ["学区", "通学区域"],
   A08: ["課程", "定時制"],
   C05: ["ssh", "スーパーサイエンス"],
@@ -293,12 +293,12 @@ function answerChiba() {
   };
 }
 
-// 千葉県以外の都道府県：校則はまだ無い。千葉の数で答えない。学校のデータがある北海道は、その項目の学校数を答える
+// 千葉県以外の都道府県：校則はまだ無い。千葉の数で答えない。学校の基本情報がある北海道は、その項目の学校数を答える
 function answerPrefs(prefs, list) {
   const names = prefs.map(anaPrefName).join("・");
   const data = list.map((entry) => entry.item).filter((item) => item.data).slice(0, 4);
   const lines = [`${names}の校則は、まだ集めていません。校則の値があるのは、千葉県立高校（全日制）${SCHOOLS.length}校だけです。`];
-  if (data.length && prefs.some((pref) => pref !== HOKKAIDO)) lines.push("学校のデータがあるのも、千葉県立高校と北海道立高校（全日制）だけです。");
+  if (data.length && prefs.some((pref) => pref !== HOKKAIDO)) lines.push("学校の基本情報があるのも、千葉県立高校と北海道立高校（全日制）だけです。");
   if (prefs.includes(HOKKAIDO)) {
     data.forEach((item) => {
       const has = HOKKAIDO_ROWS.some((row) => isKnown(row.values[item.id]));
@@ -307,12 +307,12 @@ function answerPrefs(prefs, list) {
         : `北海道立高校の「${item.label}」は、元の資料に値がありません。`);
     });
   }
-  lines.push(`全国の台帳にある高校の数は、${prefs.map((pref) => `${anaPrefName(pref)}が${anaLedgerRows(pref).length.toLocaleString("ja-JP")}校`).join("、")}です（国立・公立・私立の合計）。`);
+  lines.push(`高校の数は、${prefs.map((pref) => `${anaPrefName(pref)}が${anaLedgerRows(pref).length.toLocaleString("ja-JP")}校`).join("、")}です（国立・公立・私立の合計）。`);
   return {
     lines,
     links: prefs.slice(0, 4).map((pref) => ({
       label: `${anaPrefName(pref)}を分析の地図で見る`,
-      href: `#/${anaPath({ pref, area: "", city: "", schoolId: "", fam: data.length && pref === HOKKAIDO ? "data" : "ledger", group: "", on: null })}`
+      href: `#/${anaPath({ pref, area: "", city: "", schoolId: "", fam: pref === HOKKAIDO ? "data" : "", group: "", on: null })}`
     })).concat(list.length ? { label: `千葉県の「${list[0].item.label}」の分布を見る`, href: itemPath(list[0].item) } : [])
   };
 }
@@ -337,8 +337,8 @@ function answerSchoolItem(row, item) {
   const value = row.values[item.id];
   const where = row.evidence[item.id];
   const lines = [`${row.name}の「${item.label}」は「${value}」です。`];
-  if (!isKnown(value)) lines.push("校則の文書が見つからないか、一部しか読めず、読めた範囲にありませんでした。決まりがないという意味ではありません。");
-  else lines.push(where ? `根拠の場所：${row.docTitle} ${where}` : "文書の中に、この項目にあたる箇所はありません。");
+  if (!isKnown(value)) lines.push("校則の文書が見つからないか、一部しか読めず、読めた範囲にありませんでした。校則がないという意味ではありません。");
+  else lines.push(where ? `参照先：${row.docTitle} ${where}` : "文書の中に、この項目にあたる箇所はありません。");
   return {
     lines,
     links: [
@@ -359,7 +359,7 @@ function answerSchool(row) {
   return {
     lines: [
       `${row.name}の文書は「${row.docTitle}」${revised}です。`,
-      `校則${RULE_ITEMS.length}項目と、学校のデータ${DATA_ITEMS.length}項目を同じ形で見られます。項目名といっしょに聞くと、その値を答えます（例：「${shortName(row)}のスマホ」「${shortName(row)}の倍率」）。`
+      `校則${RULE_ITEMS.length}項目と、学校の基本情報${DATA_ITEMS.length}項目を同じ形で見られます。項目名といっしょに聞くと、その値を答えます（例：「${shortName(row)}のスマホ」「${shortName(row)}の倍率」）。`
     ],
     links: [{ label: "学校を開く", href: `#/school/${row.id}` }]
   };
@@ -379,7 +379,7 @@ function answerSchools(rows, items) {
   if (shownItems.some((item) => shown.some((row) => row.values[item.id] === "書いていない"))) {
     lines.push("「書いていない」は、自由という意味ではありません。文書に書かれていない、という値です。");
   }
-  if (shownItems.length) lines.push("根拠の場所や出典は、学校の画面と分布の画面で見られます。");
+  if (shownItems.length) lines.push("参照先や出典は、学校の画面と分布の画面で見られます。");
   const trio = shown.slice(0, 3);
   return {
     lines,
@@ -404,10 +404,10 @@ const TOPICS = [
     test: /書いていない|書いてない|あいまい|曖昧|確かめられない|データなし/,
     answer: () => ({
       lines: [
-        "「書いていない」は、その項目にあたる決まりが文書に書かれていない、という値です。自由という意味ではありません。書かれていなくても、実際には指導していることがあります。",
+        "「書いていない」は、その項目にあたる校則が文書に書かれていない、という値です。自由という意味ではありません。書かれていなくても、実際には指導していることがあります。",
         "「あいまい」は、「高校生らしい」など、具体的でない書き方の値です。",
         "「確かめられない」は、文書が見つからないか、一部しか読めず、読めた範囲になかった、という値です。",
-        "学校のデータの「データなし」は、県の資料にその学校の値がない、という意味です。"
+        "学校の基本情報の「データなし」は、県の資料にその学校の値がない、という意味です。"
       ],
       links: [{ label: "項目の一覧を見る", href: "#/items" }]
     })
@@ -417,7 +417,7 @@ const TOPICS = [
     answer: () => ({
       lines: [
         "学校の画面やトップの学校一覧で「並べる」を押すと、最大3校まで入ります。",
-        "ヘッダーの「並べる」から一覧を開き、2校以上で「並べて見る」を押すと、学校を列、項目を行にした表が出ます。画面のアドレスを送ると、同じ比較を開けます。校則は、はじめは値が違う項目だけを出します。その下に、生徒数や倍率、進路などの学校のデータも並びます。"
+        "ヘッダーの「並べる」から一覧を開き、2校以上で「並べて見る」を押すと、学校を列、項目を行にした表が出ます。画面のアドレスを送ると、同じ比較を開けます。校則は、はじめは値が違う項目だけを出します。その下に、生徒数や倍率、進路などの学校の基本情報も並びます。"
       ],
       links: [{ label: "並べる学校を探す", href: "#/find" }]
     })
@@ -436,8 +436,8 @@ const TOPICS = [
     test: /反応|このままでいい|見直したい|投票|押す/,
     answer: () => ({
       lines: [
-        "「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。「書いていない」にも押せます。",
-        "反応はまだ集めていません。「並べる」の画面の人数と割合は見本で、実際に集めた反応ではありません。押した反応は、その学校ではなく、同じ項目と値の決まり全体へのものです。押した記録は、このブラウザにだけ残ります。"
+        "項目ごとの分布の画面で、「地毛証明＝求める」のような、項目と値の組み合わせに「このままでいい」「見直したい」を押せます。「書いていない」にも押せます。",
+        "反応はまだ集めていません。「並べる」の画面の人数と割合は見本で、実際に集めた反応ではありません。押した反応は、その学校ではなく、同じ項目と値の校則全体へのものです。押した記録は、このブラウザにだけ残ります。"
       ],
       links: [{ label: "項目の一覧を見る", href: "#/items" }]
     })
@@ -449,7 +449,7 @@ const TOPICS = [
         `千葉県立高校（全日制）${SCHOOLS.length}校の、公開されている校則をもとにしたデータです（校則データ ${SCHOOL_DATA_VERSION}・確認日 ${CHECKED_ON}）。`,
         "値は、AI の下書きを公開文書と照らし合わせたもので、人がすべてを読み直してはいません。正しくは各校の文書で確かめてください。校則の本文は載せていません。",
         linkNote(ANA_CHIBA) ? `千葉県の校則一覧と各校の文書へのリンクは、${linkNote(ANA_CHIBA)}です。` : "各校の文書へは、学校の画面からリンクしています。",
-        "生徒数・入試・進路などの学校のデータは、千葉県教育委員会の公表値（教育便覧、志願者確定数、地域協議会の基礎資料など）を整理したものです。項目ごとの出典と時点は、分布の画面に書いています。",
+        "生徒数・入試・進路などの学校の基本情報は、千葉県教育委員会の公表値（教育便覧、志願者確定数、地域協議会の基礎資料など）を整理したものです。項目ごとの出典と時点は、分布の画面に書いています。",
         "誤りを見つけたら、画面の下の「誤りを見つけたら」から知らせてください。"
       ],
       links: linkNote(ANA_CHIBA) ? [] : [{ label: "千葉県の校則一覧", href: LIST_URL, external: true }]
@@ -461,7 +461,7 @@ const TOPICS = [
       const groups = [...new Set(ITEMS.map((item) => item.group))];
       return {
         lines: [
-          `校則${RULE_ITEMS.length}項目と学校のデータ${DATA_ITEMS.length}項目が、${groups.length}つのジャンルに分かれています。`,
+          `校則${RULE_ITEMS.length}項目と学校の基本情報${DATA_ITEMS.length}項目が、${groups.length}つのジャンルに分かれています。`,
           groups.map((g) => `${g}：${ITEMS.filter((item) => item.group === g).map((item) => item.label).join("、")}`).join("\n")
         ],
         links: [{ label: "項目の一覧を見る", href: "#/items" }]
@@ -473,7 +473,7 @@ const TOPICS = [
     answer: () => ({
       lines: [
         "千葉県立高校の校則を、同じ項目・同じ言葉にそろえて見比べるサイトです。",
-        "「項目」で1つ選ぶと、値ごとの学校数が見えます。生徒数・倍率・進路などの学校のデータも、同じように見られます。トップの画面で条件に合う学校を出し、「並べる」で最大3校を横に並べられます。",
+        "「項目」で1つ選ぶと、値ごとの学校数が見えます。生徒数・倍率・進路などの学校の基本情報も、同じように見られます。トップの画面で条件に合う学校を出し、「並べる」で最大3校を横に並べられます。",
         "ここでは、項目名や学校名を入れると、分布や値をお答えします。"
       ],
       links: [{ label: "項目の一覧を見る", href: "#/items" }]

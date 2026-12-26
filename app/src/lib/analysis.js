@@ -1,12 +1,11 @@
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
- * 項目の種類は3つ。校則は千葉県立高校だけ、学校のデータは千葉県立・北海道立高校、全国の台帳は全国のすべての高校。
+ * 項目の種類は2つ。校則は千葉県立高校だけ、学校の基本情報は千葉県立・北海道立高校。どちらも無い場所の地図には、全国の台帳の学校を色なしで出す。
  * どの都道府県も、市区町村 → 学校まで入れる。学校の画面（校則）があるのは千葉県立高校だけ。 */
 import { GEO_PREFS } from "../data/geo.js";
 import { GEO_CITIES, GEO_AREAS } from "../data/cities.js";
-import { LEDGER_DATE } from "../data/national.js";
 import { DATA_ITEMS } from "./edu.js";
 import {
-  ANA_CHIBA, HOKKAIDO_ROWS, LEDGER_ITEMS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, itemById, shortName
+  ANA_CHIBA, HOKKAIDO_ROWS, LEDGER_ROWS, RULE_ITEMS, SCHOOLS, isKnown, shortName
 } from "./model.js";
 
 export { ANA_CHIBA, GEO_PREFS };
@@ -24,8 +23,7 @@ export const ANA_GROUP_ICONS = {
   "学校": "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4",
   "生徒・教員": "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.5M17.5 14c2 .6 3.5 2.8 3.5 6",
   "入試": "M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3",
-  "進路・部活動": "M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.5 8 2.5 11 0v-5M21.5 9v6",
-  "学校の種類": "M3 20h18M5 20V9l7-4.5L19 9v11M9 20v-5h6v5M10 10.5h4"
+  "進路・部活動": "M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.5 8 2.5 11 0v-5M21.5 9v6"
 };
 export const ANA_SCHOOL_SHAPE = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5L21 11v9zM10.5 20v-4h3v4";
 
@@ -33,18 +31,12 @@ const DATA_ROWS = SCHOOLS.concat(HOKKAIDO_ROWS);
 
 // 項目の種類。分析の画面では、どれか1つの帯を出す。rows はその種類の値を持つ学校
 export const ANA_FAMILIES = [
-  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS, covers: "校則は、千葉県立高校（全日制）だけを集めています。" },
-  { id: "data", label: "学校のデータ", items: DATA_ITEMS, rows: DATA_ROWS, covers: "学校のデータは、千葉県立高校と北海道立高校（全日制）です。県によって時点と数え方が違います。" },
-  { id: "ledger", label: "全国の台帳", items: LEDGER_ITEMS, rows: LEDGER_ROWS, covers: `全国の高校（文部科学省 学校コード、${LEDGER_DATE}時点）の学校の数と種類です。校則は入っていません。` }
+  { id: "", label: "校則", items: RULE_ITEMS, rows: SCHOOLS },
+  { id: "data", label: "学校の基本情報", items: DATA_ITEMS, rows: DATA_ROWS }
 ];
-const LEDGER_FAMILY = ANA_FAMILIES[2];
 
 export function anaFamily(state) {
   return ANA_FAMILIES.find((family) => family.id === state.fam) || ANA_FAMILIES[0];
-}
-
-export function anaItemById(id) {
-  return itemById(id) || LEDGER_ITEMS.find((item) => item.id === id);
 }
 
 export function anaPrefName(code) {
@@ -99,7 +91,7 @@ export function anaRows(family, pref, city, area) {
 }
 
 export function anaLedgerRows(pref, city, area) {
-  return anaRows(LEDGER_FAMILY, pref, city, area);
+  return anaRows({ rows: LEDGER_ROWS }, pref, city, area);
 }
 
 // 地図に出す学校。その種類のデータが無い都道府県は、全国の台帳の学校を色なし（plain）で出す

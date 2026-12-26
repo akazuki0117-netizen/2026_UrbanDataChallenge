@@ -50,8 +50,6 @@ function store(key, value) {
 function Guide({ busy, onQuick }) {
   return (
     <div className="chat-msg is-bot chat-guide">
-      <p>校則の項目や学校について、この画面のデータからお答えします。</p>
-      <p>項目名（地毛証明、スマホなど）や学校名を、下の欄に入れてください。よくある質問は、ここから選べます。</p>
       <div className="chat-quick">
         {QUICK.map((text) => <button type="button" key={text} disabled={busy} onClick={() => onQuick(text)}>{text}</button>)}
       </div>

@@ -1,5 +1,5 @@
 /* 校則の項目と学校の一覧。mock6 の script.js の、画面を描かない部分。
- * 探す・分析・分布・項目の画面は、校則と学校のデータを同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
+ * 探す・分析・分布・項目の画面は、校則と学校の基本情報を同じ「項目 × 値」で扱う。反応・根拠の場所・並べるの比較表は校則だけ */
 import { SCHOOL_DATA } from "../data/schools.js";
 import { LEDGER, HOKKAIDO_DATA } from "../data/national.js";
 import { GEO_CITIES } from "../data/cities.js";
@@ -14,14 +14,14 @@ const STANDARD_HAIR = {
   text: "2024年度の黒染め指導は54校で、校則に書いてあるのは12校です。地毛証明は53校・1,461人で、校則に書いてあるのは14校です。この画面の文書の集計とは、時点も調べ方も違います。"
 };
 
-// 校則の18項目。学校のデータ（生徒数・入試など）は edu.js の DATA_ITEMS で、ITEMS にまとめる
+// 校則の18項目。学校の基本情報（生徒数・入試など）は edu.js の DATA_ITEMS で、ITEMS にまとめる
 export const RULE_ITEMS = [
   {
     id: "reason_stated",
     group: "見直しの手続き",
-    label: "決まりの理由・背景",
+    label: "校則の理由・背景",
     values: ["あり", "一部", "書いていない"],
-    hint: "ありは、ほとんどの決まりに理由が書いてある場合です。"
+    hint: "ありは、ほとんどの校則に理由が書いてある場合です。"
   },
   {
     id: "revision_procedure",
@@ -142,7 +142,7 @@ export const RULE_ITEMS = [
     group: "生活",
     label: "バイク",
     values: ["禁止", "許可制", "届出制", "自由", "書いていない"],
-    hint: "免許の取得、乗ること、通学のうち、いちばん強い決まりです。"
+    hint: "免許の取得、乗ること、通学のうち、いちばん強い校則です。"
   },
   {
     id: "club_required",
@@ -164,42 +164,28 @@ export function isRule(item) {
   return !item.data;
 }
 
-// 全国の台帳（national.js）。校則・学校のデータが無い都道府県も、学校の数と種類はここで見られる。
-// 校則は公立だけを集めているので、設置者は項目にしない（私立の校則もあるように読めるため）
-export const LEDGER_ITEMS = [
-  {
-    id: "branch",
-    group: "学校の種類",
-    label: "本校・分校",
-    values: ["本校", "分校"],
-    hint: "文部科学省の学校コードでの分け方です。",
-    ledger: true
-  }
-];
+// 全国の台帳（national.js）。校則・学校の基本情報が無い都道府県の学校も、トップの検索・分析の地図・学校の画面で使う
 export const LEDGER_ROWS = LEDGER.map(([code, pref, city, x, y, est, branch, name]) => ({ id: "n" + code, code, pref, city, x, y, name, est, isPublic: est === "公立", values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
 
-// 学校のデータは schools.js（build_schools.py が校則データから作る）
+// 学校の基本情報は schools.js（build_schools.py が校則データから作る）
 export const SCHOOLS = SCHOOL_DATA.map((row) => {
   const values = {};
   RULE_ITEMS.forEach((item) => { values[item.id] = row.values[item.id] || UNKNOWN; });
-  // 学校のデータは区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
+  // 学校の基本情報は区分（例：400〜600人未満）を値にする。実際の数値は row.edu に残る
   DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
-  // 全国の台帳（本校・分校）の値。分析の画面で、全国の学校と同じ帯に入れる
-  const ledger = LEDGER_BY_CODE.get(row.code);
-  LEDGER_ITEMS.forEach((item) => { values[item.id] = ledger ? ledger.values[item.id] : UNKNOWN; });
   return { ...row, pref: ANA_CHIBA, docTitle: row.docTitle || "文書が見つからない", values };
 });
 const SCHOOL_BY_ID = new Map(SCHOOLS.map((row) => [row.id, row]));
 
-// 北海道立高校の学校のデータ。校則はまだ無いので、学校のデータの項目だけ値を持つ（学校の画面は schoolPageById で作る）
+// 北海道立高校の学校の基本情報。校則はまだ無いので、学校の基本情報の項目だけ値を持つ（学校の画面は schoolPageById で作る）
 export const HOKKAIDO_ROWS = HOKKAIDO_DATA.map((row) => {
   const values = {};
   DATA_ITEMS.forEach((item) => { values[item.id] = eduBin(item.data, row); });
   return { ...row, values };
 });
 
-// 学校の画面。校則のある千葉県立高校はそのまま、ほかの学校は全国の台帳（と北海道の学校のデータ）から作る。
+// 学校の画面。校則のある千葉県立高校はそのまま、ほかの学校は全国の台帳（と北海道の学校の基本情報）から作る。
 // id は台帳と同じ「n + 学校コード」。北海道の「h + 学校コード」でも開ける
 const SCHOOL_BY_CODE = new Map(SCHOOLS.map((row) => [row.code, row]));
 const HOKKAIDO_BY_CODE = new Map(HOKKAIDO_ROWS.map((row) => [row.code, row]));
@@ -246,7 +232,7 @@ export function differs(item, rows) {
   return new Set(rows.map((row) => row.values[item.id]).filter(isKnown)).size > 1;
 }
 
-// 校則の値は色みで分け、学校のデータの区分は、小さい方から濃くなる1色の濃淡にする（大小の順があるため）
+// 校則の値は色みで分け、学校の基本情報の区分は、小さい方から濃くなる1色の濃淡にする（大小の順があるため）
 export function segTone(value, index, item) {
   if (!isKnown(value)) return "seg-unknown";
   if (item && item.data && item.data.bins) {
@@ -377,7 +363,7 @@ export function shortName(row) {
   return row.name;
 }
 
-// 値の濃さ：決まりの強さで3段に分ける（良し悪しではない）。「書いていない」「確かめられない」は点線の枠
+// 値の濃さ：校則の強さで3段に分ける（良し悪しではない）。「書いていない」「確かめられない」は点線の枠
 export const VALUE_TONES = {
   "あり": "strong", "求める": "strong", "禁止": "strong", "選べない": "strong",
   "一部": "mid", "一部可": "mid", "許可制": "mid", "届出制": "mid", "あいまい": "mid",

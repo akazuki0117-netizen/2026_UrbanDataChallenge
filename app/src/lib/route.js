@@ -2,6 +2,12 @@
 import { CITY_FILTER, ITEMS, PREF_FILTER, REGIONS, REGION_FILTER, findCity, findPrefName, itemById, regionOf, schoolById, schoolPageById } from "./model.js";
 import { anaLevels, decodePart, parseAnalysis, parseAnalysisPath } from "./analysis.js";
 
+// 「探す」で一度に選べる、項目の値の数の上限（場所と学校名は数えない）
+export const FIND_LIMIT = 10;
+export function countPicks(filters) {
+  return ITEMS.reduce((sum, item) => sum + (filters[item.id] || []).length, 0);
+}
+
 export function parseHash(hash) {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodePart);
   const head = parts[0] || "home";
@@ -47,6 +53,14 @@ function parseFilters(parts) {
     if (!item) return;
     const values = item.values.filter((value) => picked.includes(value));
     if (values.length) filters[item.id] = values;
+  });
+  // 上限を超えるアドレスは、項目の順に上限までを使う
+  let left = FIND_LIMIT;
+  ITEMS.filter((item) => filters[item.id]).forEach((item) => {
+    const values = filters[item.id].slice(0, left);
+    left -= values.length;
+    if (values.length) filters[item.id] = values;
+    else delete filters[item.id];
   });
   // 市区町村があれば、都道府県はその市区町村に合わせる（都道府県の無い、前のアドレスもそのまま開ける）
   if (filters[CITY_FILTER]) filters[PREF_FILTER] = [...new Set(filters[CITY_FILTER].map((code) => findCity(code).pref))];

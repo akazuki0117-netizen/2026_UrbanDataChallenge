@@ -105,14 +105,13 @@ export default function DataView() {
   return (
     <>
       <Crumbs items={trailHome().concat({ label: "データ", path: "data" })} />
-      <PageHead eyebrow={`${PREFS.map((row) => row.name).join("・")}${n(SCHOOLS.length)}校・校則${RULE_ITEMS.length}項目・学校のデータ${DATA_ITEMS.length}項目`} title="データ" />
+      <PageHead eyebrow={`${PREFS.map((row) => row.name).join("・")}${n(SCHOOLS.length)}校・校則${RULE_ITEMS.length}項目・学校の基本情報${DATA_ITEMS.length}項目`} title="データ" />
       <section className="card csv-panel" aria-labelledby="csv-h">
         <h2 id="csv-h" className="csv-h">データセットダウンロード（CSV）</h2>
         <div className="csv-row">
           <button type="button" className="btn btn-small" onClick={() => downloadCsv(SCHOOLS, "すべて")}>すべて（{n(SCHOOLS.length)}校）</button>
         </div>
         <div className="csv-steps"><RegionStep save={downloadCsv} /><SchoolStep save={downloadCsv} /></div>
-        <p className="csv-note">項目ごとの値だけで、校則の本文は入っていません。値は AI の下書きを文書と照らし合わせたもので、人がすべてを読み直してはいません。文書の URL は、許諾を得た都道府県だけ入れています。</p>
       </section>
     </>
   );
