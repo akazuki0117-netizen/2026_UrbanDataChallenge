@@ -15,6 +15,7 @@ import CompareView from "./views/CompareView.jsx";
 import DataView from "./views/DataView.jsx";
 import { DisclaimerView, PrivacyView } from "./views/PolicyView.jsx";
 import AnalysisView from "./views/AnalysisView.jsx";
+import SitemapView from "./views/SitemapView.jsx";
 
 const VIEWS = {
   home: HomeView,
@@ -26,7 +27,8 @@ const VIEWS = {
   analysis: AnalysisView,
   data: DataView,
   privacy: PrivacyView,
-  disclaimer: DisclaimerView
+  disclaimer: DisclaimerView,
+  sitemap: SitemapView
 };
 
 export default function App() {
