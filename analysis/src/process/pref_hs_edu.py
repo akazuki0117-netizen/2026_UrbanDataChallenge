@@ -176,7 +176,7 @@ def main():
     keys = sorted(k for k in os.listdir(base) if os.path.exists(os.path.join(base, k, "meta.json")))
     master_all = [r for r in read(DS, "national-school-master", "school_master.csv")
                   if r["establishment_type"] == "公立" and r["school_type"] == "高等学校"]
-    chiba = read(DS, "chiba-hs-edu", "項目一覧.csv")
+    chiba = read(OUT, "chiba-hs-edu", "項目一覧.csv")
     os.makedirs(OUT, exist_ok=True)
     done = sorted(build(k, master_all, chiba) for k in keys)
     for region, codes in REGIONS:
