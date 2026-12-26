@@ -108,9 +108,12 @@ export const NATIONAL = objects(parseCsv("national-kousoku-data/kousoku_items.cs
   .map((row) => ({ code: row.school_code, id: row.school_code, pref: Number(row.prefecture_code), fullName: row.school_name, rules: ruleValues(row), rule: row }));
 // 公開してよい県：回答が「公開OK」の県と、千葉県
 export const PERMITTED = [...objects(parseCsv("national-kousoku-data/prefecture_permission.csv")).filter((row) => row.permission === "公開OK").map((row) => Number(row.prefecture_code)), 12].sort((a, b) => a - b);
-// 全国の台帳（国立・公立・私立のすべての高校）
-export const LEDGER = objects(parseCsv("national-school-master/school_master.csv"))
+// 全国の台帳（国立・公立・私立のすべての高校）。画面に出すのは、全日制の校則がある学校だけ（LEDGER）で、ほかは公開フラグが 0（HIDDEN_LEDGER）
+const ledgerAll = objects(parseCsv("national-school-master/school_master.csv"))
   .map((row) => ({ code: row.school_code, pref: Number(row.prefecture_code), fullName: row.school_name, establishment: row.establishment_type, city: row.municipality_code }));
+const ruledCodes = new Set([...SCHOOLS, ...NATIONAL].map((s) => s.code));
+export const LEDGER = ledgerAll.filter((s) => ruledCodes.has(s.code));
+export const HIDDEN_LEDGER = ledgerAll.filter((s) => !ruledCodes.has(s.code));
 export const schoolOf = (name) => SCHOOLS.find((s) => s.name === name);
 
 export const REST = "**/rest/schools*";
@@ -131,7 +134,7 @@ export async function open(page, path = "find") { // 「#/」だけのときは�
   await page.locator("#root h1").first().waitFor({ state: "attached", timeout: 15_000 });
 }
 
-// 検索結果の校数。全体は、公開の県のすべての高校
+// 検索結果の校数。全体は、公開の県の、校則を載せている高校
 export const findTotal = (n, all = LEDGER.filter((s) => PUBLIC_PREFS.includes(s.pref)).length) => `検索結果 ${n.toLocaleString("ja-JP")} / ${all.toLocaleString("ja-JP")}校`;
 
 // 学校の一覧の学校名を、最後のページまで読む（1ページに20校）。ruled なら、校則のある学校（選ぶ欄がある行）だけ

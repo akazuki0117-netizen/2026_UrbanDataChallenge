@@ -16,6 +16,7 @@
 - 校則の値の空欄は推測で埋めず null にする。worker・reviewer・note は入れない（reviewer の有無だけを is_draft にする）
 - 項目定義に無い値、doc_url に無い番号の文書を指す根拠があれば、一覧を出して止まる
 - 同じ学校をもう一度流すと、校則が新しい値に置きかわる
+- 大きすぎる SQL は適用のときに断られる（HTTP 413）。MAX_BYTES を超えたら、校則の行を分けて、日時を1秒ずつ進めたファイルに続ける
 """
 import csv
 import glob
@@ -23,6 +24,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timedelta
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -161,6 +163,40 @@ def publish_prefs():
     return prefs
 
 
+MAX_BYTES = 700_000  # 適用できた最大は約 987KB、断られたのは約 1.8MB
+
+
+def write_files(path, head, rules_sql, rows, tail):
+    """head・校則の行・tail を書く。1つに入りきらなければ、校則の行を分けて次のファイルに続ける"""
+    size = lambda text: len(text.encode("utf-8"))  # noqa: E731
+    if size(head + rules_sql(rows) + tail) <= MAX_BYTES:
+        parts = [f"{head}\n\n{rules_sql(rows)}\n\n{tail}\n"]
+    else:
+        chunks, used = [[]], size(head)
+        for row in rows:
+            used += size(row) + 2
+            if used > MAX_BYTES - 10_000 and chunks[-1]:
+                chunks.append([])
+                used = size(row)
+            chunks[-1].append(row)
+        parts = [rules_sql(chunk) + "\n" for chunk in chunks]
+        parts[0] = f"{head}\n\n{parts[0]}"
+        parts[1:] = [f"-- 全国の校則の続き（{i}/{len(parts)}）。scripts/build_national_rules_migration.py が作った。適用したあとは直さない\n\n{part}" for i, part in enumerate(parts[1:], 2)]
+        parts[-1] += f"\n{tail}\n"
+    folder, name = os.path.split(path)
+    stamp = re.match(r"(\d{14})_(.+)\.sql$", name)
+    paths = [path]
+    for i in range(2, len(parts) + 1):
+        if not stamp:
+            raise SystemExit("SQL を分けるには、出力先を <14けたの日時>_<名前>.sql にする")
+        when = datetime.strptime(stamp[1], "%Y%m%d%H%M%S") + timedelta(seconds=i - 1)
+        paths.append(os.path.join(folder, f"{when:%Y%m%d%H%M%S}_{stamp[2]}_{i}.sql"))
+    for out, part in zip(paths, parts):
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            f.write(part)
+    return paths
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--hidden"]
     hidden = "--hidden" in sys.argv
@@ -220,7 +256,7 @@ def main():
             "    raise exception '公開の県がまじっています';\n  end if;\nend;\n$$;"
             if hidden else "-- 校則を載せる県を公開にする（千葉県は公開済み）。ほかの県は 0 のまま\n"
             f"update public.prefectures set is_public = 1 where prefecture_code in ({codes});")
-    sql = "\n\n".join([
+    head = "\n\n".join([
         f"-- 全国の校則 {len(names)}校・{len(prefs)}県（{'・'.join(prefs[p] for p in sorted(prefs))}）。analysis/dataset/processed/kousoku_national の作業表\n"
         + about +
         "-- scripts/build_national_rules_migration.py が作った。適用したあとは直さない",
@@ -232,20 +268,27 @@ def main():
         courses_sql if hidden else "insert into public.school_courses (school_id, course, school_no, is_main, is_offered)\nselect s.id, '全日制', t.school_no, true, true from (values\n"
         + values([quote(c), quote(n)] for c, _, n, _ in rows) + "\n) as t (school_code, school_no)\njoin public.schools s using (school_code)\n"
         "on conflict (school_id, course) do update set school_no = excluded.school_no;",
+    ])
+    rule_rows = [f"  ({', '.join(r)})" for r in ([quote(c)] + ([quote(row["course"])] if hidden else []) + [f"{text(row[k])}::{'date' if k == 'checked_on' else 'text'}" for k in RULES] + [str(not row["reviewer"]).lower()] for c, _, _, row in rows)]
+    rules_sql = lambda lines: (  # noqa: E731
         f"insert into public.school_rules (course_id, {', '.join(RULES)}, is_draft)\nselect c.id, {', '.join('t.' + c for c in RULES)}, t.is_draft from (values\n"
-        + values([quote(c)] + ([quote(row["course"])] if hidden else []) + [f"{text(row[k])}::{'date' if k == 'checked_on' else 'text'}" for k in RULES] + [str(not row["reviewer"]).lower()] for c, _, _, row in rows)
+        + ",\n".join(lines)
         + f"\n) as t (school_code, {'course, ' if hidden else ''}{', '.join(RULES)}, is_draft)\njoin public.schools s using (school_code)\n"
         "join public.school_courses c on c.school_id = s.id and c.course = " + ("t.course" if hidden else "'全日制'") + "\n"
-        "on conflict (course_id) do update set " + ", ".join(f"{c} = excluded.{c}" for c in RULES + ["is_draft"]) + ";",
+        "on conflict (course_id) do update set " + ", ".join(f"{c} = excluded.{c}" for c in RULES + ["is_draft"]) + ";")
+    tail = "\n\n".join([
         flag,
+        "-- 学校の公開フラグ。画面に出す校則（全日制）がある学校だけを 1 にする\n"
+        "update public.schools s set is_public = 1\n"
+        f"where s.prefecture_code in ({codes}) and exists (select 1 from public.school_courses c join public.school_rules r on r.course_id = c.id\n"
+        "  where c.school_id = s.id and c.is_main and c.course = '全日制');",
         "do $$\nbegin\n"
         "  if (select count(*) from public.school_rules r join public.school_courses c on c.id = r.course_id join public.schools s on s.id = c.school_id\n"
         f"      where s.prefecture_code in ({codes})) <> {len(rows)} then\n"
         "    raise exception '校則の行の数が作業表と合いません';\n  end if;\nend;\n$$;",
-    ]) + "\n"
-    with open(args[0], "w", encoding="utf-8", newline="\n") as f:
-        f.write(sql)
-    print(f"{len(names)}校 → {args[0]}：{dict(Counter(prefs[r['prefecture_code']] for *_, r in rows))}")
+    ])
+    paths = write_files(args[0], head, rules_sql, rule_rows, tail)
+    print(f"{len(names)}校 → {'・'.join(paths)}：{dict(Counter(prefs[r['prefecture_code']] for *_, r in rows))}")
 
 
 if __name__ == "__main__":

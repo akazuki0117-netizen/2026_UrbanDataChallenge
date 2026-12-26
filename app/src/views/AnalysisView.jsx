@@ -27,7 +27,7 @@ function MapShapes({ state, onShape }) {
     const rows = all.filter((row) => row.pref === code);
     const ledger = LEDGER_ROWS.filter((row) => row.pref === code).length;
     const style = !state.pref && rows.length ? { "--fill": `${state.on ? anaTone(rows, state.on) : 100}%` } : undefined;
-    const tip = rows.length ? anaTip(name, rows, state.on) : isOpenPref(code) ? `${name}　${family.label}はまだありません（高校は${ledger}校）` : `${name}　このサイトに載せていません`;
+    const tip = rows.length ? anaTip(name, rows, state.on) : isOpenPref(code) ? `${name}　${family.label}はまだありません（校則を載せている高校は${ledger}校）` : `${name}　このサイトに載せていません`;
     return (
       <path key={code} className={`geo-pref ${rows.length ? "is-live" : "is-link"}`} style={style} d={d} data-tip={tip}
         onClick={() => onShape("p", code)} />
@@ -37,7 +37,7 @@ function MapShapes({ state, onShape }) {
   const areaList = state.pref ? anaPrefAreas(state.pref) : [];
   if (state.pref) {
     const { rows, plain } = anaMapRows(family, state.pref);
-    const none = isOpenPref(state.pref) ? "高校なし" : "このサイトに載せていません";
+    const none = isOpenPref(state.pref) ? "載せている高校なし" : "このサイトに載せていません";
     const byCity = anaByCity(rows);
     // 振興局のある都道府県：振興局を選ぶまでは振興局の形で塗り、選んだあとはほかの振興局を薄く残す
     const areas = areaList.filter((area) => area[0] !== state.area).map(([id, , name, , d, , , codes]) => {
@@ -208,10 +208,10 @@ function Scope({ state, rows, parent }) {
   const picked = anaRowById(state.schoolId);
   const own = anaOwnSchool(picked);
   const hit = rows.filter((row) => anaMatch(row, state.on)).length;
-  // その種類のデータが無い範囲は、すべての高校の数を出す
+  // その種類のデータが無い範囲は、校則を載せている高校の数を出す
   const ledgerN = anaLedgerRows(state.pref, state.city, state.area).length;
   const count = !rows.length
-    ? state.pref && !isOpenPref(state.pref) ? "このサイトに載せていません" : <><b>{n(ledgerN)}</b>校（すべての高校）</>
+    ? state.pref && !isOpenPref(state.pref) ? "このサイトに載せていません" : <><b>{n(ledgerN)}</b>校（校則を載せている高校）</>
     : state.on
       ? <><b>{n(hit)}</b> / {n(rows.length)}校が「{state.on.value}」</>
       : <><b>{n(rows.length)}</b>校{parent ? ` / ${parent.name}${base.length}校` : ""}</>;

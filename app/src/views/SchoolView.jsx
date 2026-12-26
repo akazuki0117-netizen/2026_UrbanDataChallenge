@@ -83,7 +83,6 @@ function PlainSchoolView({ row }) {
   const { trail, back } = schoolTrail(row, schoolEntry);
   const city = anaCity(row.city);
   const ledger = row.ledger;
-  const outOfScope = Boolean(ledger) && !ledger.isPublic; // 校則を集める対象は公立だけ
   const place = row.data && row.data.edu.A10;
   const mapPath = anaPath({ pref: row.pref, area: "", city: city ? row.city : "", schoolId: city ? row.id : "", fam: row.data ? "data" : "", group: "", on: null });
   return (
@@ -116,16 +115,12 @@ function PlainSchoolView({ row }) {
           ) : (
             <section className="card rules" aria-labelledby="g-edu">
               <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
-              <p className="edu-lead">この学校の基本情報は、{outOfScope ? "" : "まだ"}集めていません。</p>
+              <p className="edu-lead">この学校の基本情報は、まだ集めていません。</p>
             </section>
           )}
           <section className="card rules" aria-labelledby="g-rules">
             <h2 id="g-rules" className="jump-target">校則</h2>
-            <p className="edu-lead">
-              {outOfScope
-                ? "この学校の校則は掲載しておりません。"
-                : "この学校の校則は、このサイトに載せていません。"}
-            </p>
+            <p className="edu-lead">この学校の校則は、このサイトに載せていません。</p>
           </section>
           <BackButton back={back} />
         </div>

@@ -1,4 +1,4 @@
-/* 検索：公開の県のすべての高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
+/* 検索：公開の県の、校則を載せている高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
  * 校則の値があるのは、校則を載せている県（RULE_PREFS）だけ。選んだ条件はアドレスに残す。
  * 一覧は都道府県ごとに分ける。都道府県も学校名も絞っていないときは畳んでおき、絞ったあとは20校ずつのページにする */
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -80,7 +80,7 @@ function PickBox({ rows, label, picked, onPick }) {
 
 function SchoolRow({ row, active, picked, onPick }) {
   const city = row.city && findCity(row.city);
-  const about = row.plain ? [row.est, row.est === "公立" ? "校則は掲載なし" : "校則は対象外"] : [row.course, row.docTitle];
+  const about = row.plain ? [row.est, "校則は掲載なし"] : [row.course, row.docTitle];
   return (
     <tr className={`school-row${picked.has(row.id) ? " is-picked" : ""}`}>
       <td className="t-pick"><PickBox rows={[row]} label={`${row.name}を選ぶ`} picked={picked} onPick={onPick} /></td>

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import {
-  ALL, DETAIL, HEADERS, HOKKAIDO, HOKKAIDO_ROWS, LEDGER, NATIONAL, NO_DATA, PERMITTED, PUBLIC_NATIONAL, PUBLIC_PREFS, REST, RULE_IDS, RULE_PREF_COUNT, SCHOOLS,
+  ALL, DETAIL, HEADERS, HIDDEN_LEDGER, HOKKAIDO, HOKKAIDO_ROWS, LEDGER, NATIONAL, NO_DATA, PERMITTED, PUBLIC_NATIONAL, PUBLIC_PREFS, REST, RULE_IDS, RULE_PREF_COUNT, SCHOOLS,
   allNames, findTotal, hasHokkaido, hasRules, local, onlyPrefs, open, readSchool, rewrite, schoolOf
 } from "./helpers.js";
 
@@ -19,7 +19,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors, "ブラウザのエラー").toEqual([]));
 
-test("N01 検索で千葉県を選ぶと、校則のある119校が CSV と同じ学校名で並び、ほかの高校も台帳の数だけ出る", async ({ page }) => {
+test("N01 検索で千葉県を選ぶと、校則のある119校が CSV と同じ学校名で並び、校則の無い学校は出ない", async ({ page }) => {
   await open(page, "find/pref=12");
   await expect(total(page)).toHaveText(findTotal(inPref(LEDGER, 12).length));
   expect(sorted(await allNames(page, { ruled: true }))).toEqual(sorted(SCHOOLS.map((s) => s.name)));
@@ -51,16 +51,15 @@ for (let part = 0; part < PARTS; part++) {
   });
 }
 
-test("N03 全日制の値が無い学校は、数値が「データなし」。全日制の校則が無い学校は、校則を出さない", async ({ page }) => {
+test("N03 全日制の値が無い学校は、数値が「データなし」。全日制の校則が無い学校は出さない", async ({ page }) => {
   await open(page, "school/" + id("佐倉南高校"));
   const { items } = await readSchool(page);
   expect(Object.values(items).filter((v) => v === NO_DATA)).toHaveLength(9);
   expect(items["学区"]).toMatch(/^第\d学区$/);
   for (const name of ["千葉県立松戸南高等学校", "千葉県立千葉大宮高等学校"]) {
-    await open(page, "school/n" + LEDGER.find((s) => s.fullName === name).code);
-    await expect(page.locator("#root h1").first()).toHaveText(name.replace("高等学校", "高校"));
+    await open(page, "school/n" + HIDDEN_LEDGER.find((s) => s.fullName === name).code);
+    await expect(page.getByRole("alert")).toContainText("見つかりませんでした");
     await expect(page.locator(".rule-table")).toHaveCount(0);
-    await expect(page.getByText("この学校の校則は、このサイトに載せていません。")).toBeVisible();
   }
 });
 
@@ -490,7 +489,7 @@ test("N29 全国：載せている学校と、1校ごとの校則18項目の値�
   expect(sorted(others.keys())).toEqual(sorted(PUBLIC_NATIONAL.map((s) => s.code)));
   expect(PUBLIC_NATIONAL.filter((s) => RULE_IDS.some((item, i) => others.get(s.code).values[item] !== s.rules[i])).map((s) => s.fullName)).toEqual([]);
   expect(PUBLIC_NATIONAL.filter((s) => others.get(s.code).draft !== (s.rule.value_status === "AIの値・人の確認前")).map((s) => s.fullName)).toEqual([]);
-  // 都道府県の欄の校数は、台帳のすべての高校
+  // 都道府県の欄の校数は、校則を載せている高校
   const options = await page.locator("#find-pref option").evaluateAll((list) => list.filter((el) => el.value).map((el) => [Number(el.value), Number(el.textContent.replace(/,/g, "").match(/(\d+)校/)[1])]));
   expect(options).toEqual(PUBLIC_PREFS.map((pref) => [pref, inPref(LEDGER, pref).length]));
 });
@@ -594,7 +593,7 @@ test("N37 千葉県の学校は、県の校則一覧の番号でも「n + 学校
   await expect(page.locator(".school-row .t-no").first()).toHaveText("12-001");
 });
 
-test("N38 公開キーで読めるのは、公開の県の行だけ（学校の7つのテーブル）。フラグは変えられない", async ({ request }) => {
+test("N38 公開キーで読めるのは、公開の県の、校則のある学校の行だけ（学校の7つのテーブル）。フラグは変えられない", async ({ request }) => {
   const get = async (path) => {
     const response = await request.get(`${local.endpoint}/rest/${path}`, { headers: { ...HEADERS, Prefer: "count=exact" } });
     expect(response.ok(), path).toBe(true);
@@ -618,8 +617,16 @@ test("N38 公開キーで読めるのは、公開の県の行だけ（学校の7
   for (const table of ["prefectures", "cities", "schools"]) {
     if (hidden.length) expect((await get(`${table}?prefecture_code=in.(${hidden.join(",")})`)).rows, table).toEqual([]);
   }
-  const url = `${local.endpoint}/rest/prefectures?prefecture_code=eq.NONE`; // 権限が誤って付いていても、データを変えない条件
-  expect((await request.patch(url, { headers: HEADERS, data: { is_public: 1 } })).status()).toBe(401);
+  // 学校のフラグ：条件を付けずに読んでも、全日制の校則がある学校だけ
+  const shown = LEDGER.filter((s) => PUBLIC_PREFS.includes(s.pref));
+  expect((await get("schools?limit=1")).total).toBe(shown.length);
+  expect((await get("schools?or=(establishment.neq.公立,establishment.is.null,is_public.neq.1)&limit=1")).total).toBe(0);
+  const secret = HIDDEN_LEDGER.filter((s) => PUBLIC_PREFS.includes(s.pref)).map((s) => s.code);
+  expect(secret.length).toBeGreaterThan(350);
+  for (let i = 0; i < secret.length; i += 100) expect((await get(`schools?school_code=in.(${secret.slice(i, i + 100).join(",")})`)).rows).toEqual([]);
+  for (const path of ["prefectures?prefecture_code=eq.NONE", "schools?school_code=eq.NONE"]) { // 権限が誤って付いていても、データを変えない条件
+    expect((await request.patch(`${local.endpoint}/rest/${path}`, { headers: HEADERS, data: { is_public: 1 } })).status(), path).toBe(401);
+  }
 });
 
 test("N39 非公開の県：地図・学校・チャットのどこにも、学校を出さない", async ({ page }) => {
@@ -675,5 +682,38 @@ test("N41 ダウンロード：利用規約に同意すると全校の CSV に�
     if (s.pref === 12) expect(line).toContain("許諾申請中のため未掲載,許諾申請中のため未掲載," + s.rules.join());
     else expect(line).toMatch(/,https?:[^,]*,/);
     expect(line).toContain(s.rules.join());
+  }
+});
+
+test("N42 校則の無い公立・私立・国立の学校：クエリで除外し、検索・地図・直接のアドレスのどこにも出さない", async ({ page }) => {
+  const urls = [];
+  page.on("request", (request) => { if (/\/rest\/schools\?/.test(request.url())) urls.push(new URL(request.url())); });
+  await open(page);
+  expect(urls.length).toBeGreaterThan(0);
+  for (const url of urls) { // 学校のフラグと県のフラグを、どちらもクエリの条件にする
+    expect(url.searchParams.get("is_public")).toBe("eq.1");
+    expect(url.searchParams.get("prefectures.is_public")).toBe("eq.1");
+    expect(url.searchParams.get("select")).toContain("prefectures!inner(");
+  }
+  const shown = await page.evaluate(async () => (await import("/src/lib/model.js")).FIND_ROWS.map((row) => row.code));
+  expect(sorted(shown)).toEqual(sorted(LEDGER.filter((s) => PUBLIC_PREFS.includes(s.pref)).map((s) => s.code)));
+  const secret = HIDDEN_LEDGER.filter((s) => PUBLIC_PREFS.includes(s.pref));
+  const samples = ["私立", "国立"].map((est) => secret.find((s) => s.establishment === est));
+  for (const name of ["埼玉県立妻沼高等学校", "千葉県立松戸南高等学校"]) samples.push(secret.find((s) => s.fullName === name)); // 校則が無い公立と、定時制の校則だけの公立
+  for (const { code, fullName, pref, city } of samples) {
+    await open(page, "find/q=" + encodeURIComponent(fullName));
+    await expect(total(page), fullName).toHaveText(findTotal(0));
+    for (const path of ["school/n" + code, `analysis/${pref}/${city}/n${code}`]) {
+      await open(page, path);
+      await expect(page.locator("#root"), path).not.toContainText(fullName.replace("高等学校", ""));
+    }
+    await open(page, "school/n" + code);
+    await expect(page.getByRole("alert")).toContainText("見つかりませんでした");
+  }
+  for (const pref of PUBLIC_PREFS) { // 「—」の行（校則の無い学校）が、どの県にも無い
+    await open(page, "find/pref=" + pref);
+    await expect(page.locator(".school-row").first()).toBeVisible();
+    await expect(page.locator("#root")).not.toContainText(/対象外|校則は掲載なし/);
+    expect((await page.locator(".school-row .t-no").allInnerTexts()).filter((s) => s.trim() === "—")).toEqual([]);
   }
 });

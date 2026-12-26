@@ -327,7 +327,7 @@ function answerPrefs(prefs, list) {
     });
   }
   const open = prefs.filter(isOpenPref);
-  if (open.length) lines.push(`高校の数は、${open.map((pref) => `${anaPrefName(pref)}が${anaLedgerRows(pref).length.toLocaleString("ja-JP")}校`).join("、")}です（国立・公立・私立の合計）。`);
+  if (open.length) lines.push(`校則を載せている高校の数は、${open.map((pref) => `${anaPrefName(pref)}が${anaLedgerRows(pref).length.toLocaleString("ja-JP")}校`).join("、")}です。`);
   return {
     lines,
     links: open.slice(0, 4).map((pref) => ({

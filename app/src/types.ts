@@ -12,7 +12,7 @@ export interface PrefInfo {
   scope: string | null;
 }
 
-// 公開の県のすべての高校（国立・私立も含む）。city は地図の市区町村コード（政令市の区は、市にまとめる）
+// DB から取った学校（公開の県の、公開フラグが 1 の学校）。city は地図の市区町村コード（政令市の区は、市にまとめる）
 export interface LedgerRecord {
   code: string;
   pref: number;

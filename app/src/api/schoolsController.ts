@@ -3,7 +3,8 @@
  *   一覧（listSchools）：探す・分布・並べる・分析で全校分が要る値だけ（校則18項目の値を含む）。起動時に1回
  *   詳細（getSchoolDetail）：根拠の場所・文書のリンクなど。学校・並べる・チャットで要るときに、その学校だけ
  *   リンク（listSchoolLinks）：CSV に入れる文書と掲載先の URL。保存する学校の分だけ
- * 返るのは、公開の都道府県（prefectures.is_public が 1）の学校だけ */
+ * 取るのは、学校の公開フラグ（schools.is_public）と県の公開フラグ（prefectures.is_public）が、どちらも 1 の学校だけ。
+ * 一覧のクエリの条件で除外し、DB の行レベルセキュリティでも同じ条件で止めている。詳細とリンクは、一覧にある学校の id で取る */
 import { backend } from "./client.ts";
 import type { EduValues, PrefInfo } from "../types.ts";
 
@@ -26,7 +27,7 @@ const RULE_COLUMNS = [
 ];
 const LIST_COLUMNS = [
   NAME_COLUMNS, "address", "school_district", "latitude", "longitude", "establishment", "branch", "cities(city_code, name)",
-  "prefectures(prefecture_code, name, stats_scope, stats_source)",
+  "prefectures!inner(prefecture_code, name, stats_scope, stats_source)",
   `school_stats(${[...Object.values(SCHOOL_STATS), ...Object.values(COURSE_STATS)].join(", ")})`,
   `school_courses(course, school_no, is_main, is_offered, school_course_stats(${Object.values(COURSE_STATS).join(", ")}), school_rules(doc_title, doc_revised, checked_on, coverage_status, is_draft, ${RULE_COLUMNS.join(", ")}))`
 ].join(", ");
@@ -165,7 +166,9 @@ async function list<Row extends NameRow>(columns: string, signal?: AbortSignal, 
   const rows: Row[] = [];
   let total = 0;
   do {
-    let query = table("schools").select(columns, { count: "exact" }).order("school_code").range(rows.length, rows.length + PAGE - 1);
+    let query = table("schools").select(columns, { count: "exact" })
+      .eq("is_public", 1).eq("prefectures.is_public", 1) // 非公開の学校と、非公開の県の学校は取らない
+      .order("school_code").range(rows.length, rows.length + PAGE - 1);
     if (prefectureCode) query = query.eq("prefecture_code", prefectureCode);
     if (signal) query = query.abortSignal(signal);
     const { data, count, error } = await query;
@@ -179,7 +182,7 @@ async function list<Row extends NameRow>(columns: string, signal?: AbortSignal, 
 }
 
 // 全校の学校名・校則18項目の値・「学校のデータ」（学区・生徒数・入試・進路など）。学校コードの順
-// prefectureCode（"01"・"12" など）を渡すと、その県の学校だけ。省くと全部の県
+// prefectureCode（"01"・"12" など）を渡すと、その県の学校だけ。省くと公開の県ぜんぶ
 export async function listSchools({ signal, prefectureCode }: { signal?: AbortSignal; prefectureCode?: string } = {}): Promise<ApiSchool[]> {
   return (await list<SchoolRow>(LIST_COLUMNS, signal, prefectureCode)).map(toSchool);
 }

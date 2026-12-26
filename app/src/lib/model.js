@@ -164,10 +164,10 @@ export function isRule(item) {
   return !item.data;
 }
 
-// 公開の県のすべての高校（国立・私立も含む）。校則・学校の基本情報が無い学校も、検索・分析の地図・学校の画面で使う
-export const LEDGER_ROWS = LEDGER.map(({ branch, ...row }) => ({ ...row, id: "n" + row.code, isPublic: row.est === "公立", values: { branch } }));
+// DB から取った学校すべて。公開の県の、校則を載せている高校（校則の無い学校・私立・国立は公開フラグが 0 で、取らない）
+export const LEDGER_ROWS = LEDGER.map(({ branch, ...row }) => ({ ...row, id: "n" + row.code, values: { branch } }));
 export const LEDGER_BY_CODE = new Map(LEDGER_ROWS.map((row) => [row.code, row]));
-// 学校を載せている都道府県か（DB の公開フラグ）。載せていない県は「高校なし」と書かない
+// 学校を載せている都道府県か（DB の公開フラグ）。載せていない県は「載せている高校なし」と書かない
 const OPEN_PREFS = new Set(LEDGER_ROWS.map((row) => row.pref));
 export function isOpenPref(pref) {
   return OPEN_PREFS.has(Number(pref));
@@ -297,7 +297,7 @@ export function matchingSchools(filters, q = "") {
   return SCHOOLS.filter((row) => keywordHit(row, q) && ids.every((id) => filters[id].includes(id === CITY_FILTER ? row.city : id === PREF_FILTER ? String(row.pref) : row.values[id])));
 }
 
-// 検索の対象：公開の県のすべての高校（国立・私立も含む）。校則を集める対象は公立だけなので、国立・私立は est で分かるようにする。
+// 検索の対象：公開の県の、校則を載せている高校（DB の公開フラグ）。
 // 校則のある学校を先に、ほかは学校コードの順に並べる（画面では都道府県ごとに分ける）。
 // 校則の無い学校（plain）は校則の値を持たないので、校則の条件を付けると外れる（「確かめられない」にも入れない）
 export const PREF_FILTER = "pref";

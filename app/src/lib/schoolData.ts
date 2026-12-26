@@ -8,7 +8,7 @@ import type { DataRecord, LedgerRecord, SchoolRecord } from "../types.ts";
 
 export const SCHOOL_DATA: SchoolRecord[] = []; // 校則のある学校（全日制）
 export const DATA_ONLY: DataRecord[] = []; // 校則はまだ無く、学校の基本情報だけある学校（全日制のある学校だけ）
-export const LEDGER: LedgerRecord[] = []; // 公開の県のすべての高校
+export const LEDGER: LedgerRecord[] = []; // DB から取った学校すべて（公開の県の、公開フラグが 1 の学校）
 
 const CHIBA = 12;
 

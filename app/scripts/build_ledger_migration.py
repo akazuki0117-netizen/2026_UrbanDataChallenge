@@ -4,7 +4,8 @@
 
 出力先は `aws amplifygen3 local migration create --description "..."` が作ったファイル。適用したものは作り直さない。
 すでに DB にある学校（千葉・北海道）は、設置者と本校・分校だけを埋め、ほかの値は変えない。
-公開フラグ（prefectures.is_public）は変えない。0 の県の学校は、DB に入っても画面にも API にも出ない。
+学校の公開フラグ（schools.is_public）は 0 で入れる（1 にするのは、校則を入れる build_national_rules_migration.py）。すでにある学校のフラグは変えない。
+県の公開フラグ（prefectures.is_public）は変えない。どちらかが 0 の学校は、DB に入っても画面にも API にも出ない。
 """
 import os
 import sys
@@ -14,7 +15,7 @@ from build_national_rules_migration import Cities, read, text  # noqa: E402
 from build_prefecture_migration import DATASET, MASTER, quote  # noqa: E402
 
 COLUMNS = ["school_code", "school_name", "city_code", "prefecture_code", "postal_code", "address", "latitude", "longitude",
-           "location_accuracy", "establishment", "branch"]
+           "location_accuracy", "establishment", "branch", "is_public"]
 
 
 def main():
@@ -32,15 +33,15 @@ def main():
             city = None
         schools.append([text(v) for v in (m["school_code"], m["school_name"], city, m["prefecture_code"], m["postal_code"], m["address"])]
                        + [m["latitude"] or "null", m["longitude"] or "null", text("学校の点" if m["latitude"] else "")]
-                       + [quote(m["establishment_type"]), quote(m["branch_type"])])
+                       + [quote(m["establishment_type"]), quote(m["branch_type"]), "0"])
 
     values = lambda rows: ",\n".join(f"  ({', '.join(r)})" for r in rows)  # noqa: E731
     sql = "\n\n".join([
         f"-- 全国学校台帳 {len(schools)}校（analysis/dataset/{MASTER}）。文部科学省『学校コード一覧』と国土数値情報 学校データを加工\n"
         "-- scripts/build_ledger_migration.py が作った。適用したあとは直さない",
         "alter table public.schools\n"
-        "  add column establishment text check (establishment in ('国立', '公立', '私立')),\n"
-        "  add column branch text check (branch in ('本校', '分校')),\n"
+        "  add column if not exists establishment text check (establishment in ('国立', '公立', '私立')),\n"
+        "  add column if not exists branch text check (branch in ('本校', '分校')),\n"
         "  alter column city_code drop not null;\n"
         "comment on column public.schools.establishment is '設置者（国立／公立／私立）';\n"
         "comment on column public.schools.branch is '本校／分校';\n"

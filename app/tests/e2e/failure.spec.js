@@ -1,7 +1,7 @@
 /* データを取れないとき：エラーの画面だけを出し、手元のデータで補わない */
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { ALL, DETAIL, LEDGER, NO_DATA, PUBLIC_NATIONAL, REST, expectOnlyError, hasRules, open, readSchool, rewrite } from "./helpers.js";
+import { ALL, DETAIL, HIDDEN_LEDGER, LEDGER, NO_DATA, PUBLIC_NATIONAL, REST, expectOnlyError, hasRules, open, readSchool, rewrite } from "./helpers.js";
 
 const json = (status, body) => (route) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
 
@@ -165,5 +165,5 @@ test("E16 配るファイルに、学校名も学校コードも入っていな�
   const code = [...files.values()].join("\n");
   expect(code.length).toBeGreaterThan(100_000);
   expect(code.match(/D1\d{11}/g) || []).toEqual([]);
-  expect([...LEDGER, ...ALL].map((s) => s.fullName).filter((name) => code.includes(name) || code.includes(name.replace("高等学校", "高校")))).toEqual([]);
+  expect([...LEDGER, ...HIDDEN_LEDGER, ...ALL].map((s) => s.fullName).filter((name) => code.includes(name) || code.includes(name.replace("高等学校", "高校")))).toEqual([]);
 });
