@@ -59,6 +59,11 @@ export function StoreProvider({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [pulse, setPulse] = useState(0);
+  const [compareFullPulse, setCompareFullPulse] = useState(0);
+  const signalCompareFull = useCallback(() => {
+    setCompareFullPulse((n) => n + 1);
+    setStatus("比較できる学校は3校までです。上部の比較から学校を外してください。");
+  }, []);
   // 並べるの表：違う項目だけか、開いた行（画面を移っても残す）
   const [compareAll, setCompareAll] = useState(false);
   const [compareOpen, setCompareOpen] = useState(() => new Set());
@@ -104,8 +109,8 @@ export function StoreProvider({ children }) {
     // 自分の一覧を並べて見ているときは、アドレスの学校もそろえる（人から届いたアドレスの学校は変えない）
     if (route.view === "compare" && comparePath(route.ids) === comparePath(compareIds)) go(comparePath(next), { replace: true });
     setStatus(adding
-      ? `${row.name}を並べる対象に入れました（${next.length} / 3）`
-      : `${row.name}を並べる対象から外しました（${next.length} / 3）`);
+      ? `${row.name}を比較に追加しました（${next.length} / 3）`
+      : `${row.name}を比較から外しました（${next.length} / 3）`);
     if (adding) setPulse((n) => n + 1);
   }, [compareIds, route, go]);
 
@@ -113,7 +118,7 @@ export function StoreProvider({ children }) {
   const replaceCompare = useCallback((ids) => {
     setCompareIds(ids);
     saveCompare(ids);
-    setStatus(`${ids.length}校を並べる一覧に入れました`);
+    setStatus(`${ids.length}校を比較リストに入れました`);
     setPulse((n) => n + 1);
   }, []);
 
@@ -162,7 +167,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     hash, route, go, announce, status, setStatus,
-    compareIds, toggleCompare, replaceCompare, pulse,
+    compareIds, toggleCompare, replaceCompare, pulse, compareFullPulse, signalCompareFull,
     downloadCsv, pendingCsv, confirmCsv, cancelCsv,
     menuOpen, setMenuOpen,
     reactions, toggleReaction,

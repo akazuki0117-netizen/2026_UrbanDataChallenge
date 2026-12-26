@@ -1,8 +1,7 @@
 /* データ：校則のある学校のデータを CSV で落とす。すべて、地方 → 都道府県、都道府県 → 学校 で選べる */
 import { useState } from "react";
 import { useStore } from "../store.jsx";
-import { DATA_ITEMS } from "../lib/edu.js";
-import { REGIONS, RULE_ITEMS, SCHOOLS, findPrefName, foldText } from "../lib/model.js";
+import { REGIONS, SCHOOLS, findPrefName, foldText } from "../lib/model.js";
 import { csvSave } from "../lib/csv.js";
 import { trailHome } from "../lib/route.js";
 import { Crumbs, PageHead } from "../components/common.jsx";
@@ -105,7 +104,7 @@ export default function DataView() {
   return (
     <>
       <Crumbs items={trailHome().concat({ label: "データダウンロード", path: "data" })} />
-      <PageHead eyebrow={`${PREFS.map((row) => row.name).join("・")}${n(SCHOOLS.length)}校・校則${RULE_ITEMS.length}項目・学校の基本情報${DATA_ITEMS.length}項目`} title="データダウンロード" />
+      <PageHead title="データダウンロード" />
       <section className="card csv-panel" aria-labelledby="csv-h">
         <h2 id="csv-h" className="csv-h">データセットダウンロード（CSV）</h2>
         <div className="csv-row">

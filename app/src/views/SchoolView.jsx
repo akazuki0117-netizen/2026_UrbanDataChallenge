@@ -1,8 +1,8 @@
 /* 学校：1校の学校の基本情報と校則18項目を、同じ形で見る。参照先（根拠の場所）を添える。反応のボタンは分布の画面だけに置く。
  * 校則の無い学校（全国の台帳の学校）も、台帳の値と、あれば北海道の学校の基本情報で画面を作る */
 import { useStore } from "../store.jsx";
-import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduBin, eduHas, eduItemOf, eduSource } from "../lib/edu.js";
-import { ANA_CHIBA, RULE_ITEMS, eduPrefsOf, eduSchools, findGroups, insideName, isKnown, revisedText, schoolPageById } from "../lib/model.js";
+import { EDU_GROUP_NAMES, EDU_SHOWN, NO_DATA, eduHas, eduItemOf, eduSource } from "../lib/edu.js";
+import { ANA_CHIBA, RULE_ITEMS, eduPrefsOf, eduSchools, findGroups, isKnown, revisedText, schoolPageById } from "../lib/model.js";
 import { anaCity, anaPath, anaPrefName } from "../lib/analysis.js";
 import { linkNote } from "../lib/permission.js";
 import { distPath, trailAnalysisBack, trailDist, trailFind, trailHome } from "../lib/route.js";
@@ -10,11 +10,9 @@ import { Crumbs, EduShort, PageHead, ToneChip, jumpTo } from "../components/comm
 
 const RULE_GROUPS = findGroups(RULE_ITEMS);
 
-// 区分が同じ学校は、同じ県の中で数える。その県でまだ集めていない項目は、表に出さず下にまとめて書く
+// その県でまだ集めていない項目は、表に出さず下にまとめて書く
 function EduSchoolCard({ row }) {
   const { go } = useStore();
-  const peers = eduSchools(row.pref);
-  const area = insideName(row.pref);
   const inPref = (item) => row.pref === ANA_CHIBA || (item.id === "A04" ? Boolean(row.edu.A04) : eduPrefsOf(item.id).includes(row.pref));
   const missing = EDU_SHOWN.filter((item) => !inPref(item));
   const sources = row.pref === ANA_CHIBA ? [] : [...new Set(EDU_SHOWN.filter((item) => eduItemOf(item) && eduHas(item, row)).map((item) => eduSource(item, row.pref)).filter(Boolean))];
@@ -22,23 +20,18 @@ function EduSchoolCard({ row }) {
     <section className="card rules" aria-labelledby="g-edu">
       <h2 id="g-edu" className="jump-target">学校の基本情報</h2>
       <table className="rule-table edu-table">
-        <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">値</th><th scope="col" className="r-where">{area}で同じ区分</th></tr></thead>
+        <thead><tr><th scope="col" className="r-item">項目</th><th scope="col" className="r-val">値</th></tr></thead>
         {EDU_GROUP_NAMES.filter((name) => EDU_SHOWN.some((item) => item.group === name && inPref(item))).map((name) => (
           <tbody key={name}>
-            <tr className="edu-ghead"><th scope="rowgroup" colSpan={3}>{name}</th></tr>
+            <tr className="edu-ghead"><th scope="rowgroup" colSpan={2}>{name}</th></tr>
             {EDU_SHOWN.filter((item) => item.group === name && inPref(item)).map((item) => {
               const listed = eduItemOf(item);
-              const bin = eduBin(item, row);
-              const same = peers.filter((other) => eduBin(item, other) === bin).length;
               return (
                 <tr key={item.id}>
                   <th scope="row" className="r-item">
                     {listed ? <button type="button" className="t-link" onClick={() => go(distPath(item.id, "", 1, row.pref))}>{item.label}</button> : item.label}
                   </th>
                   <td className="r-val">{eduHas(item, row) ? <EduShort item={item} row={row} /> : <span className="val val-none">{NO_DATA}</span>}</td>
-                  <td className="r-where">
-                    {listed && eduHas(item, row) ? <>{item.bins ? <>{bin}の区分に<br /></> : null}{area}{same}校</> : "—"}
-                  </td>
                 </tr>
               );
             })}
@@ -146,16 +139,16 @@ export default function SchoolView({ state }) {
 }
 
 function RuleSchoolView({ row }) {
-  const { go, compareIds, toggleCompare, setMenuOpen, schoolEntry } = useStore();
+  const { go, compareIds, toggleCompare, signalCompareFull, schoolEntry } = useStore();
   const selected = compareIds.includes(row.id);
   const full = compareIds.length >= 3 && !selected;
   const { trail, back } = schoolTrail(row, schoolEntry);
   const note = linkNote(row.pref); // 許諾を得ていない県は、リンクの代わりに理由を出す
-  const compareText = selected ? "並べる対象から外す" : full ? "並べるのは3校まで（一覧を開く）" : "この学校を並べる";
+  const compareText = selected ? "比較から外す" : "比較に追加";
   const onCompare = (event) => {
     if (full) {
       event.stopPropagation();
-      setMenuOpen("remove");
+      signalCompareFull();
     } else {
       toggleCompare(row.id);
     }
@@ -187,7 +180,7 @@ function RuleSchoolView({ row }) {
               <div><dt>掲載先</dt><dd>{note || <a href={row.listUrl} target="_blank" rel="noopener noreferrer">学校の掲載ページ</a>}</dd></div>
             </dl>
             <div className="side-actions">
-              <button type="button" className={`btn${selected || full ? " sub" : ""}`} onClick={onCompare}>{compareText}</button>
+              <button type="button" className={`btn${selected || full ? " sub" : ""}${full ? " is-full" : ""}`} onClick={onCompare} aria-label={full ? `${row.name}を比較に追加（上限3校。比較から学校を外してください）` : undefined}>{compareText}</button>
             </div>
           </section>
           <nav className="jump" aria-label="グループ">

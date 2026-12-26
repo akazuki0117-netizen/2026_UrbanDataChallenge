@@ -1,5 +1,7 @@
+import { displayValue } from "../lib/display.js";
 /* 分布：1つの項目の値ごとの学校数を帯で出す。帯か値を押すと、その値の学校を出す */
 import { useStore } from "../store.jsx";
+import FitGraphLabel from "../components/FitGraphLabel.jsx";
 import { DATA_ITEMS, eduBin, eduBinLabels, eduHas, eduLead, eduMedian, eduNumber, eduSource, eduText, eduYear, eduYears } from "../lib/edu.js";
 import { ANA_CHIBA, RULE_ITEMS, RULE_PREFS, eduPrefsOf, eduSchools, findCity, findPrefName, isKnown, isRule, itemById, itemSchools, pct, segTone } from "../lib/model.js";
 import { anaValues } from "../lib/analysis.js";
@@ -119,10 +121,10 @@ export default function DistView({ state }) {
                 className={`dist-seg ${part.tone}`}
                 style={{ flex: `${n} ${n} 0` }}
                 aria-pressed={on ? "true" : "false"}
-                aria-label={`${part.value} ${pct(n, total)}%（${n}校）`}
+                aria-label={`${displayValue(part.value)} ${pct(n, total)}%（${n}校）`}
                 onClick={() => pick(part.value)}
               >
-                {n / total >= 0.12 ? <><span className="dist-seg-name">{part.value}</span><span className="dist-seg-pct">{pct(n, total)}%</span></> : null}
+                <FitGraphLabel label={displayValue(part.value)} percentage={`${pct(n, total)}%`} />
               </button>
             );
           })}
@@ -133,7 +135,7 @@ export default function DistView({ state }) {
             const on = openPart && openPart.value === part.value;
             return (
               <button type="button" key={part.value} className={`dist-key ${part.tone}`} aria-pressed={on ? "true" : "false"} disabled={!n} onClick={() => pick(part.value)}>
-                <i className="swatch" aria-hidden="true"></i>{part.value} <b>{pct(n, total)}%</b><span className="dist-key-n">（{n}校）</span>
+                <i className="swatch" aria-hidden="true"></i>{displayValue(part.value)} <b>{pct(n, total)}%</b><span className="dist-key-n">（{n}校）</span>
               </button>
             );
           })}

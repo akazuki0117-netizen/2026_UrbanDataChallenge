@@ -1,13 +1,13 @@
 /* 校則への反応のボタンと結果。押した記録はこのブラウザにだけ残る。押すと、その校則の下に帯グラフを出す */
 import { useStore } from "../store.jsx";
-import { REACTIONS_SHARED, REACTION_KINDS, reactable, reactionCounts, reactionText } from "../lib/reactions.js";
+import { REACTION_KINDS, reactable, reactionCounts, reactionText } from "../lib/reactions.js";
 import { ValChip } from "./common.jsx";
 
 export function ReactionButtons({ item, value }) {
   const { reactions, toggleReaction } = useStore();
   const counts = reactionCounts(item.id, value, reactions);
   return (
-    <div className="react-btns" role="group" aria-label={value === "書いていない" ? `${item.label}が書いていないことを` : `${item.label}が「${value}」という校則を`}>
+    <div className="react-btns" role="group" aria-label={value === "書いていない" ? `${item.label}が記載なしであることを` : `${item.label}が「${value}」という校則を`}>
       {REACTION_KINDS.map((kind) => (
         <button
           type="button"
@@ -34,7 +34,7 @@ function ReactionResult({ counts }) {
       <p className="react-legend" aria-hidden="true">
         <span className="is-keep"><i className="swatch"></i>このままでいい <b className="pct">{keep}%</b></span>
         <span className="is-revisit"><i className="swatch"></i>見直したい <b className="pct">{counts.share}%</b></span>
-        <span className="react-n">{counts.total}人{REACTIONS_SHARED ? "" : "（いまはあなたの反応だけ）"}</span>
+        <span className="react-n">{counts.total}人</span>
       </p>
     </div>
   );

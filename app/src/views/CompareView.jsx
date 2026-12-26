@@ -1,3 +1,4 @@
+import { displayValue } from "../lib/display.js";
 /* 並べる：最大3校を、学校を列、項目を行にして並べる。横に見どころ、下に学校の基本情報 */
 import { useEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
@@ -21,68 +22,31 @@ function jumpToRow(id) {
   });
 }
 
-// 見どころ：並べた学校の違いから、見出しを2つまで作る。押すと隣の「項目ごとの比較」の表の行へ移る。
+// 校則の差が多い分野と、一部の学校だけで記載を確認できる項目。
 function CompareFacts({ rows }) {
   const { toggleCompareRow } = useStore();
   const differ = differItems(rows);
   const groups = RULE_GROUPS.map((group, index) => ({ ...group, index, n: group.items.filter((item) => differ.includes(item)).length }));
   const most = Math.max(...groups.map((group) => group.n));
-  const tops = groups.filter((group) => group.n === most);
-  const topText = tops.length === groups.length
-    ? "どのジャンルも同じ数"
-    : tops.length > 1
-      ? `多いのは${tops.map((group) => group.name).join("と")}`
-      : `いちばん多いのは${tops[0].name}`;
-  // 1校だけが書いていない校則。ほかの学校にも「書いていない」「確かめられない」がある項目は数えない
+  const tops = most ? groups.filter((group) => group.n === most) : [];
+  // 「記載なし」と確認できる値を分け、元の集計条件を保つ。
   const written = (row, item) => ![UNKNOWN, "書いていない"].includes(row.values[item.id]);
   const unwritten = rows
     .map((row) => ({ row, items: differ.filter((item) => row.values[item.id] === "書いていない" && rows.every((other) => other === row || written(other, item))) }))
     .reduce((best, entry) => (entry.items.length > (best ? best.items.length : 0) ? entry : best), null);
-  // どの見どころも「数字＋単位 / 何のことか / 内訳（あれば） / 移動先」の同じ形にそろえる
-  const facts = [{
-    head: "校則が違う項目",
-    num: differ.length,
-    unit: `項目 / ${RULE_ITEMS.length}`,
-    what: differ.length ? topText : "違いが分かる項目はありません",
-    lines: [],
-    onClick: () => jumpTo(tops.length === 1 ? `cmp-g-${tops[0].index}` : "sec-3"),
-    go: tops.length === 1 ? `表の「${tops[0].name}」へ` : "表の先頭へ"
-  }];
-  if (unwritten) {
-    const others = rows.filter((row) => row !== unwritten.row);
-    const shown = unwritten.items.slice(0, 3);
-    const firstId = unwritten.items[0].id;
-    facts.push({
-      head: rows.length > 2 ? "ほかの学校は書いている校則" : "片方だけが書いている校則",
-      num: unwritten.items.length,
-      unit: "項目",
-      what: `${shortName(unwritten.row)}は書いていない`,
-      lines: shown.map((item) => [item.label, others.map((row) => row.values[item.id]).join("・")])
-        .concat(unwritten.items.length > shown.length ? [[`ほか${unwritten.items.length - shown.length}項目`, ""]] : []),
-      onClick: () => {
-        toggleCompareRow(firstId, true);
-        jumpToRow(firstId);
-      },
-      go: `表の「${unwritten.items[0].label}」へ`
-    });
-  }
+  const openRow = (item) => { toggleCompareRow(item.id, true); jumpToRow(item.id); };
   return (
-    <section className="cmp-side" aria-labelledby="sec-2">
-      <SecHead title="見どころ" id="sec-2" />
+    <section className="cmp-side" aria-label="比較の概要">
       <div className="facts">
-        {facts.map((fact) => (
-          <button type="button" className="fact" key={fact.head} onClick={fact.onClick}>
-            <span className="fact-head">{fact.head}</span>
-            <span className="fact-big">{fact.num}<small>{fact.unit}</small></span>
-            <span className="fact-what">{fact.what}</span>
-            {fact.lines.length ? (
-              <span className="fact-lines">
-                {fact.lines.map(([name, value]) => <span className="fact-line" key={name}><span>{name}</span><b>{value}</b></span>)}
-              </span>
-            ) : null}
-            <span className="fact-go">{fact.go}</span>
-          </button>
-        ))}
+        <div className="fact">
+          <span className="fact-head">内容に差異あり</span>
+          <span className="fact-big">{differ.length}<small>項目 / {RULE_ITEMS.length}</small></span>
+          {tops.length ? <p className="fact-what">顕著な差異：{tops.map((group, index) => <span key={group.name}>{index ? "・" : ""}<button type="button" className="fact-link" onClick={() => jumpTo(`cmp-g-${group.index}`)}>{group.name}</button></span>)}</p> : <p className="fact-what">差異を確認できる項目はありません</p>}
+        </div>
+        {unwritten ? <div className="fact">
+          <span className="fact-head">一部学校にのみ存在</span>
+          <p className="fact-what"><strong>{unwritten.items.length}項目：</strong>{unwritten.items.map((item, index) => <span key={item.id}>{index ? "・" : ""}<button type="button" className="fact-link" onClick={() => openRow(item)}>{item.label === "髪型の制限" ? "髪型" : item.label}</button></span>)}</p>
+        </div> : null}
       </div>
     </section>
   );
@@ -95,7 +59,7 @@ function HeadCells({ rows, onRemove }) {
       <SchoolNameButton row={row}>{shortName(row)}</SchoolNameButton>
       <span className="cmp-head-sub">
         <span className="t-sub">{findPrefName(row.pref)}</span>
-        {onRemove ? <button type="button" className="menu-remove cmp-remove" onClick={() => onRemove(row, index)} aria-label={`${row.name}を外す`}>外す</button> : null}
+        {onRemove ? <button type="button" className="menu-remove cmp-remove" onClick={() => onRemove(row, index)} aria-label={`${row.name}を比較から外す`} title={`${row.name}を比較から外す`}>×</button> : null}
       </span>
     </th>
   ));
@@ -109,10 +73,10 @@ function CompareTable({ rows, onRemove }) {
   const cell = (item, row, open) => {
     const value = row.values[item.id];
     const count = countOf(item.id, value);
-    const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "校則に書いていない" : (row.evidence[item.id] || "場所の記録なし");
+    const place = value === UNKNOWN ? "文書を読めた範囲では確かめられない" : value === "書いていない" ? "記載なし" : (row.evidence[item.id] || "場所の記録なし");
     return (
       <td key={row.id}>
-        <span className="sr-only">{row.name}：{value}</span>
+        <span className="sr-only">{row.name}：{displayValue(value)}</span>
         <span aria-hidden="true" className="cmp-cell"><ToneChip value={value} /></span>
         {open ? (
           <span className="cmp-more">
@@ -162,9 +126,8 @@ function CompareTable({ rows, onRemove }) {
       <SecHead title="校則の比較" id="sec-3" />
       <div className="card cmp" style={{ "--cmp-cols": rows.length }}>
         <div className="cmp-tools">
-          <button type="button" className="cmp-jump" onClick={() => jumpTo("sec-4")}>学校の基本情報へ<span aria-hidden="true"> ↓</span></button>
           <label className={`cmp-toggle${allDiffer ? " is-off" : ""}`}>
-            <input type="checkbox" id="cmp-diff" checked={!compareAll} disabled={allDiffer} onChange={(event) => setCompareAll(!event.target.checked)} /> 違う項目だけ（{differCount} / {RULE_ITEMS.length}）
+            <input type="checkbox" id="cmp-diff" checked={!compareAll} disabled={allDiffer} onChange={(event) => setCompareAll(!event.target.checked)} /> 異なる項目のみ表示（{differCount} / {RULE_ITEMS.length}）
           </label>
         </div>
         <table className="cmp-table">
@@ -281,13 +244,13 @@ export default function CompareView({ state }) {
       {state.missing ? <p className="card" role="alert">このアドレスの学校のうち、見つからないものがありました。</p> : null}
       {shared ? (
         <div className="card cmp-shared">
-          <p>アドレスで開いた{rows.length}校です。あなたの「並べる」の一覧（{compareIds.length}校）は変わっていません。</p>
+          <p>アドレスで開いた{rows.length}校です。あなたの比較リスト（{compareIds.length}校）は変わっていません。</p>
           <button type="button" className="btn sub btn-small" onClick={() => replaceCompare(state.ids)}>{compareIds.length ? "一覧をこの学校に入れかえる" : "この学校を一覧に入れる"}</button>
         </div>
       ) : null}
     </>
   );
-  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を並べる` : "学校比較";
+  const title = rows.length >= 2 ? `${rows.map(shortName).join("・")}を比較` : "学校比較";
   const trail = trailHome().concat({ label: "学校比較", path: comparePath(rows.map((row) => row.id)) });
   if (rows.length < 2) {
     return (

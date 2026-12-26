@@ -3,15 +3,16 @@
 import { GEO_PREFS } from "../data/geo.js";
 import { RULE_PREFS, SCHOOLS, countOf, itemById, pct, segTone } from "../lib/model.js";
 
-// 校則データのある県のまわりだけを切り出し、「アルバイトが届出制」の割合で濃さを変える
+// 全国を表示し、「アルバイトが届出制」の割合で濃さを変える
 const MAP_ITEM = "part_time_job";
 const MAP_VALUE = "届出制";
 const RATES = new Map(RULE_PREFS.map((pref) => {
   const rows = SCHOOLS.filter((row) => row.pref === pref.code);
   return [pref.code, pct(rows.filter((row) => row.values[MAP_ITEM] === MAP_VALUE).length, rows.length)];
 }));
-const BOX = RULE_PREFS.map((pref) => GEO_PREFS[pref.code - 1][3]).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
-const PAD = 150;
+const BOX = GEO_PREFS.map((pref) => pref[3]).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+const PAD = 300;
+
 
 export function MapPreview() {
   return (
