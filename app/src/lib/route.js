@@ -23,7 +23,8 @@ export function parseHash(hash) {
   if (head === "find") return { view: "find", filters: parseFilters(parts.slice(1)), q: parseQuery(parts.slice(1)), page: parsePage(parts.slice(1)) };
   if (head === "school" && schoolPageById(parts[1])) return { view: "school", schoolId: schoolPageById(parts[1]).id };
   if (head === "data") return { view: "data" };
-  if (head === "privacy" || head === "disclaimer") return { view: head };
+  if (head === "privacy") return { view: head };
+  if (head === "disclaimer") return { view: head, section: ["about", "sources", "disclaimer", "privacy"].includes(parts[1]) ? parts[1] : "" };
   if (head === "analysis") return parseAnalysis(parts.slice(1));
   if (head === "compare") {
     // 並べる学校はアドレスに残す（#/compare/001,002）。学校が無いアドレスは、このブラウザの「並べる」の一覧を出す
@@ -122,7 +123,7 @@ export function viewKey(state) {
 }
 
 // 画面の名前。トップの機能名とパンくずで使う（ヘッダーのタブは短い名前のまま）
-export const TITLES = { items: "学校データ一覧", dist: "分布", analysis: "校則データで分析", home: "トップ", find: "学校検索", school: "学校", compare: "学校比較", data: "データダウンロード", privacy: "プライバシーポリシー", disclaimer: "免責事項", sitemap: "サイトマップ" };
+export const TITLES = { items: "学校データ一覧", dist: "分布", analysis: "校則データ分析", home: "トップ", find: "学校検索", school: "学校", compare: "学校比較", data: "データダウンロード", privacy: "プライバシーポリシー", disclaimer: "免責事項", sitemap: "サイトマップ" };
 
 // ---- パンくずリスト --------------------------------------------------------------
 

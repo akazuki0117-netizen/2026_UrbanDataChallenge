@@ -1,8 +1,10 @@
+import { displayValue } from "../lib/display.js";
 /* 分析：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
  * 帯の色の部分を押すと、その値の学校がどこにあるかを地図の濃淡で示す。
  * 地図の寄り方（viewBox のアニメーション）と、丸・ピンの置き場所は、描いたあとに DOM を測って決める */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
+import FitGraphLabel from "../components/FitGraphLabel.jsx";
 import { DATA_ITEMS, eduLocal } from "../lib/edu.js";
 import { LEDGER_ROWS, RULE_ITEMS, RULE_PREFS, eduPrefsOf, findGroups, itemById, pct, revisedText, segTone, LEDGER_BY_CODE } from "../lib/model.js";
 import {
@@ -105,7 +107,7 @@ function MapMarks({ state, move }) {
   const on = plain ? null : state.on;
   const dot = (code, name, short, center, list, path) => {
     const hit = list.filter((row) => anaMatch(row, on)).length;
-    const label = on ? `${name}を開く。${on.value} ${hit} / ${list.length}校` : `${name}を開く。${list.length}校`;
+    const label = on ? `${name}を開く。${displayValue(on.value)} ${hit} / ${list.length}校` : `${name}を開く。${list.length}校`;
     return (
       <button type="button" key={code} className={`map-dot${on && !hit ? " is-zero" : ""}`} data-code={code} data-x={center[0]} data-y={center[1]}
         onClick={() => move(path)} aria-label={label}>
@@ -130,13 +132,13 @@ function MapMarks({ state, move }) {
     const here = Boolean(picked) && row.code === picked.code;
     const hit = anaMatch(row, on);
     const value = on ? row.values[on.itemId] : "";
-    const note = on ? `${itemById(on.itemId).label}は${value}` : "";
+    const note = on ? `${itemById(on.itemId).label}は${displayValue(value)}` : "";
     return (
       <button type="button" key={row.id} className={`map-pin${on ? (hit ? " is-hit" : " is-miss") : ""}`} data-x={row.x} data-y={row.y}
         onClick={() => move(anaPath(state, { schoolId: here ? "" : row.id }))}
         aria-pressed={here ? "true" : "false"} aria-label={`${row.name}${note ? `。${note}` : ""}`}>
         <span className="map-pin-icon"><Icon d={ANA_SCHOOL_SHAPE} /></span>
-        <span className="map-pin-name">{anaPinName(row)}{on ? <small>{value}</small> : null}</span>
+        <span className="map-pin-name">{anaPinName(row)}{on ? <small>{displayValue(value)}</small> : null}</span>
       </button>
     );
   });
@@ -187,8 +189,8 @@ function MapLegend({ state, move, go }) {
   return (
     <div className="map-key is-on">
       {pick}
-      <button type="button" className="find-pick" onClick={() => go(anaPath(state, { on: null }), { replace: true })} aria-label={`${item.label} ${state.on.value}を地図から外す`}>
-        {item.label}：{state.on.value}<span aria-hidden="true"> ×</span>
+      <button type="button" className="find-pick" onClick={() => go(anaPath(state, { on: null }), { replace: true })} aria-label={`${item.label} ${displayValue(state.on.value)}を地図から外す`}>
+        {item.label}：{displayValue(state.on.value)}<span aria-hidden="true"> ×</span>
       </button>
       {state.city ? null : <span className="map-ramp"><span>0%</span><i aria-hidden="true"></i><span>100%</span></span>}
     </div>
@@ -211,7 +213,7 @@ function Scope({ state, rows, parent }) {
   const count = !rows.length
     ? <><b>{n(ledgerN)}</b>校（すべての高校）</>
     : state.on
-      ? <><b>{n(hit)}</b> / {n(rows.length)}校が「{state.on.value}」</>
+      ? <><b>{n(hit)}</b> / {n(rows.length)}校が「{displayValue(state.on.value)}」</>
       : <><b>{n(rows.length)}</b>校{parent ? ` / ${parent.name}${base.length}校` : ""}</>;
   let body;
   if (own) {
@@ -326,7 +328,7 @@ function AnaItem({ item, state, rows: allRows, refScope: scope, scopeName, mineR
   const anyPicked = Boolean(state.on) && state.on.itemId === item.id;
   const total = rows.length;
   const main = parts(rows);
-  const title = (part) => `${part.value} ${pct(part.count, total)}%（${n(part.count)} / ${n(total)}校）`;
+  const title = (part) => `${displayValue(part.value)} ${pct(part.count, total)}%（${n(part.count)} / ${n(total)}校）`;
   const dim = (part) => (anyPicked ? !picked(part.value) : mineRow && part.value !== mine);
   // 学区のような名前の項目は、都道府県ごとに値が違うので、全国とは比べない
   const showRef = refScope && !atSchool && !(refScope.name === "全国" && item.data && eduLocal(item.data));
@@ -350,16 +352,16 @@ function AnaItem({ item, state, rows: allRows, refScope: scope, scopeName, mineR
           <button type="button" key={part.value} className={`ana-seg ${part.tone}${dim(part) ? " is-dim" : ""}`}
             style={{ flex: `${part.count} ${part.count} 0` }} tabIndex={-1} aria-hidden="true"
             title={title(part)} aria-pressed={picked(part.value) ? "true" : "false"} onClick={() => onPick(item, part.value)}>
-            {part.count / total >= 0.2 ? <span>{part.value}</span> : null}
+            <FitGraphLabel label={displayValue(part.value)} />
           </button>
         ))}
       </div>
       {showRef ? (
-        <div className="ana-ref" role="img" aria-label={`${refScope.name}：${all.map((part) => `${part.value} ${pct(part.count, size)}%`).join("、")}`}>
+        <div className="ana-ref" role="img" aria-label={`${refScope.name}：${all.map((part) => `${displayValue(part.value)} ${pct(part.count, size)}%`).join("、")}`}>
           <span aria-hidden="true">{refScope.name}</span>
           <span className="ana-ref-bar" aria-hidden="true">
             {all.map((part) => (
-              <i key={part.value} className={part.tone} style={{ flex: `${part.count} ${part.count} 0` }} title={`${refScope.name} ${part.value} ${pct(part.count, size)}%`}></i>
+              <i key={part.value} className={part.tone} style={{ flex: `${part.count} ${part.count} 0` }} title={`${refScope.name} ${displayValue(part.value)} ${pct(part.count, size)}%`}></i>
             ))}
           </span>
         </div>
@@ -368,7 +370,7 @@ function AnaItem({ item, state, rows: allRows, refScope: scope, scopeName, mineR
         {main.map((part) => (
           <button type="button" key={part.value} className={`ana-key ${part.tone}`} title={title(part)}
             aria-pressed={picked(part.value) ? "true" : "false"} onClick={() => onPick(item, part.value)}>
-            <i className="swatch" aria-hidden="true"></i>{part.value} <b>{pct(part.count, total)}%</b><span>（{n(part.count)}校）</span>
+            <i className="swatch" aria-hidden="true"></i>{displayValue(part.value)} <b>{pct(part.count, total)}%</b><span>（{n(part.count)}校）</span>
           </button>
         ))}
       </div>
@@ -481,7 +483,7 @@ export default function AnalysisView({ state }) {
 
   const onPick = (item, value) => {
     const same = state.on && state.on.itemId === item.id && state.on.value === value;
-    announce(same ? "地図の色分けを外しました" : `${itemById(item.id).label}が「${value}」の学校を地図に示しました`);
+    announce(same ? "地図の色分けを外しました" : `${itemById(item.id).label}が「${displayValue(value)}」の学校を地図に示しました`);
     go(anaPath(state, { on: same ? null : { itemId: item.id, value } }), { replace: true });
   };
 
@@ -526,7 +528,7 @@ export default function AnalysisView({ state }) {
   return (
     <>
       <Crumbs items={trailAnalysis(state)} />
-      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（県立高校・${RULE_PREFS.length}県）・学校の基本情報${DATA_ITEMS.length}項目`} title="校則データで分析" />
+      <PageHead eyebrow={`校則${RULE_ITEMS.length}項目（県立高校・${RULE_PREFS.length}県）・学校の基本情報${DATA_ITEMS.length}項目`} title="校則データ分析" />
       <div className="dash">
         <section className="card dash-map jump-target" id="ana-map" aria-label={`地図：${levels[levels.length - 1].name}`}>
           <div className="map-stage" data-level={levels.length} ref={stageRef} onPointerMove={onPointerMove}

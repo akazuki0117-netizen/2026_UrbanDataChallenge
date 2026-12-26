@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.jsx";
 import { schoolById } from "../lib/model.js";
 import { comparePath } from "../lib/route.js";
-import { CSV_ICON, Icon, LIST_ICON, MAP_ICON, SEARCH_ICON, TRAY_ICON } from "./common.jsx";
+import { FEATURE_ICONS, Icon } from "./common.jsx";
 import Wordmark from "./Wordmark.jsx";
 
 const LOGO = "M12 2v3M12 2.5h4v2h-4M3 20V11l6-1.5V7l3-2 3 2v2.5l6 1.5v9zM10.5 20v-4h3v4";
@@ -26,8 +26,8 @@ function CompareMenu({ menuRef, onClose }) {
     if (target) target.focus();
   }, [compareIds, menuRef]);
   return (
-    <div id="compare-menu" className="menu" role="region" aria-label="並べる学校" hidden={!menuOpen} ref={menuRef}>
-      <p className="menu-head"><span>並べる</span><span>{rows.length} / 3</span></p>
+    <div id="compare-menu" className="menu" role="region" aria-label="比較する学校" hidden={!menuOpen} ref={menuRef}>
+      <p className="menu-head"><span>{rows.length} / 3</span></p>
       {rows.length ? (
         <ul className="menu-list">
           {rows.map((row, index) => (
@@ -55,14 +55,14 @@ const BURGER = "M4 6.5h16M4 12h16M4 17.5h16";
 const CLOSE = "M6 6l12 12M18 6 6 18";
 // 画面のタブ。スマホ幅では、ハンバーガーのメニューの中に縦に並べる
 const TABS = [
-  { path: "find", views: ["find"], icon: SEARCH_ICON, label: "検索" },
-  { path: "analysis", views: ["analysis"], icon: MAP_ICON, label: "分析" },
-  { path: "items", views: ["items", "dist"], icon: LIST_ICON, label: "項目" },
-  { path: "data", views: ["data"], icon: CSV_ICON, label: "データ" }
+  { path: "find", views: ["find"], label: "検索" },
+  { path: "analysis", views: ["analysis"], label: "分析" },
+  { path: "items", views: ["items", "dist"], label: "一覧" },
+  { path: "data", views: ["data"], label: "データ" }
 ];
 
 export default function Header({ onHome, onFind }) {
-  const { hash, route, go, compareIds, menuOpen, setMenuOpen, pulse } = useStore();
+  const { hash, route, go, compareIds, menuOpen, setMenuOpen, pulse, compareFullPulse } = useStore();
   const barRef = useRef(null);
   const menuRef = useRef(null);
   const trayRef = useRef(null);
@@ -149,6 +149,16 @@ export default function Header({ onHome, onFind }) {
     };
   }, [tabsOpen]);
 
+  useEffect(() => {
+    const button = trayRef.current;
+    if (!compareFullPulse || !button) return;
+    button.classList.remove("compare-full-alert");
+    void button.offsetWidth;
+    button.classList.add("compare-full-alert");
+    const timer = window.setTimeout(() => button.classList.remove("compare-full-alert"), 1200);
+    return () => window.clearTimeout(timer);
+  }, [compareFullPulse]);
+
   // 学校を足したら、一覧は開かずにボタンを光らせる
   useEffect(() => {
     const button = trayRef.current;
@@ -161,14 +171,14 @@ export default function Header({ onHome, onFind }) {
   const current = (on) => (on ? "page" : undefined);
   return (
     <header className="bar" ref={barRef}>
-      <button type="button" className="logo" id="go-home" aria-label="KŌSOKU（校則） Beta版 トップ" aria-current={current(view === "home")} onClick={onHome}>
+      <button type="button" className="logo" id="go-home" aria-label="KŌSOKU（校則） Beta版 ホーム" aria-current={current(view === "home")} onClick={onHome}>
         <Icon d={LOGO} /><span className="logo-text"><Wordmark /><span className="logo-beta">Beta版</span></span>
       </button>
       <nav className="nav" aria-label="画面">
         <div id="nav-tabs" className={`nav-tabs${tabsOpen ? " is-open" : ""}`} ref={tabsRef}>
           {TABS.map((tab) => (
             <button type="button" className="nav-tab" id={`go-${tab.path}`} key={tab.path} aria-current={current(tab.views.includes(view))} onClick={() => openTab(tab.path)}>
-              <Icon d={tab.icon} /><span>{tab.label}</span>
+              <Icon d={FEATURE_ICONS[tab.path]} /><span>{tab.label}</span>
             </button>
           ))}
         </div>
@@ -181,10 +191,10 @@ export default function Header({ onHome, onFind }) {
           aria-expanded={menuOpen ? "true" : "false"}
           aria-controls="compare-menu"
           aria-current={current(view === "compare")}
-          aria-label={`学校を並べる（${compareIds.length}校）`}
+          aria-label={`比較する学校（${compareIds.length}校）`}
           onClick={() => setMenuOpen(!menuOpen)}
         >
-          <Icon d={TRAY_ICON} /><span>学校を並べる</span>
+          <Icon d={FEATURE_ICONS.compare} /><span>比較</span>
           <span id="compare-count" className={compareIds.length ? "" : "is-zero"}>{compareIds.length}</span>
           <span className="nav-caret" aria-hidden="true"></span>
         </button>

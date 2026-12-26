@@ -1,3 +1,4 @@
+import { displayValue } from "../lib/display.js";
 /* どの画面でも使う小さな部品 */
 import { Fragment, useEffect, useRef } from "react";
 import { useStore } from "../store.jsx";
@@ -22,6 +23,8 @@ export function PageHead({ eyebrow, title, lead }) {
   );
 }
 
+const CRUMB_LABELS = { "トップ": "ホーム", "学校検索": "検索", "学校比較": "比較", "データダウンロード": "データ", "校則データ分析": "分析", "学校データ一覧": "一覧" };
+
 export function Crumbs({ items }) {
   const { go } = useStore();
   return (
@@ -32,8 +35,8 @@ export function Crumbs({ items }) {
           <Fragment key={index}>
             {index ? <span className="crumb-sep" aria-hidden="true">/</span> : null}
             {current
-              ? <span aria-current="page">{item.label}</span>
-              : <button type="button" onClick={() => go(item.path)}>{item.label}</button>}
+              ? <span aria-current="page">{displayValue(CRUMB_LABELS[item.label] || item.label)}</span>
+              : <button type="button" onClick={() => go(item.path)}>{displayValue(CRUMB_LABELS[item.label] || item.label)}</button>}
           </Fragment>
         );
       })}
@@ -42,11 +45,11 @@ export function Crumbs({ items }) {
 }
 
 export function ToneChip({ value }) {
-  return <span className={`val val-${VALUE_TONES[value] || "mid"}`}>{value}</span>;
+  return <span className={`val val-${VALUE_TONES[value] || "mid"}`}>{displayValue(value)}</span>;
 }
 
 export function ValChip({ value }) {
-  return <span className="val">{value}</span>;
+  return <span className="val">{displayValue(value)}</span>;
 }
 
 // 一覧や地図の上の短い表示：値と時点
@@ -70,15 +73,15 @@ export function SchoolNameButton({ row, fromMenu, className = "t-link", children
 }
 
 export function CompareButton({ row, extraClass = "" }) {
-  const { compareIds, toggleCompare, setMenuOpen } = useStore();
+  const { compareIds, toggleCompare, signalCompareFull } = useStore();
   const selected = compareIds.includes(row.id);
   const full = compareIds.length >= 3 && !selected;
-  const text = selected ? "外す" : full ? "3校まで" : "並べる";
-  const label = selected ? `${row.name}を並べる対象から外す` : full ? "並べるのは3校まで。並べる一覧を開く" : `${row.name}を並べる`;
+  const text = selected ? "外す" : "比較に追加";
+  const label = selected ? `${row.name}を比較から外す` : full ? `${row.name}を比較に追加（上限3校。比較から学校を外してください）` : `${row.name}を比較に追加`;
   const onClick = (event) => {
     if (full) {
       event.stopPropagation();
-      setMenuOpen("remove");
+      signalCompareFull();
     } else {
       toggleCompare(row.id);
     }
@@ -90,11 +93,14 @@ export function CompareButton({ row, extraClass = "" }) {
   );
 }
 
-// 機能のアイコン（ヘッダーのタブと、トップの機能カード）
-export const SEARCH_ICON = "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3 20.5 20.5";
-export const MAP_ICON = "m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5";
-export const LIST_ICON = "M9 6h12M9 12h12M9 18h12M3.5 6h1.5M3.5 12h1.5M3.5 18h1.5";
-export const TRAY_ICON = "M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z";
+// TOPとヘッダーの機能アイコン
+export const FEATURE_ICONS = {
+  find: "M3 20V9l5-3 5 3v3M2 20h10M6 11h1M9 11h1M6 14h1M9 14h1M6 20v-3h3v3M16.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM19 19l2.5 2.5",
+  compare: "M2.5 4h8v16h-8zM13.5 4h8v16h-8zM4.5 8h4M4.5 11h4M4.5 14h3M15.5 8h4M15.5 11h4M15.5 14h3",
+  data: "M5 3h9l4 4v3M14 3v4h4M5 3v18h7M8 10h6M8 13h4M17 12v8M14 17l3 3 3-3M13 22h8",
+  analysis: "M3 3v18h18M7 17v-4M12 17V7M17 17v-7",
+  items: "M4 3h16v18H4zM7 7h2M11 7h6M7 12h2M11 12h6M7 17h2M11 17h6"
+};
 export const CSV_ICON = "M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 16.5v3h15v-3";
 export function CsvButton({ row }) {
   const { downloadCsv } = useStore();

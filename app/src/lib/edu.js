@@ -41,7 +41,7 @@ export const EDU_ITEMS = [
 
   { id: "C02", group: "入試", label: "募集人員", unit: "人", digits: 0, bins: [160, 240, 320], scope: "ft", source: "exam", show: true },
   { id: "C04", group: "入試", label: "倍率", unit: "倍", digits: 2, bins: [0.8, 1.0, 1.2], binDigits: 1, scope: "ft", source: "exam", show: true,
-    note: "志願者数を募集人員で割った値です。" },
+    note: "志願者数を募集人員で割った値。" },
   { id: "C01", group: "入試", label: "募集定員", unit: "人", digits: 0, bins: [160, 240, 320], scope: "ft", source: "exam", show: false },
   { id: "C03", group: "入試", label: "志願者数", unit: "人", digits: 0, bins: [100, 200, 300, 400], scope: "ft", source: "exam", show: false },
 
@@ -49,7 +49,7 @@ export const EDU_ITEMS = [
   { id: "D05", group: "進路・部活動", label: "専修学校進学の割合", unit: "%", digits: 1, bins: [10, 20, 30, 40], year: "D01", source: "area4", show: true },
   { id: "D06", group: "進路・部活動", label: "就職の割合", unit: "%", digits: 1, bins: [5, 20, 40], year: "D01", source: "area4", show: true },
   { id: "D08", group: "進路・部活動", label: "部活動の加入率", unit: "%", digits: 1, bins: [50, 70, 100], year: "D07", source: "area4", show: true,
-    note: "兼部も数えるので、100%を超えることがあります。" },
+    note: "兼部も数えるため、100%を超える場合あり。" },
   { id: "D02", group: "進路・部活動", label: "卒業者数", unit: "人", digits: 0, bins: [150, 250, 350], year: "D01", source: "area4", show: false },
   { id: "D04", group: "進路・部活動", label: "4年制大学進学の割合", unit: "%", digits: 1, bins: [20, 40, 60, 80], year: "D01", source: "area4", show: false }
 ];
@@ -145,9 +145,9 @@ export function eduSource(item, pref) {
 // 探すの項目の説明
 function eduHint(item) {
   return [
-    "都道府県教育委員会などの公表値です。",
+    "都道府県教育委員会などの公表値。",
     item.note || "",
-    eduLocal(item) ? "時点や数え方が県で違うので、県をまたいでは比べられません。" : "時点が県で違い、定時制などの分を含む学校があります。"
+    eduLocal(item) ? "時点や数え方が県で異なるため、県をまたいだ比較は不可。" : "県によって時点が異なり、定時制などの分を含む学校あり。"
   ].join("");
 }
 
@@ -159,11 +159,11 @@ export function eduLead(item, pref, rows) {
   return [
     `${eduSource(item, pref)}。`,
     item.note || "",
-    pref === CHIBA && item.scope === "ft" ? "定時制を併設する学校も、全日制だけの値です。" : "",
-    pref === CHIBA && item.scope === "all" ? "定時制を併設する学校は、定時制の分も含みます。" : "",
-    mixed ? "定時制・通信制を併設する学校は、その分も含みます。" : "",
-    years.length > 1 ? `時点が学校によって違います（${years.join("・")}）。` : "",
-    missing ? `${NO_DATA}は、資料に値がない学校です（${missing}校）。` : ""
+    pref === CHIBA && item.scope === "ft" ? "定時制を併設する学校も、全日制だけの値。" : "",
+    pref === CHIBA && item.scope === "all" ? "定時制を併設する学校は、定時制の分も含む値。" : "",
+    mixed ? "定時制・通信制を併設する学校は、その分も含む値。" : "",
+    years.length > 1 ? `学校によって異なる時点（${years.join("・")}）。` : "",
+    missing ? `${NO_DATA}は、資料に値がない学校（${missing}校）。` : ""
   ].join("");
 }
 

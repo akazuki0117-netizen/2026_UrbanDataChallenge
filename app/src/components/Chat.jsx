@@ -1,3 +1,4 @@
+import { displayValue } from "../lib/display.js";
 /* 右下のチャット。答えは lib/chat.js が、この画面にあるデータから作る（質問は外へ送らない）。
  * 履歴と開いているかどうかは、このタブの中だけ（sessionStorage）に残す */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -65,7 +66,7 @@ function Message({ m, busy, onQuick, onGo }) {
     <div className="chat-msg is-bot">
       <span className="sr-only">KŌSOKU：</span>
       {m.lines.map((line, index) => (
-        <p key={index}>{line.split("\n").map((part, i) => <span key={i}>{i ? <br /> : null}{part}</span>)}</p>
+        <p key={index}>{displayValue(line).split("\n").map((part, i) => <span key={i}>{i ? <br /> : null}{part}</span>)}</p>
       ))}
       {links.length ? (
         <div className="chat-links">

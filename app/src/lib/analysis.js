@@ -1,3 +1,4 @@
+import { displayValue } from "./display.js";
 /* 分析の画面の計算：左の地図で 全国 → 都道府県 →（北海道は振興局 →）市区町村 → 学校 と入っていき、右の帯グラフがその範囲に変わる。
  * 項目の種類は2つ。校則は許諾を得た県など（model.js の RULE_PREFS）、学校の基本情報は値のある学校（model.js の EDU_ROWS）。どちらも無い場所の地図には、全国の台帳の学校を色なしで出す。
  * どの都道府県も、市区町村 → 学校まで入れる。校則の値がある学校の画面は、校則を載せている県だけ。 */
@@ -118,7 +119,7 @@ function eduAny(pref) {
 // 出していない項目の説明
 export function anaHiddenNote(state) {
   if (anaFamily(state).id !== "data") return "";
-  if (!state.pref) return "学区・入試・進路は、時点や数え方が県で違うため、都道府県を選ぶと出ます。";
+  if (!state.pref) return "学区・入試・進路は時点や数え方が県で異なるため、都道府県を選択後に表示されます。";
   const shown = anaShownItems(state);
   const hidden = DATA_ITEMS.filter((item) => !shown.includes(item));
   return hidden.length ? `${anaPrefName(state.pref)}でまだ集めていない項目：${hidden.map((item) => item.label).join("・")}` : "";
@@ -228,7 +229,7 @@ export function anaTone(rows, on) {
 
 export function anaTip(name, rows, on) {
   if (!on) return `${name}　${rows.length}校`;
-  return `${name}　${on.value} ${rows.filter((row) => anaMatch(row, on)).length} / ${rows.length}校`;
+  return `${name}　${displayValue(on.value)} ${rows.filter((row) => anaMatch(row, on)).length} / ${rows.length}校`;
 }
 
 // 市区町村ごとに学校を分ける

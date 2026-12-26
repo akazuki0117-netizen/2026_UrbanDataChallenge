@@ -1,3 +1,4 @@
+import { displayValue } from "../lib/display.js";
 /* 検索：全国のすべての高校を、場所（地方 → 都道府県 → 市区町村）・学校名と、項目 × 値の条件で絞る。
  * 校則の値があるのは、校則を載せている県（RULE_PREFS）だけ。選んだ条件はアドレスに残す。
  * 一覧は都道府県ごとに分ける。都道府県も学校名も絞っていないときは畳んでおき、絞ったあとは20校ずつのページにする */
@@ -101,7 +102,7 @@ export default function FindView({ state }) {
   const { go, announce, findMemo, replaceCompare, downloadCsv } = useStore();
   const memo = findMemo.current;
   const { filters, q } = state;
-  const [focusId, setFocusId] = useState(memo.focusId);
+  const [focusId, setFocusId] = useState(() => ITEMS.find((item) => filters[item.id])?.id || "");
   const [draft, setDraft] = useState(q);
   // 並べ替え・開いた都道府県・選んだ学校は、ほかの画面から戻っても残す（読み直すと消える）
   const [sort, setSort] = useState(memo.sort || "no");
@@ -123,7 +124,7 @@ export default function FindView({ state }) {
     regionCount.set(name, { prefs: count.prefs + 1, schools: count.schools + group.rows.length });
   });
 
-  const focus = itemById(focusId) || ITEMS.find((item) => filters[item.id]) || ITEMS[0];
+  const focus = itemById(focusId) || null;
   const active = ITEMS.filter((item) => filters[item.id]);
   const full = countPicks(filters) >= FIND_LIMIT;
   const region = (filters[REGION_FILTER] || [])[0] || "";
@@ -224,7 +225,7 @@ export default function FindView({ state }) {
           <label className="find-place-pick">
             <span className="field-label">市区町村</span>
             <select id="find-city" className="input select" disabled={!prefs.length} value={cities.length > 1 ? "many" : cities[0] || ""} onChange={(event) => pickPlace(CITY_FILTER, event.target.value ? [event.target.value] : [])}>
-              <option value="">{prefs.length ? "すべての市区町村" : "先に都道府県を選ぶ"}</option>
+              <option value="">すべての市区町村</option>
               {cities.length > 1 ? <option value="many" disabled>{cities.length}つの市区町村</option> : null}
               {findCitiesOf(prefs).map((city) => <option key={city.code} value={city.code}>{city.name}</option>)}
             </select>
@@ -254,16 +255,19 @@ export default function FindView({ state }) {
               );
             })}
             {active.flatMap((item) => filters[item.id].map((value) => (
-              <button type="button" className="find-pick" key={item.id + value} onClick={() => toggleFilter(item.id, value)} aria-label={`${item.label}の${value}を外す`}>
-                {item.label} {value}<span aria-hidden="true"> ×</span>
+              <button type="button" className="find-pick" key={item.id + value} onClick={() => toggleFilter(item.id, value)} aria-label={`${item.label}の${displayValue(value)}を外す`}>
+                {item.label} {displayValue(value)}<span aria-hidden="true"> ×</span>
               </button>
             )))}
-            {active.length || placed || q ? <button type="button" className="find-clear" onClick={() => { setDraft(""); go("find", { replace: true }); }}>すべて外す</button> : null}
+            {active.length || placed || q || focusId ? <button type="button" className="find-clear" onClick={() => { setDraft(""); pickFocus(""); go("find", { replace: true }); }}>すべて外す</button> : null}
           </div>
         </div>
+        <div className="find-criteria" aria-labelledby="find-criteria-title">
+          <h3 id="find-criteria-title">校則・学校情報で絞る</h3>
         <div className="find-item">
-          <label htmlFor="find-item" className="field-label">項目</label>
-          <select id="find-item" className="input select" value={focus.id} onChange={(event) => pickFocus(event.target.value)}>
+          <label htmlFor="find-item" className="field-label">1. 項目を選ぶ</label>
+          <select id="find-item" className="input select" value={focus?.id || ""} onChange={(event) => pickFocus(event.target.value)}>
+            <option value="">項目を選択</option>
             {findGroups().map((group) => {
               const count = group.items.filter((item) => filters[item.id]).length;
               return (
@@ -277,17 +281,21 @@ export default function FindView({ state }) {
             })}
           </select>
         </div>
+        {focus ? <>
+        <p className="field-label find-values-label">2. 条件を選ぶ（複数可）</p>
         <div className="choices values" role="group" aria-label={`${focus.label}の値`}>
           {focus.values.map((value) => {
             const on = (filters[focus.id] || []).includes(value);
             return (
               <button type="button" className="choice" key={value} aria-pressed={on ? "true" : "false"} disabled={full && !on} onClick={() => toggleFilter(focus.id, value)}>
-                {value}
+                {displayValue(value)}
               </button>
             );
           })}
         </div>
         {full ? <p className="find-item-hint">選べる条件は{FIND_LIMIT}個までです。ほかの条件を選ぶには、どれかを外してください。</p> : null}
+        </> : null}
+        </div>
       </section>
       {rows.length ? (
         <div className="table-wrap find-list paged" role="region" aria-label="学校の一覧" tabIndex={-1} ref={listRef}>
